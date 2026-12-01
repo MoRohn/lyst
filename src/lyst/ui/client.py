@@ -56,6 +56,12 @@ def _client() -> tuple[str | None, bool]:
         return None, False
 
 
+def local_page() -> bool:
+    """Whether this page is the one `lyst start` serves to a browser on this computer (shared identity allowed)."""
+    ip, proxied = _client()
+    return shared_identity_allowed(ip, dict(os.environ), proxied=proxied)
+
+
 def _token() -> str | None:
     if t := st.session_state.get("token"):
         return t

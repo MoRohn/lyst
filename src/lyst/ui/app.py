@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # src/, when run b
 
 from lyst.ui import collab, foot, kit, palette  # noqa: E402
 from lyst.ui.client import APIError, client  # noqa: E402
+from lyst.ui.client import local_page as _local_page  # noqa: E402
 
 ASSETS = Path(__file__).parent / "assets"
 st.set_page_config(page_title="Lyst", page_icon=str(ASSETS / "lyst-mark.svg"), layout="wide")
@@ -123,9 +124,16 @@ except APIError as e:
             pass
         if health.get("oidc"):
             st.link_button("Sign in", f"{api.base}/auth/login", type="primary", icon=":material/login:")
+        elif _local_page():
+            # `lyst start` signs the owner in on this computer (lyst.local_owner); reaching here means this engine was
+            # started some other way (`lyst serve` with `lyst ui`) or from code older than that
+            st.info("Lyst could not sign you in on this computer. Stop it (Ctrl-C, or `uv run lyst stop`) and run "
+                    "`uv run lyst start` again: it signs you in as the owner. Or paste an API token below.",
+                    icon=":material/login:")
         else:
             st.info("Sign-in is not configured on this engine. Paste an API token (an administrator issues one "
                     "with `lyst token you@example.com`).")
+        if not health.get("oidc"):
             with st.form("token_form"):  # not "token": that session key holds the pasted token itself
                 t = st.text_input("API token", type="password")
                 if st.form_submit_button("Continue") and t:

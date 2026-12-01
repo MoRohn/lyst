@@ -11,17 +11,15 @@ git clone https://github.com/MoRohn/lyst.git && cd lyst
 uv sync --all-extras
 ```
 
-## 2. Create your key and your account (once)
+## 2. Create your encryption key (once)
 
 ```bash
 uv run lyst init
-export LYST_TOKEN=$(uv run lyst token you@company.com --owner-of my_company)
 ```
 
 `lyst init` stores the encryption key in your operating system's credential store (macOS Keychain, Windows
 Credential Manager or Secret Service) and prints a **recovery copy once**: keep it offline and apart from your
-backups, because without the master key the data cannot be opened, by design. `lyst token` creates your workspace
-with you as its owner and signs you in.
+backups, because without the master key the data cannot be opened, by design.
 
 If this folder already holds Lyst data from an earlier run (the demo, for instance), `lyst init` names it and
 changes nothing. To begin with none, run `uv run lyst init --fresh`: it moves the old folder to `var.before-<date>`
@@ -34,12 +32,18 @@ from **Settings › Advanced › Start fresh**; it happens at the next `lyst sta
 uv run lyst start
 ```
 
-Lyst opens at **http://lyst.localhost:8501**, signed in as you. It runs the engine and the interface from one
+Lyst opens at **http://lyst.localhost:8501**, signed in as you, the owner. There is no token to create or paste:
+on the first start (and after a fresh start) Lyst makes your account and a workspace, "My workspace", and every
+start after signs you straight back in. It runs the engine and the interface from one
 terminal, and **Ctrl-C stops everything**.
 
 - **Safe to rerun.** It reuses a running Lyst, moves to the next free port when a default one is busy, and names the
   program holding the data if one is.
-- **Next time**, in a new terminal: `export LYST_TOKEN=$(uv run lyst token you@company.com)`, then `uv run lyst start`.
+- **Next time**: `uv run lyst start`. An old `LYST_TOKEN` left in the terminal is not needed; if it belongs to data
+  that was moved aside, Lyst says so and ignores it.
+- **Signing in automatically is for this computer only.** It happens only when `lyst start` runs the engine and the
+  interface on loopback with no sign-in provider. A proxied or network-reachable interface, or `lyst serve` on its
+  own, always asks people to sign in. `lyst token` still issues tokens for scripts, the SDK and other people.
 - **For a team**, connect a sign-in provider instead (Keycloak, Authentik, Dex, Zitadel or any OIDC provider): see
   [Operations and deployment](Operations-and-Deployment.md#sign-in).
 
