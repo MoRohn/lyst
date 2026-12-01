@@ -13,6 +13,7 @@
 <p align="center">
   <a href="https://github.com/MoRohn/lyst/actions/workflows/ci.yml"><img src="https://github.com/MoRohn/lyst/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://morohn.github.io/lyst/">Website</a> ·
+  <a href="https://github.com/MoRohn/lyst/wiki"><b>Wiki</b></a> ·
   <a href="docs/CAPABILITY_MATRIX.md">What works today</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
   <a href="docs/SECURITY.md">Security</a>
@@ -22,7 +23,8 @@
 
 You describe a question or a piece of work. Lyst plans it, runs it on approved data definitions with SQL and
 Python, verifies the result independently, and returns a decision-ready answer with every query, check and
-assumption behind it. Every number comes from a query, whether or not a model is involved.
+assumption behind it. Every number comes from a query, whether or not a model is involved. New here? The
+[wiki](https://github.com/MoRohn/lyst/wiki) walks through Lyst page by page.
 
 <p align="center">
   <picture>
@@ -475,7 +477,7 @@ CI runs all four on every pull request and every push to main.
 | `scripts/` | License gate, load test and benchmarks |
 | `site/` | The marketing website (a separate build; see its README) |
 
-**Documents:** [Architecture](docs/ARCHITECTURE.md) · [Data platform](docs/PLATFORM.md) ·
+**Documents:** [Wiki](https://github.com/MoRohn/lyst/wiki) · [Architecture](docs/ARCHITECTURE.md) · [Data platform](docs/PLATFORM.md) ·
 [Capability matrix](docs/CAPABILITY_MATRIX.md) · [Known gaps](docs/GAPS.md) · [Roadmap](docs/ROADMAP.md) ·
 [Models](docs/MODELS.md) · [Security](docs/SECURITY.md) · [Connectors](docs/CONNECTORS.md) · [Skills](docs/SKILLS.md) ·
 [DuckDB design](docs/DUCKDB.md) · [Deployment](docs/DEPLOYMENT.md) · [Performance](docs/PERFORMANCE.md) ·
