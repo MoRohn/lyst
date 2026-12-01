@@ -11,43 +11,40 @@ git clone https://github.com/MoRohn/lyst.git && cd lyst
 uv sync --all-extras
 ```
 
-## 2. Start Lyst
+## 2. Create your key and your account (once)
+
+```bash
+uv run lyst init
+export LYST_TOKEN=$(uv run lyst token you@company.com --owner-of my_company)
+```
+
+`lyst init` stores the encryption key in your operating system's credential store (macOS Keychain, Windows
+Credential Manager or Secret Service) and prints a **recovery copy once**: keep it offline and apart from your
+backups, because without the master key the data cannot be opened, by design. `lyst token` creates your workspace
+with you as its owner and signs you in.
+
+## 3. Start Lyst
 
 ```bash
 uv run lyst start
 ```
 
-`lyst start` runs the engine and the interface from one terminal and opens **http://lyst.localhost:8501**.
+Lyst opens at **http://lyst.localhost:8501**, signed in as you. It runs the engine and the interface from one
+terminal, and **Ctrl-C stops everything**.
 
-- **Encryption first.** On the first run Lyst creates the master key in your operating system's credential store
-  (macOS Keychain, Windows Credential Manager or Secret Service). If there is none, the first page asks you to
-  initialise encryption from this machine. Either way a **recovery copy is shown once**: keep it offline and apart
-  from your backups, because without the master key the data cannot be opened, by design.
 - **Safe to rerun.** It reuses a running Lyst, moves to the next free port when a default one is busy, and names the
   program holding the data if one is.
-- **Ctrl-C stops everything.** From another terminal in the same folder:
+- **Next time**, in a new terminal: `export LYST_TOKEN=$(uv run lyst token you@company.com)`, then `uv run lyst start`.
+- **For a team**, connect a sign-in provider instead (Keycloak, Authentik, Dex, Zitadel or any OIDC provider): see
+  [Operations and deployment](Operations-and-Deployment.md#sign-in).
 
-```bash
-uv run lyst status          # is Lyst running here, at which address, under which PIDs (--json for scripts)
-uv run lyst stop            # stop what `lyst start` launched; never touches processes it didn't record
-uv run lyst start --check   # preflight: Python, data folder, key, database lock and ports
-```
+| If you need to | Run |
+|---|---|
+| See whether Lyst is running, and where (`--json` for scripts) | `uv run lyst status` |
+| Stop it from another terminal | `uv run lyst stop` |
+| Check for a problem before starting | `uv run lyst start --check` |
 
 Run commands through `uv run` from the checkout, or `source .venv/bin/activate` first to type plain `lyst`.
-
-## 3. Sign in and create your workspace
-
-When sign-in (OIDC) is not configured, the page asks for an API token. Stop Lyst, issue a token for yourself that
-also creates your first workspace, then start again:
-
-```bash
-uv run lyst stop
-uv run lyst token you@example.com --owner-of finance    # prints a token; you own the new "finance" workspace
-uv run lyst start
-```
-
-Paste the token into the page. For a team, connect a sign-in provider instead (Keycloak, Authentik, Dex, Zitadel or
-any OIDC provider): see [Operations and deployment](Operations-and-Deployment.md#sign-in).
 
 ## 4. Follow Get started
 
@@ -56,7 +53,7 @@ kept apart and a one-time "You're set up" screen at the end.
 
 | Essential | What happens |
 |---|---|
-| **Connect data** | **Add data** takes Excel, CSV, JSON, Parquet, Word, PowerPoint, HTML, Markdown and PDF text, and shows what it found before anything loads. Or connect PostgreSQL, SQLite, a REST API or files at a URL |
+| **Connect data** | Home's first step is **Add a spreadsheet or connect a database**. **Add data** takes Excel, CSV, JSON, Parquet, Word, PowerPoint, HTML, Markdown and PDF text, and shows what it found before anything loads. Or connect PostgreSQL, SQLite, a REST API or files at a URL |
 | **Let Lyst study it** | Every dataset version is profiled: grain, keys, column meaning, duplicates, outliers, gaps and staleness. Lyst recognises business areas from metadata only and proposes metrics, terms and starter questions |
 | **Confirm the definitions** | You accept the metric definitions Lyst proposed. Only approved definitions answer business questions |
 | **Ask a first question** | Type it on Home: "What should Lyst work on?" |
