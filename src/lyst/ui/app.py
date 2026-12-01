@@ -126,7 +126,7 @@ except APIError as e:
         else:
             st.info("Sign-in is not configured on this engine. Paste an API token (an administrator issues one "
                     "with `lyst token you@example.com`).")
-            with st.form("token"):
+            with st.form("token_form"):  # not "token": that session key holds the pasted token itself
                 t = st.text_input("API token", type="password")
                 if st.form_submit_button("Continue") and t:
                     st.session_state["token"] = t.strip()

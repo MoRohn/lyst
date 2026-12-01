@@ -67,7 +67,16 @@ def issue_token(email: str, name: str | None, hours: int | None, owner_of: str |
     try:
         user = lyst.guard.user_by_email(email) or lyst.guard.create_user(email.lower(), name or email.split("@")[0])
         if owner_of:
-            lyst.guard.create_workspace(user, owner_of, owner_of.replace("_", " ").title())
+            role = lyst.guard.role(user, owner_of)
+            exists = role is not None or bool(lyst.stores.control.scalar(
+                "SELECT count(*) FROM workspaces WHERE id = ?", [owner_of]))
+            if not exists:
+                lyst.guard.create_workspace(user, owner_of, owner_of.replace("_", " ").title())
+            elif role == "owner":
+                print(f"Workspace '{owner_of}' already exists and {email} owns it; issuing a new token.", file=sys.stderr)
+            else:
+                raise SystemExit(f"Workspace '{owner_of}' already exists and {email} is not its owner. Ask an owner to add "
+                                 f"them, or run `lyst token {email}` without --owner-of. No token was issued.")
         token = lyst.guard.issue_token(user, "cli", hours=hours)
         print(token)
     finally:
