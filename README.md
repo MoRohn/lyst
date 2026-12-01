@@ -131,7 +131,8 @@ do**. **Why, and the details** opens the evidence and the explanations tested; *
 every source, check and governed query. **Brief** gives a two-line version and a PDF ready to forward.
 
 - **Four menus.** **Keep watch** monitors the metric or repeats the question. **Download** gives a PDF briefing, a
-  deck, an Excel workbook or Markdown with native charts, and each opens in Lyst on a live Preview first. **Share** assigns,
+  deck, an Excel workbook or Markdown with native charts (exploration, labeling and label-audit answers also give
+  the pandas script that reproduces them, as `.py` or a notebook), and each opens in Lyst on a live Preview first. **Share** assigns,
   requests a review or publishes. **More** holds Discuss, What if, Compare options and How this ran.
 - **One Next block.** Lyst's top-ranked suggestion as a card with one button (Run now, Watch it), then one row of
   follow-ups that never repeats what the answer already shows.
@@ -174,6 +175,7 @@ Lyst answers the way the question was asked, names the period it used, and says 
 | Briefs | "Give me a weekly KPI brief" reads every approved metric for the last complete period, flags what moved more than usual and the segment behind it, and lists open alerts, approvals and data freshness. "Every Monday" schedules it after approval |
 | Close checks | "Is August 2026 ready to close?" checks that the period arrived complete, is clean, ties out to any second source within 0.5%, and lists flux lines that need a comment. Lyst reports only and never posts, edits or closes |
 | Small business | From invoicing and expense exports: "Who owes me money?" (what each client owes, how late, who to remind first) and "What was my profit last quarter?" across separate exports. Lyst never contacts a client |
+| Explore and label messy data | "Explore the support_tickets dataset" reads each column as a person would (`$1.5k`, `(300)`, mixed date formats, `N/A` meaning missing), lists each problem with its fix, and proposes a cleaning plan. "Suggest labels for the support tickets" groups text into named topics, drafts keyword labeling functions with their coverage and conflicts, and picks the rows to label by hand first; tables without text get segments and unusual rows. Lyst suggests only and never changes the dataset |
 | Annotation QA | "How consistent are the annotators?" measures agreement (Krippendorff's alpha), names confused label pairs, the outlying annotator and the items to adjudicate. Lyst drafts datasheets and guidelines but never relabels |
 | Incidents and changes | Time to restore, incidents by severity and service, the change failure rate, and the changes behind incidents (a change is the cause only when the incident names it) |
 | Staffing, events, specialists | Headcount from the demand forecast, event impact with stated assumptions, and requests routed across 136 analyst specializations |
