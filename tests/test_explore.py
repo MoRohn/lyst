@@ -243,6 +243,9 @@ def test_routing_leaves_other_questions_where_they_were(lyst):
     assert E.asks("Is our data clean?") is None  # the workspace quality review
     assert E.asks("Check the label quality") is None and E.asks("How consistent are the annotators?") is None
     assert E.asks("What was revenue last quarter?") is None
+    assert E.asks("Why did Kubernetes cluster CPU cost by namespace increase last month?") is None
+    assert E.asks("Find the topics in the support messages") == "label"
+    assert E.asks("Group the reviews into themes") == "label"
     owner = _open(lyst, ("other", pd.DataFrame({"a": [1, 2, 3]})))
     t = ask(lyst, owner, "Explore the data", ws=WS)
     assert t["result"]["status"] == "needs_input" and "support_tickets" in t["result"]["answer"]

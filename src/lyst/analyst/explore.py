@@ -52,7 +52,11 @@ LABEL = re.compile(
     r"(auto|pseudo|weak)[- ]?(label\w*|supervision)|"
     r"(label|annotate|tag|categori[sz]e|classify) (the |this |these |my |our |each |every )?[\w ]{0,40}?"
     r"(data|dataset|rows|records|tickets|messages|texts?|reviews|comments|items|examples|responses|emails|notes)|"
-    r"cluster(ing)? (the |this |these |my |our )?|topics? (in|of) (the |this |my |our )?|unlabell?ed)", re.I)
+    r"cluster(ing)? (the |this |these |my |our )[\w ]{0,40}?(data|dataset|rows|records|tickets|messages|texts?|reviews|"
+    r"comments|items|examples|responses|emails|notes|customers|users)\b|"
+    r"(cluster|group)\w* [\w ]{0,60}?into (groups|topics|clusters|segments|categories|themes)|"
+    r"topics? (in|of) (the |this |my |our )[\w ]{0,40}?(data|dataset|tickets|messages|texts?|reviews|comments|"
+    r"responses|emails|notes)\b|unlabell?ed)", re.I)
 _NOT_OURS = re.compile(r"\b(is|are) (the |our |my )?[\w ]{0,30}(data|dataset)s? clean\b|\bclean\?", re.I)
 MAX_ROWS = 50_000
 REVIEW_LISTED = 25
