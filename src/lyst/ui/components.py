@@ -362,6 +362,14 @@ def method(r: dict[str, Any]) -> None:
         st.caption(sup["reproduce"] + f" Narrative written by: {sup.get('narrative_by')}.")
 
 
+def code(c: dict[str, Any]) -> None:
+    """The Python that reproduces the answer: copy it from here, or take it as a script or notebook from Download."""
+    st.caption(md(f"Runs with {' and '.join(c.get('requires') or ['pandas', 'numpy'])}. Each `# %%` line starts a "
+                  "notebook cell; as a script it runs top to bottom. Download has it as a .py script and a Jupyter "
+                  "notebook."))
+    st.code(c["source"], language="python", line_numbers=True, height=420)
+
+
 def open_inline(r: dict[str, Any], key: str) -> bool:
     """Show the artifact the answer opens (its ``open`` pointer) in place. False when there is none to show."""
     from lyst.ui import artifacts  # noqa: PLC0415
@@ -422,6 +430,9 @@ def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
         if r.get("evidence") or r.get("tables") or r.get("hypotheses") or sup.get("assumptions") or r.get("charts"):
             with st.expander("Why, and the details", icon=":material/unfold_more:"):
                 details(r, key)
+        if (sup.get("code") or {}).get("source"):
+            with st.expander("Python code", icon=":material/code:"):
+                code(sup["code"])
         if sup.get("queries") or sup.get("sources") or (r.get("confidence") or {}).get("checks"):
             with st.expander("Method, checks and queries", icon=":material/fact_check:"):
                 method(r)

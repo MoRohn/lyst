@@ -29,10 +29,12 @@ PHASES = {"understand": "Reading the request", "contextualize": "Finding definit
           "hypothesize": "Forming explanations", "test": "Testing explanations", "validate": "Checking the result",
           "deliver": "Writing the answer", "learn": "Recording what was learned", "improve": "Improving a capability"}
 EXPORTS = (("pdf", "PDF briefing"), ("pptx", "Slides"), ("xlsx", "Excel workbook"), ("md", "Markdown"))
+CODE_EXPORTS = (("py", "Python script"), ("ipynb", "Jupyter notebook"))  # answers that carry their Python
 SENSITIVITY = {4.0: "Big moves only", 3.0: "Notable moves", 2.0: "Any unusual move"}
 REPEAT = {604800: "Every week", 2592000: "Every month", 86400: "Every day"}
 MIME = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "md": "text/markdown",
-        "pdf": "application/pdf", "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"}
+        "pdf": "application/pdf", "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "py": "text/x-python", "ipynb": "application/x-ipynb+json"}
 TONE = {"green": "ok", "orange": "warn", "red": "bad", "blue": "run", "gray": "off"}
 
 
@@ -384,8 +386,10 @@ def act_bar(task: str, t: dict, r: dict) -> None:
                 _repeat_form(task, t, wf_id)
     if done:
         with cols[1].popover("Download", icon=":material/download:", width="content"):
-            for kind, text in EXPORTS:
-                st.download_button(text, _export(task, kind), file_name=f"lyst-{task}.{kind}", mime=MIME[kind],
+            code = (sup.get("code") or {}).get("filename") or ""
+            for kind, text in EXPORTS + (CODE_EXPORTS if code else ()):
+                name = code.rsplit(".", 1)[0] + f".{kind}" if kind in ("py", "ipynb") else f"lyst-{task}.{kind}"
+                st.download_button(text, _export(task, kind), file_name=name, mime=MIME[kind],
                                    key=f"dl_{kind}_{task}", type="tertiary", on_click="ignore", width="stretch")
     with cols[2].popover("Share", icon=":material/group:", width="content"):
         st.caption("Hand this answer to a colleague, or ask someone to check it before it is relied on.")

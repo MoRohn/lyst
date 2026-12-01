@@ -399,6 +399,9 @@ def briefing(result: dict[str, Any], task: dict[str, Any]) -> str:
                 out += ["```sql", q["sql"], "```", ""]
     if rp := av.reproduce_line(result):
         out += [f"### {av.TITLES['reproduce']}", "", rp, ""]
+    if (code := sup.get("code") or {}).get("source"):  # the Python that reproduces it, ready to paste
+        out += ["## Python", "", f"Needs {' and '.join(code.get('requires') or [])}. Also downloadable as "
+                f"`{code.get('filename')}` and as a Jupyter notebook.", "", "```python", code["source"].rstrip(), "```", ""]
     return "\n".join(out)
 
 
@@ -799,7 +802,23 @@ KINDS = {
     "md": ("briefing.md", "text/markdown"),
     "pdf": ("briefing.pdf", "application/pdf"),
     "pptx": ("briefing.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+    "py": ("analysis.py", "text/x-python"),
+    "ipynb": ("analysis.ipynb", "application/x-ipynb+json"),
 }
+CODE_KINDS = ("py", "ipynb")  # only for an answer that carries its Python (supporting.code)
+
+
+def code_file(result: dict[str, Any], kind: str) -> tuple[str, bytes]:
+    """The answer's Python as a script or a notebook, named after what it does."""
+    from .analyst import pycode  # noqa: PLC0415
+
+    code = (result.get("supporting") or {}).get("code") or {}
+    if not code.get("source"):
+        raise ValueError("this answer has no Python code to download")
+    name = code.get("filename") or "analysis.py"
+    if kind == "py":
+        return name, code["source"].encode()
+    return name.rsplit(".", 1)[0] + ".ipynb", pycode.notebook(code["source"])
 
 
 class ArtifactService:
@@ -822,8 +841,11 @@ class ArtifactService:
         name, mime = KINDS[kind]
         for check in self.before_build:  # governance.check_export: data policy may forbid files from this result
             check(actor, ws, task["id"])
-        data = {"xlsx": lambda: workbook(result, task), "md": lambda: briefing(result, task).encode(),
-                "pdf": lambda: pdf_briefing(result, task), "pptx": lambda: deck(result, task)}[kind]()
+        if kind in CODE_KINDS:
+            name, data = code_file(result, kind)
+        else:
+            data = {"xlsx": lambda: workbook(result, task), "md": lambda: briefing(result, task).encode(),
+                    "pdf": lambda: pdf_briefing(result, task), "pptx": lambda: deck(result, task)}[kind]()
         folder = self.home / "artifacts" / ws / task["id"]
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / name
@@ -835,12 +857,13 @@ class ArtifactService:
             [aid, ws, task["id"], kind, str(path), len(data), hashlib.sha256(data).hexdigest(), actor.user_id])
         self.guard.audit(actor, ws, "artifact.create", aid, "ok", {"kind": kind, "task": task["id"]})
         if self.knowledge:
-            label = {"xlsx": "Excel workbook", "md": "Markdown briefing", "pdf": "PDF briefing", "pptx": "slide deck"}[kind]
+            label = {"xlsx": "Excel workbook", "md": "Markdown briefing", "pdf": "PDF briefing", "pptx": "slide deck",
+                     "py": "Python script", "ipynb": "Jupyter notebook"}[kind]
             question = str(result.get("question") or task.get("title") or "Analysis")
             self.knowledge.record_artifact(actor, ws, aid, task["id"], kind,
                                            title=f"{question[:100]}{'…' if len(question) > 100 else ''} ({label})")
         out = {"id": aid, "kind": kind, "name": name, "mime": mime, "bytes": len(data), "path": str(path)}
-        if self.assets is not None:
+        if self.assets is not None and kind not in CODE_KINDS:  # code is the answer's method, not a report asset
             reg = self.assets.on_artifact(actor, task, kind, out, hashlib.sha256(data).hexdigest(), asset_id=asset_id)
             if reg:
                 out.update(reg)

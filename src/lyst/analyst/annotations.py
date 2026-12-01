@@ -401,6 +401,9 @@ def result(ctx: Context) -> dict[str, Any]:
     out["supporting"]["plan"] = [{"capability": "label_audit", "agent": "quality"}]
     out["supporting"]["workflow"]["strategy"] = "annotations"
     out["supporting"]["brief"] = None
+    from . import pycode  # noqa: PLC0415 - pycode embeds this module's functions by source
+
+    out["supporting"]["code"] = pycode.audit_script(a, u["question"])
     out["supporting"]["annotations"] = {k: a.get(k) for k in ("alpha", "unanimous_share", "team_agreement", "missing",
                                                               "repeated", "items", "judgments")}
     return out
