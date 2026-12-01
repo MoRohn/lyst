@@ -568,7 +568,7 @@ WHOLE = {"action.refused": "An action refused", "task.reopen": "A cleared questi
          "installation.start_fresh": "Start fresh (data moved aside at the next start)", "answer.feedback": "Feedback on an answer",
          "answer.feedback_withdraw": "Feedback withdrawn", "answer.reconcile": "An answer reconciled",
          "anticipation.attention": "Something flagged for attention", "anticipation.settings": "Anticipation changed",
-         "auth.oidc": "Signed in with single sign-on", "connector.draft": "A connector drafted",
+         "auth.oidc": "Signed in with single sign-on", "auth.local_owner": "Signed in on this computer", "connector.draft": "A connector drafted",
          "connector.draft_test": "A drafted connector tested", "data.column_policy": "A column's access changed",
          "data.policy": "The data policy changed", "monitor.tick": "A monitor checked", "onboarding.profile":
          "Workspace profile saved", "policy.read": "Data read under policy", "policy.rows": "Row access changed",
