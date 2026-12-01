@@ -87,7 +87,7 @@ Schema migrations run automatically at start and only add. Back up before an upg
 | `lyst status [--json]` / `lyst stop` | Show or stop the Lyst that `lyst start` launched here |
 | `lyst serve` / `lyst ui` | Run the API and workers (`:8770`) or the interface (`:8501`) on their own |
 | `lyst token EMAIL [--owner-of WS] [--hours N]` | Issue an API token, optionally creating a workspace |
-| `lyst init [--recovery]` / `lyst rotate-master-key` | Initialise or restore encryption; re-key everything (engine stopped) |
+| `lyst init [--recovery] [--fresh]` / `lyst rotate-master-key` | Initialise or restore encryption (`--fresh` moves old data aside first); re-key everything (engine stopped) |
 | `lyst doctor [--json] [--no-network]` | Check the installation and say how to fix each problem |
 | `lyst export WS FILE` / `lyst import FILE` | Seal a workspace into a pack; bring one in as a new workspace |
 | `lyst backup DEST` / `lyst restore SRC` | Encrypted backup while running; verified restore (engine stopped) |

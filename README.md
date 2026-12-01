@@ -67,6 +67,10 @@ export LYST_TOKEN=$(uv run lyst token you@company.com --owner-of my_company)
 `lyst init` stores the encryption key in your OS credential store and prints a recovery copy once: keep it
 somewhere safe and offline. `lyst token` creates your workspace with you as its owner and signs you in.
 
+If this folder was used before (for example with `lyst start --demo`), `lyst init` says so and changes nothing.
+`uv run lyst init --fresh` moves the old data aside (to `var.before-<date>`, nothing is deleted) so Lyst starts
+empty; **Settings › Advanced › Start fresh** does the same from the interface at the next start.
+
 **3. Start Lyst**
 
 ```bash
@@ -448,7 +452,7 @@ The threat model, autonomy levels and residual risks are in [docs/SECURITY.md](d
 | `lyst status [--json]` / `lyst stop` | Show or stop the Lyst that `lyst start` launched here |
 | `lyst serve` / `lyst ui` | Run the API and workers (`:8770`) or the interface (`:8501`) on their own |
 | `lyst token EMAIL [--owner-of WS]` | Issue an API token, optionally creating a workspace |
-| `lyst init [--recovery]` / `lyst rotate-master-key` | Initialise or restore encryption; re-key everything (engine stopped) |
+| `lyst init [--recovery] [--fresh]` / `lyst rotate-master-key` | Initialise or restore encryption (`--fresh` moves old data aside first); re-key everything (engine stopped) |
 | `lyst doctor [--json] [--no-network]` | Check the installation and say how to fix each problem |
 | `lyst export WS FILE` / `lyst import FILE` | Seal a workspace into a pack; bring one in as a new workspace |
 | `lyst backup DEST` / `lyst restore SRC` | Encrypted backup while running; verified restore (engine stopped) |

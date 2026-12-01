@@ -280,6 +280,40 @@ class NeedsService:
             return {"resolved": True, "review_id": rv["id"], "done": "Asked an admin. It shows in their Needs you."}
         raise ValueError(f"unknown choice kind {c['kind']}")
 
+    def dismiss(self, actor: Principal, task_id: str) -> dict[str, Any]:
+        """The × on an item in Needs you: "Not needed any more" in one tap, whatever else was offered. The answer
+        stays as it is (in Activity); only the item stops waiting on anyone, and ``reopen`` puts it back."""
+        v = self.view(actor, task_id)
+        if not v["needs"]:
+            raise ValueError("this answer does not need anyone")
+        if v["resolution"]:
+            raise ValueError(f"already resolved: {v['resolution']['label']}")
+        if not v["can_resolve"]:
+            raise AccessDenied("only the person who asked, or an editor, can clear this")
+        ws = self.runtime.get(actor, task_id)["workspace_id"]
+        self._record(actor, ws, task_id, "dismiss", "dismiss", "Not needed any more")
+        return {"resolved": True, "done": "Cleared from Needs you"}
+
+    def reopen(self, actor: Principal, task_id: str) -> dict[str, Any]:
+        """Undo a dismissal: the item waits on someone again. Only a plain dismissal can be undone this way; a choice
+        that asked again, changed the glossary or asked an admin already did something and stays recorded."""
+        t = self.runtime.get(actor, task_id)
+        ws = t["workspace_id"]
+        res = t.get("resolution")
+        if not res:
+            raise ValueError("this item is not cleared")
+        if res.get("kind") != "dismiss" or res.get("follow_task_id") or res.get("review_id"):
+            raise ValueError(f"only a dismissal can be undone; this one was resolved with “{res.get('label')}”")
+        if not self._may_resolve(actor, t):
+            raise AccessDenied("only the person who asked, or an editor, can put this back")
+
+        def tx(c):
+            c.execute("DELETE FROM task_resolutions WHERE task_id = ? AND kind = 'dismiss'", [task_id])
+
+        self.stores.control.write(tx)
+        self.guard.audit(actor, ws, "task.reopen", task_id, "ok", {"was": res.get("choice_id")})
+        return {"reopened": True, "done": "Back in Needs you"}
+
     def _clarify(self, actor: Principal, ws: str, question: str, text: str) -> str:
         """Words a person wrote instead of picking: when they name exactly one approved metric for an ambiguous
         term, the request is reworded to it; a whole new question runs as written; anything else is added to the

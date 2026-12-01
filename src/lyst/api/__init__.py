@@ -6,6 +6,7 @@
 import asyncio
 import logging
 import os
+import sys
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -780,6 +781,31 @@ def create_app(lyst: Lyst | None = None, *, start_workers: bool = True, oidc: OI
 
         # atomic: written to a partial folder and renamed only when complete (a full disk leaves no half backup)
         return continuity.take(lyst, actor=user)
+
+    @app.get("/v1/installation/start-fresh")
+    def installation_fresh(request: Request, user: User):
+        """Settings › Advanced › Start fresh: whether the next start moves the data folder aside (installation
+        administrators). See lyst.fresh."""
+        lyst = L(request)
+        if not lyst.credentials.is_installation_admin(user):
+            raise AccessDenied("starting fresh is for installation administrators")
+        from .. import fresh  # noqa: PLC0415
+
+        return fresh.status(lyst)
+
+    @app.post("/v1/installation/start-fresh")
+    def installation_fresh_request(request: Request, user: User):
+        """Ask the next start to move the data folder aside, so Lyst starts with no data. Nothing is deleted; audited."""
+        from .. import fresh  # noqa: PLC0415
+
+        return fresh.request(L(request), user)
+
+    @app.delete("/v1/installation/start-fresh")
+    def installation_fresh_withdraw(request: Request, user: User):
+        """Withdraw the request before the next start; nothing is moved."""
+        from .. import fresh  # noqa: PLC0415
+
+        return fresh.withdraw(L(request), user)
 
     @app.get("/v1/installation/continuity")
     def installation_continuity(request: Request, user: User):
@@ -1816,5 +1842,11 @@ def create_app(lyst: Lyst | None = None, *, start_workers: bool = True, oidc: OI
 def main() -> None:  # pragma: no cover - process entry
     import uvicorn
 
+    from ..config import load_settings  # noqa: PLC0415
+    from ..fresh import apply_requested  # noqa: PLC0415
+
+    if aside := apply_requested(load_settings().home):  # Settings › Advanced › Start fresh, before any file opens
+        print(f"Started fresh as asked in Settings › Advanced; the old data is in {aside} (nothing was deleted).",
+              file=sys.stderr)
     uvicorn.run(create_app(), host=os.environ.get("LYST_HOST", "127.0.0.1"),
                 port=int(os.environ.get("LYST_PORT", "8770")))

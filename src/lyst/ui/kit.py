@@ -37,6 +37,10 @@ _CSS = """
   div[data-testid="stHorizontalBlock"]:has(div.lyst-row-title):not(:has(div[data-testid="stHorizontalBlock"] div.lyst-row-title)) > div[data-testid="stColumn"] {
     min-width: 0 !important; width: auto !important; flex: 1 1 auto !important;}
   div[data-testid="stHorizontalBlock"]:has(div.lyst-row-title):not(:has(div[data-testid="stHorizontalBlock"] div.lyst-row-title)) > div[data-testid="stColumn"]:first-child {flex: 4 1 0 !important;}
+  /* a row with a status and several actions has no room for its title beside them: the title takes the line and
+     the status and actions sit under it, at the right edge like every other row */
+  div[data-testid="stHorizontalBlock"]:has(div.lyst-row-title):has([class*="-row-side-wide"]):not(:has(div[data-testid="stHorizontalBlock"] div.lyst-row-title)) {flex-wrap: wrap !important; row-gap: .2rem;}
+  div[data-testid="stHorizontalBlock"]:has(div.lyst-row-title):has([class*="-row-side-wide"]):not(:has(div[data-testid="stHorizontalBlock"] div.lyst-row-title)) > div[data-testid="stColumn"] {flex: 1 1 100% !important;}
 }
 /* type scale: one title size, one section label, quiet captions */
 h1.lyst-title {font-size: var(--lyst-size-xl); font-weight: var(--lyst-weight-strong); letter-spacing: var(--lyst-tracking-title);
@@ -404,13 +408,14 @@ def _md_text(text: object) -> str:
 
 
 def row(title: str, meta: str = "", *, status: tuple[str, str] | None = None,
-        actions: Sequence[tuple[str, str]] = (), key: str, divider: bool = True, slot: bool = True) -> str | None:
-    """One list item. ``actions`` are (label, id) pairs shown as quiet buttons; returns the id clicked, if any.
+        actions: Sequence[tuple[str, ...]] = (), key: str, divider: bool = True, slot: bool = True) -> str | None:
+    """One list item. ``actions`` are (label, id) pairs shown as quiet buttons; returns the id clicked, if any. A
+    third item is the button's tooltip, which an icon-only action (":material/close:") needs to say what it does.
 
     The status chip and the actions sit together in one group at the row's right edge, so the actions of every row
     in a list end in the same place whether or not a row has a chip. ``slot`` is kept for callers; it changes
     nothing now that there is no separate status column."""
-    side = (1.4 if status else 0) + 1.1 * len(actions)
+    side = (1.4 if status else 0) + sum(0.5 if a[0].startswith(":material/") else 1.1 for a in actions)
     cols = st.columns([6, side], vertical_alignment="center") if side else [st.container()]
     with cols[0]:
         # Markdown (bold, :material: icons) still works; raw HTML in a title from workspace data is shown as text
@@ -420,11 +425,11 @@ def row(title: str, meta: str = "", *, status: tuple[str, str] | None = None,
     clicked = None
     if side:
         group = cols[1].container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
-                                  gap="small", wrap=False)
+                                  gap="small", wrap=False, key=f"{key}-row-side-wide" if side > 3 else None)
         if status:
             chip(status[0], status[1], group)
-        for text, aid in actions:
-            if group.button(text, key=f"{key}_{aid}", type="tertiary", width="content"):
+        for text, aid, *tip in actions:
+            if group.button(text, key=f"{key}_{aid}", type="tertiary", width="content", help=tip[0] if tip else None):
                 clicked = aid
     if divider:
         st.divider()

@@ -104,16 +104,47 @@ def _show_key(key_hex: str, out: str | None, label: str) -> None:
         raise SystemExit(f"Not shown: standard output is not a terminal. Rerun with --out FILE to save the {label.lower()}.")
 
 
-def init_cmd(recovery: bool, quiet: bool, out: str | None = None) -> None:
+def fresh_start(home: Path) -> Path | None:
+    """``lyst init --fresh``: move the data folder aside (``<home>.before-<date>``) and leave an empty one, so Lyst
+    starts with nothing in it. Nothing is deleted and the master key is not touched (lyst.fresh). Refused while a
+    Lyst runs on that folder. Returns where the old data went, or None if there was nothing to move."""
+    from .fresh import existing_data, move_aside
+    from .launch import inspect
+
+    home = Path(home)
+    if existing_data(home) is None:
+        print(f"Nothing to move: {home} has no Lyst data yet, so Lyst already starts fresh.", file=sys.stderr)
+        return None
+    if inspect(home).status in ("running", "starting", "unhealthy", "locked"):
+        raise SystemExit(f"Lyst is using {home} right now. Run {cmd('stop')} first, then {cmd('init --fresh')} again. "
+                         "Nothing was moved.")
+    aside = move_aside(home)
+    print(f"Moved the old data to {aside} (nothing was deleted; move it back to use it again).\n"
+          f"{home} is empty, so Lyst starts fresh.", file=sys.stderr)
+    return aside
+
+
+def init_cmd(recovery: bool, quiet: bool, out: str | None = None, fresh: bool = False) -> None:
     """Initialise encryption on this machine: generate the master key into the OS credential store (the browser's
-    setup page does the same). ``--recovery`` restores a saved key instead; ``--show`` prints the recovery copy."""
+    setup page does the same). ``--recovery`` restores a saved key instead; ``--show`` prints the recovery copy.
+    ``--fresh`` first moves any data already in LYST_HOME aside; without it, existing data is named, never changed."""
     import getpass
 
+    from .fresh import describe, existing_data
     from .secrets import masterkey
 
+    home = load_settings().home
+    if fresh:
+        fresh_start(home)
+    elif found := existing_data(home):
+        print(f"{describe(home, found)} {cmd('init')} does not change data; to start with none, run "
+              f"{cmd('init --fresh')} (it moves that folder aside, nothing is deleted).", file=sys.stderr)
     existing = masterkey.resolve()
     if existing and not recovery:
         print(f"A master key is already available (source: {existing.source}). Nothing to do.")
+        if fresh:
+            print(f"Next: {cmd('token you@company.com --owner-of my_company')} creates your workspace, then {cmd('start')}.",
+                  file=sys.stderr)
         return
     if recovery:
         value = getpass.getpass("Paste the recovery copy of the master key (hex): ")
@@ -333,10 +364,20 @@ def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True) -
     settings = load_settings()
     if _already_running(settings.home, open_browser=open_browser):
         return {}
+    from .fresh import apply_requested, existing_data
+
+    if aside := apply_requested(settings.home):  # Settings › Advanced › Start fresh, asked for while it last ran
+        print(f"Started fresh, as asked in Settings › Advanced: the old data is in {aside} (nothing was deleted).\n"
+              f"Create your account again: {cmd('token you@company.com --owner-of my_company')}, set LYST_TOKEN to it, "
+              f"then {cmd('start')}.", file=sys.stderr)
+        return {}  # the token this terminal holds belongs to the old data; start again with the new one
     if masterkey.resolve() is None and masterkey.keyring_available():
         _ensure_master_key()
     if demo:
         init_demo()
+    elif "northwind" in ((existing_data(settings.home) or {}).get("workspaces") or []):
+        print(f"This includes the demo workspace from an earlier {cmd('start --demo')}. For a clean start: {cmd('stop')}, "
+              f"then {cmd('init --fresh')}.", file=sys.stderr)
     api_port, api_note = _port("LYST_PORT", 8770, set())
     ui_port, ui_note = _port("LYST_UI_PORT", 8501, {api_port})
     url = f"http://{UI_HOST}:{ui_port}"
@@ -733,6 +774,8 @@ def main(argv: list[str] | None = None) -> None:
     ini.add_argument("--recovery", action="store_true", help="restore a saved master key instead of generating one")
     ini.add_argument("--quiet", action="store_true", help="do not print the recovery copy")
     ini.add_argument("--out", default=None, help="write the recovery copy to this new file (mode 0600) instead of the terminal")
+    ini.add_argument("--fresh", action="store_true",
+                     help="start with no data: move the existing data folder aside first (nothing is deleted)")
     rk = sub.add_parser("rotate-master-key", help="re-key every database and re-wrap every secret under a new master key (engine stopped)")
     rk.add_argument("--yes", action="store_true")
     rk.add_argument("--out", default=None, help="write the new key to this new file (mode 0600) when it must be placed by hand")
@@ -894,7 +937,7 @@ def _dispatch(args) -> None:
     elif args.cmd == "token":
         issue_token(args.email, args.name, args.hours, args.owner_of)
     elif args.cmd == "init":
-        init_cmd(args.recovery, args.quiet, args.out)
+        init_cmd(args.recovery, args.quiet, args.out, args.fresh)
     elif args.cmd == "rotate-master-key":
         rotate_master_key(yes=args.yes, out=args.out)
     elif args.cmd == "backup":
