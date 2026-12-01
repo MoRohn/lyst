@@ -1,7 +1,7 @@
 name: Wiki
 
-# Publishes docs/wiki/ (plus the screenshots in docs/images/ and the one-pager in docs/one-pager/) to the
-# repository's GitHub wiki. The wiki's git repository exists only after its first page is created once in the
+# Publishes docs/wiki/ to the repository's GitHub wiki. Its images (docs/wiki/images, docs/images,
+# docs/one-pager) are linked from main. The wiki's git repository exists only after its first page is created once in the
 # Wiki tab; after that, every merge that touches these folders republishes it.
 
 on:
@@ -27,17 +27,19 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/wiki-build"
-          mkdir -p "$out/images/screens" "$out/one-pager"
+          mkdir -p "$out"
           cp -R docs/wiki/. "$out/"
-          cp docs/images/*.png "$out/images/screens/"
-          cp docs/one-pager/lyst-one-pager.pdf docs/one-pager/lyst-one-pager.png "$out/one-pager/"
-          # Links are written to work in the repository; the wiki wants page names and its own folders.
+          # Links are written to work in the repository; the wiki wants page names. A relative image path does not
+          # resolve on the wiki's Home page (/wiki has no trailing slash), so images point at the files on main.
+          RAW="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main"
           for f in "$out"/*.md; do
             sed -i -E \
               -e 's#\]\(([A-Za-z0-9_-]+)\.md(\#[^)]*)?\)#](\1\2)#g' \
               -e 's#href="([A-Za-z0-9_-]+)\.md"#href="\1"#g' \
-              -e 's#\.\./images/#images/screens/#g' \
-              -e 's#\.\./one-pager/#one-pager/#g' \
+              -e "s#\\.\\./images/#${RAW}/docs/images/#g" \
+              -e "s#\\.\\./one-pager/#${RAW}/docs/one-pager/#g" \
+              -e "s#(src|srcset)=\"images/#\\1=\"${RAW}/docs/wiki/images/#g" \
+              -e "s#\\]\\(images/#](${RAW}/docs/wiki/images/#g" \
               "$f"
           done
 
