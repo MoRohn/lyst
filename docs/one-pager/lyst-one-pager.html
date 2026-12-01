@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyst product overview</title>
+<style>
+  @page { size: Letter; margin: 0; }
+  :root {
+    --ink: #151A21; --muted: #56626C; --line: #DCE6E3; --brand: #0B6B64; --brand2: #12A79B;
+    --soft: #E8F5F2; --accent: #B4570B; --accent-soft: #FCEFE3; --bg: #FFFFFF; --panel: #F5F9F8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 8.5in; height: 11in; padding: 0.38in 0.5in 0.32in; display: flex; flex-direction: column; gap: 9px;
+    margin: 0 auto; overflow: hidden; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header .brand { display: flex; align-items: center; gap: 12px; }
+  header img { height: 34px; }
+  header .tag { font-size: 10px; color: var(--muted); text-align: right; line-height: 1.45; }
+  h1 { font-size: 23px; line-height: 1.15; margin: 2px 0 0; letter-spacing: -0.01em; }
+  h1 span { color: var(--brand); }
+  .lede { font-size: 11px; line-height: 1.45; color: #2B343C; margin: 0; max-width: 7.2in; }
+  h2 { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); margin: 0 0 6px; }
+  .promises { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
+  .card b { display: block; font-size: 11.5px; margin-bottom: 3px; }
+  .card p { margin: 0; font-size: 9.4px; line-height: 1.4; color: #2B343C; }
+  .map { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; flex-shrink: 0; }
+  .page > * { flex-shrink: 0; }
+  .map img { display: block; width: 100%; margin-top: -7.2%; }
+  .cols { display: grid; grid-template-columns: 1.08fr 1fr; gap: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.4px; line-height: 1.4; }
+  td { padding: 2px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:first-child { font-weight: 650; width: 34%; padding-right: 8px; color: var(--ink); }
+  td:last-child { color: #2B343C; }
+  ul { margin: 0; padding-left: 14px; font-size: 9.4px; line-height: 1.4; color: #2B343C; }
+  li { margin-bottom: 2px; }
+  li b { color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+  .stat { background: var(--soft); border-radius: 9px; padding: 5px 8px; }
+  .stat .n { font-size: 15px; font-weight: 750; color: var(--brand); line-height: 1.1; }
+  .stat .l { font-size: 8.4px; color: #2B343C; line-height: 1.3; margin-top: 2px; }
+  .limits { background: var(--accent-soft); border-radius: 9px; padding: 5px 10px; font-size: 9px; line-height: 1.45; color: #4A3418; }
+  .limits b { color: var(--accent); }
+  footer { margin-top: auto; display: flex; justify-content: space-between; font-size: 9px; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 7px; }
+  footer code { font-size: 9px; }
+  @media screen and (max-width: 700px) {
+    .page { width: auto; height: auto; padding: 20px 16px; }
+    .promises, .cols { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand"><img src="../wiki/images/lyst-logo.svg" alt="Lyst"></div>
+    <div class="tag">Product overview · December 2026<br>Self-hosted · AGPL-3.0-only · github.com/MoRohn/lyst</div>
+  </header>
+
+  <div>
+    <h1>An AI analyst that does the work, <span>checks its own numbers</span>, and shows you the evidence.</h1>
+  </div>
+  <p class="lede">Describe a question or a piece of work. Lyst plans it, runs it on approved data definitions with SQL
+    and Python, verifies the result independently, and returns a decision-ready answer with every query, check and
+    assumption behind it. Every number comes from a query, whether or not a model is involved.</p>
+
+  <div class="promises">
+    <div class="card"><b>Verified, not plausible</b><p>Every figure is recomputed independently from approved data.
+      Each answer shows the checks it passed, the data version it used and the assumptions it made.</p></div>
+    <div class="card"><b>Does the work, asks before it changes anything</b><p>Lyst investigates, prepares recurring work
+      and reacts to events inside limits you set. Anything consequential waits for a person.</p></div>
+    <div class="card"><b>Yours to run</b><p>Self-hosted, encrypted at rest, and works with OpenRouter, a local model or
+      no model at all. Source under AGPL-3.0-only.</p></div>
+  </div>
+
+  <div class="map"><img src="../wiki/images/product-map-light.svg" alt="Lyst product map"></div>
+
+  <div class="cols">
+    <div>
+      <h2>What you can ask</h2>
+      <table>
+        <tr><td>Why did it change?</td><td>Exact rate and mix attribution, led by each segment's share of the move</td></tr>
+        <tr><td>Forecasts and what-if</td><td>Backtested forecasts; driver models with sensitivity and Monte Carlo, labelled hypothetical</td></tr>
+        <tr><td>Briefs and close checks</td><td>A weekly KPI brief; "Is August ready to close?" with tie-outs within 0.5%</td></tr>
+        <tr><td>Messy data</td><td>Explore and suggest labels, with a pandas script or notebook that reproduces every figure</td></tr>
+        <tr><td>Decisions</td><td>Weighted options under uncertainty, exact budget allocation, "no clear winner" when true</td></tr>
+        <tr><td>Small business</td><td>"Who owes me money?" and profit across separate invoicing and expense exports</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2>Trust, built in</h2>
+      <ul>
+        <li><b>Governed definitions.</b> Versioned metrics; an ambiguous word gets one question with choices, never a guess.</li>
+        <li><b>Enforced in code.</b> Roles, row and column policies and a read-only SQL guard on every path.</li>
+        <li><b>Encrypted.</b> One DuckDB file per workspace with its own key; secrets sealed with AES-256-GCM.</li>
+        <li><b>Approvals that explain themselves</b>, and shared definitions changed only by a second admin.</li>
+        <li><b>Contracts and receipts.</b> Each task runs under a hashed contract, budget and retry cap.</li>
+        <li><b>A quality gate.</b> 24 evaluation cases run against a baseline on every pull request.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="n">8</div><div class="l">phases per request, with an independent Validate</div></div>
+    <div class="stat"><div class="n">5</div><div class="l">autonomy levels, Suggest by default</div></div>
+    <div class="stat"><div class="n">4</div><div class="l">model levels incl. Open Source</div></div>
+    <div class="stat"><div class="n">136</div><div class="l">specializations in 11 domains</div></div>
+    <div class="stat"><div class="n">14</div><div class="l">industry packages, read from metadata only</div></div>
+    <div class="stat"><div class="n">362</div><div class="l">versioned API operations; SDK, MCP, AI SDK</div></div>
+  </div>
+
+  <div class="limits"><b>Plainly stated:</b> Lyst reports and suggests; it never posts entries, relabels data or contacts
+    clients. Connectors today: files, PostgreSQL, SQLite, REST and files at a URL (warehouses planned). Docker Compose is
+    written but not yet run on a Docker host; OIDC is tested against a stub provider.</div>
+
+  <footer>
+    <span>Start: <code>uv sync --all-extras &amp;&amp; uv run lyst start</code></span>
+    <span>Wiki: github.com/MoRohn/lyst/wiki · Website: morohn.github.io/lyst</span>
+  </footer>
+</div>
+</body>
+</html>

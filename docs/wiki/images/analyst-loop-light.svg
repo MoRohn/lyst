@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 660" width="1140" height="660" role="img" aria-label="The analyst loop: eight phases from Understand to Learn, with Validate independent of the steps it checks" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<defs><marker id="ah-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#7A8A90"/></marker><marker id="ah-brand" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#0B6B64"/></marker><marker id="ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#B4570B"/></marker><filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0B2A27" flood-opacity="0.10"/></filter><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12A79B"/><stop offset="1" stop-color="#7FD4C2"/></linearGradient></defs>
+<rect width="1140" height="660" fill="#FFFFFF"/>
+<g transform="translate(40 30) scale(1.05)"><path d="M3.4 31.8 15.2 21.4H28.5Q29.6 21.4 29 22.3L23.6 31Q23 31.8 22 31.8Z" fill="url(#mk)"/><path d="M2.8 10.6Q2.8 9.4 3.8 8.7L14.8.7Q16.2-.2 16.2 1.5V19.3Q16.2 20.6 15.2 21.4L3.6 31.3Q2.8 32 2.8 30.9Z" fill="#0B6B64"/></g>
+<text x="84" y="52" font-size="22" font-weight="700" fill="#151A21" text-anchor="start">The analyst loop</text>
+<text x="84" y="72" font-size="13" font-weight="400" fill="#56626C" text-anchor="start">Each phase is a registered capability with an owning role and a permission. The runtime checkpoints every step.</text>
+<circle cx="390" cy="350" r="222" fill="none" stroke="#D5E2DF" stroke-width="18"/>
+<circle cx="390" cy="350" r="222" fill="none" stroke="#12A79B" stroke-width="2.5" stroke-dasharray="3 9" opacity="0.8"/>
+<rect x="292.0" y="102.0" width="196" height="52" rx="14" fill="#FFFFFF" stroke="#D5E2DF" filter="url(#sh)"/>
+<circle cx="312.0" cy="128.0" r="11" fill="#E3F4F0"/>
+<text x="312.0" y="132.5" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">1</text>
+<text x="330.0" y="125.0" font-size="13.5" font-weight="700" fill="#151A21">Understand</text>
+<text x="330.0" y="142.0" font-size="11" fill="#56626C">intent by rules; metric names</text>
+<rect x="448.97770542341357" y="167.02229457658646" width="196" height="52" rx="14" fill="#FFFFFF" stroke="#D5E2DF" filter="url(#sh)"/>
+<circle cx="468.97770542341357" cy="193.02229457658646" r="11" fill="#E3F4F0"/>
+<text x="468.97770542341357" y="197.52229457658646" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">2</text>
+<text x="486.97770542341357" y="190.02229457658646" font-size="13.5" font-weight="700" fill="#151A21">Contextualize</text>
+<text x="486.97770542341357" y="207.02229457658646" font-size="11" fill="#56626C">definitions, memory, period</text>
+<rect x="514.0" y="324.0" width="196" height="52" rx="14" fill="#FFFFFF" stroke="#D5E2DF" filter="url(#sh)"/>
+<circle cx="534.0" cy="350.0" r="11" fill="#E3F4F0"/>
+<text x="534.0" y="354.5" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">3</text>
+<text x="552.0" y="347.0" font-size="13.5" font-weight="700" fill="#151A21">Plan</text>
+<text x="552.0" y="364.0" font-size="11" fill="#56626C">a DAG of capabilities</text>
+<rect x="448.97770542341357" y="480.97770542341357" width="196" height="52" rx="14" fill="#FFFFFF" stroke="#D5E2DF" filter="url(#sh)"/>
+<circle cx="468.97770542341357" cy="506.97770542341357" r="11" fill="#E3F4F0"/>
+<text x="468.97770542341357" y="511.47770542341357" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">4</text>
+<text x="486.97770542341357" y="503.97770542341357" font-size="13.5" font-weight="700" fill="#151A21">Investigate</text>
+<text x="486.97770542341357" y="520.9777054234136" font-size="11" fill="#56626C">drivers, hypotheses</text>
+<rect x="292.0" y="546.0" width="196" height="52" rx="14" fill="#FFFFFF" stroke="#D5E2DF" filter="url(#sh)"/>
+<circle cx="312.0" cy="572.0" r="11" fill="#E3F4F0"/>
+<text x="312.0" y="576.5" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">5</text>
+<text x="330.0" y="569.0" font-size="13.5" font-weight="700" fill="#151A21">Execute</text>
+<text x="330.0" y="586.0" font-size="11" fill="#56626C">guarded SQL and Python</text>
+<rect x="135.02229457658646" y="480.97770542341357" width="196" height="52" rx="14" fill="#0B6B64" stroke="#0B6B64" filter="url(#sh)"/>
+<circle cx="155.02229457658646" cy="506.97770542341357" r="11" fill="#FFFFFF"/>
+<text x="155.02229457658646" y="511.47770542341357" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">6</text>
+<text x="173.02229457658646" y="503.97770542341357" font-size="13.5" font-weight="700" fill="#FFFFFF">Validate</text>
+<text x="173.02229457658646" y="520.9777054234136" font-size="11" fill="#FFFFFF">recompute independently</text>
+<rect x="70.0" y="324.0" width="196" height="52" rx="14" fill="#FFFFFF" stroke="#D5E2DF" filter="url(#sh)"/>
+<circle cx="90.0" cy="350.0" r="11" fill="#E3F4F0"/>
+<text x="90.0" y="354.5" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">7</text>
+<text x="108.0" y="347.0" font-size="13.5" font-weight="700" fill="#151A21">Deliver</text>
+<text x="108.0" y="364.0" font-size="11" fill="#56626C">answer, evidence, actions</text>
+<rect x="135.0222945765864" y="167.02229457658646" width="196" height="52" rx="14" fill="#FFFFFF" stroke="#D5E2DF" filter="url(#sh)"/>
+<circle cx="155.0222945765864" cy="193.02229457658646" r="11" fill="#E3F4F0"/>
+<text x="155.0222945765864" y="197.52229457658646" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">8</text>
+<text x="173.0222945765864" y="190.02229457658646" font-size="13.5" font-weight="700" fill="#151A21">Learn</text>
+<text x="173.0222945765864" y="207.02229457658646" font-size="11" fill="#56626C">stored with its evidence</text>
+<circle cx="390" cy="350" r="112" fill="#E3F4F0"/>
+<text x="390" y="328" font-size="19" font-weight="700" fill="#0B6B64" text-anchor="middle">Every number</text>
+<text x="390" y="352" font-size="19" font-weight="700" fill="#0B6B64" text-anchor="middle">comes from a query</text>
+<text x="390" y="380" font-size="12" font-weight="400" fill="#151A21" text-anchor="middle">confidence is the validation</text>
+<text x="390" y="396" font-size="12" font-weight="400" fill="#151A21" text-anchor="middle">outcome, never a model's guess</text>
+<rect x="740" y="120" width="360" height="236" rx="14" fill="#FFFFFF" stroke="#D5E2DF" stroke-width="1" filter="url(#sh)"/>
+<text x="760" y="148" font-size="15" font-weight="700" fill="#151A21" text-anchor="start">What Validate checks</text>
+<circle cx="766" cy="172" r="3.5" fill="#12A79B"/>
+<text x="778" y="176" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">Period coverage and freshness of the data</text>
+<circle cx="766" cy="196" r="3.5" fill="#12A79B"/>
+<text x="778" y="200" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">Every driver bridge closes to the change (to 1e-6)</text>
+<circle cx="766" cy="220" r="3.5" fill="#12A79B"/>
+<text x="778" y="224" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">The metric recomputed from its parts in Python</text>
+<text x="778" y="248" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">equals the SQL value</text>
+<circle cx="766" cy="268" r="3.5" fill="#12A79B"/>
+<text x="778" y="272" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">High-stakes answers: recomputed from raw rows</text>
+<circle cx="766" cy="292" r="3.5" fill="#12A79B"/>
+<text x="778" y="296" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">Model wording checked against computed numbers</text>
+<circle cx="766" cy="316" r="3.5" fill="#12A79B"/>
+<text x="778" y="320" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">Join fan-out, stale sources, ambiguous terms</text>
+<rect x="740" y="372" width="360" height="196" rx="14" fill="#FFFFFF" stroke="#D5E2DF" stroke-width="1" filter="url(#sh)"/>
+<text x="760" y="400" font-size="15" font-weight="700" fill="#151A21" text-anchor="start">Reasoning depth, chosen from the request</text>
+<rect x="760" y="417" width="86" height="22" rx="11" fill="#E3F4F0"/>
+<text x="803" y="432" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">Fast</text>
+<text x="858" y="432" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">values, breakdowns, guarded SQL</text>
+<rect x="760" y="450" width="86" height="22" rx="11" fill="#E3F4F0"/>
+<text x="803" y="465" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">Analytical</text>
+<text x="858" y="465" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">one-period why, trends, forecasts</text>
+<rect x="760" y="483" width="86" height="22" rx="11" fill="#E3F4F0"/>
+<text x="803" y="498" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">Deep</text>
+<text x="858" y="498" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">why over a horizon; 7 hypotheses tested</text>
+<rect x="760" y="516" width="86" height="22" rx="11" fill="#E3F4F0"/>
+<text x="803" y="531" font-size="12" font-weight="700" fill="#0B6B64" text-anchor="middle">Project</text>
+<text x="858" y="531" font-size="12.5" font-weight="400" fill="#151A21" text-anchor="start">build or automate; the Studio</text>
+<text x="740" y="600" font-size="11.5" font-weight="400" fill="#56626C" text-anchor="start">Source: docs/ARCHITECTURE.md › The analyst loop</text>
+</svg>
