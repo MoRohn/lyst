@@ -143,8 +143,7 @@ def init_cmd(recovery: bool, quiet: bool, out: str | None = None, fresh: bool = 
     if existing and not recovery:
         print(f"A master key is already available (source: {existing.source}). Nothing to do.")
         if fresh:
-            print(f"Next: {cmd('token you@company.com --owner-of my_company')} creates your workspace, then {cmd('start')}.",
-                  file=sys.stderr)
+            print(f"Next: {cmd('start')}. It opens the empty Lyst signed in as its owner.", file=sys.stderr)
         return
     if recovery:
         value = getpass.getpass("Paste the recovery copy of the master key (hex): ")
@@ -351,6 +350,23 @@ def _ago(ts: float) -> str:
     return f"{mins // 60} h {mins % 60} min ago" if mins < 24 * 60 else time.strftime("%Y-%m-%d %H:%M", time.localtime(ts))
 
 
+def _stale_env_token(api: str, token: str | None) -> str | None:
+    """A LYST_TOKEN left in this terminal from earlier data (before Start fresh, say) would make the page ask for a
+    token. Returns a note when the engine refuses it, so `lyst start` can leave it out; None when it is fine or unset."""
+    if not token:
+        return None
+    import httpx  # noqa: PLC0415
+
+    try:
+        r = httpx.get(f"{api}/v1/me", headers={"Authorization": f"Bearer {token}"}, timeout=10)
+    except httpx.HTTPError:
+        return None
+    if r.status_code not in (401, 403):
+        return None
+    return ("LYST_TOKEN in this terminal is not valid for this data (it may be from data that was moved aside), so "
+            "the page ignores it and opens signed in as the owner. Lyst no longer needs it: `unset LYST_TOKEN`.")
+
+
 def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True) -> dict:
     """One terminal: encryption, the demo if asked, the engine, the interface, and the browser at http://lyst.localhost:8501.
     Safe to run again: an already-running Lyst is reused, busy default ports move, and Ctrl-C stops everything."""
@@ -367,10 +383,8 @@ def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True) -
     from .fresh import apply_requested, existing_data
 
     if aside := apply_requested(settings.home):  # Settings › Advanced › Start fresh, asked for while it last ran
-        print(f"Started fresh, as asked in Settings › Advanced: the old data is in {aside} (nothing was deleted).\n"
-              f"Create your account again: {cmd('token you@company.com --owner-of my_company')}, set LYST_TOKEN to it, "
-              f"then {cmd('start')}.", file=sys.stderr)
-        return {}  # the token this terminal holds belongs to the old data; start again with the new one
+        print(f"Started fresh, as asked in Settings › Advanced: the old data is in {aside} (nothing was deleted). "
+              "You open the empty Lyst as its new owner.", file=sys.stderr)
     if masterkey.resolve() is None and masterkey.keyring_available():
         _ensure_master_key()
     if demo:
@@ -382,7 +396,7 @@ def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True) -
     ui_port, ui_note = _port("LYST_UI_PORT", 8501, {api_port})
     url = f"http://{UI_HOST}:{ui_port}"
     env = {**os.environ, "LYST_HOME": str(settings.home), "LYST_PORT": str(api_port), "LYST_UI_PORT": str(ui_port),
-           "LYST_API_URL": f"http://127.0.0.1:{api_port}",
+           "LYST_API_URL": f"http://127.0.0.1:{api_port}", "LYST_LOCAL_OWNER": "1",
            "STREAMLIT_SERVER_HEADLESS": "true", "STREAMLIT_BROWSER_GATHER_USAGE_STATS": "false"}
     root = Path(__file__).resolve().parents[2]
     rec = RunRecord(launcher=os.getpid(), api_port=api_port, ui_port=ui_port, url=url, home=str(settings.home),
@@ -408,11 +422,15 @@ def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True) -
             return {}
         if health is None:
             raise SystemExit(f"The engine did not come up; the lines above say why. {cmd('start --check')} checks the usual causes.")
+        ui_env = {**env, "LYST_UI_LOCAL": "1"}
+        if stale := _stale_env_token(f"http://127.0.0.1:{api_port}", env.get("LYST_TOKEN")):
+            ui_env.pop("LYST_TOKEN")  # the page uses the owner's session in the data folder instead
+            print(stale, file=sys.stderr)
         app = Path(__file__).parent / "ui" / "app.py"
         procs.append(subprocess.Popen([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(ui_port),
                                        "--server.headless", "true", "--browser.serverAddress", UI_HOST,
                                        "--server.address", "localhost"],
-                                      env={**env, "LYST_UI_LOCAL": "1"}, cwd=root, start_new_session=hold))
+                                      env=ui_env, cwd=root, start_new_session=hold))
         rec.children["interface"] = procs[-1].pid
         write_record(settings.home, rec)
         if _wait_http(f"http://127.0.0.1:{ui_port}/_stcore/health", 90, procs[-1]) is None:

@@ -386,6 +386,12 @@ def create_app(lyst: Lyst | None = None, *, start_workers: bool = True, oidc: OI
         app.state.lyst = lyst or await run_in_threadpool(Lyst.build)
         settings = OIDCSettings.from_env() or oidc_settings_from_credentials(app.state.lyst.credentials)
         app.state.oidc = oidc or (OIDC(settings) if settings else None)
+        from .. import local_owner  # noqa: PLC0415
+
+        if local_owner.wanted(dict(os.environ), oidc=app.state.oidc is not None):
+            # `lyst start` on this machine, no sign-in provider: the owner opens the page signed in (lyst.local_owner)
+            owner = await run_in_threadpool(local_owner.ensure, app.state.lyst)
+            log.info("local owner signed in", extra={"user": owner.user_id})
         if start_workers:
             app.state.lyst.runtime.start(app.state.lyst.settings.workers)
         obs.WORKERS.set(len(app.state.lyst.runtime._threads))

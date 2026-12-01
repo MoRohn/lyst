@@ -23,8 +23,7 @@ def confirm(s: dict) -> None:
                    "deleted, and the encryption key stays, so moving that folder back brings everything back."))
     st.markdown("**What happens next**\n\n1. Stop Lyst (Ctrl-C in its terminal, or `lyst stop`).\n"
                 "2. Run `lyst start`. It moves the data aside before it opens anything.\n"
-                "3. Create your account again with `lyst token you@company.com --owner-of my_company`, set "
-                "`LYST_TOKEN` to it and run `lyst start`. You sign in as a new person in an empty Lyst.")
+                "3. The page opens the empty Lyst signed in as its owner, with a new workspace. Nothing to paste.")
     typed = st.text_input(f"Type “{WORDS}” to confirm", key="fresh_typed", placeholder=WORDS)
     c = st.container(horizontal=True, gap="small", key="fresh_moves")
     if c.button("Start fresh", type="primary", icon=":material/restart_alt:", disabled=typed.strip().lower() != WORDS,

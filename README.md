@@ -57,15 +57,14 @@ git clone https://github.com/MoRohn/lyst.git && cd lyst
 uv sync --all-extras
 ```
 
-**2. Create your key and your account** (once)
+**2. Create your encryption key** (once)
 
 ```bash
 uv run lyst init
-export LYST_TOKEN=$(uv run lyst token you@company.com --owner-of my_company)
 ```
 
 `lyst init` stores the encryption key in your OS credential store and prints a recovery copy once: keep it
-somewhere safe and offline. `lyst token` creates your workspace with you as its owner and signs you in.
+somewhere safe and offline.
 
 If this folder was used before (for example with `lyst start --demo`), `lyst init` says so and changes nothing.
 `uv run lyst init --fresh` moves the old data aside (to `var.before-<date>`, nothing is deleted) so Lyst starts
@@ -77,7 +76,9 @@ empty; **Settings › Advanced › Start fresh** does the same from the interfac
 uv run lyst start
 ```
 
-Lyst opens at **http://lyst.localhost:8501**, signed in as you. Ctrl-C stops it.
+Lyst opens at **http://lyst.localhost:8501**, signed in as you, the owner. There is no token to create or paste:
+on the first start Lyst makes your account and a workspace, and every start after signs you straight back in.
+Ctrl-C stops it.
 
 **4. Add your data and ask**
 
@@ -88,7 +89,8 @@ definitions to confirm. Then ask a question about your own data, such as "Why di
 No AI model is needed to start: without one, Lyst answers with rules and templates, and adding one in
 **Settings › Models & Voice** improves understanding and wording, never the numbers.
 
-**Next time**, in a new terminal: `export LYST_TOKEN=$(uv run lyst token you@company.com)`, then `uv run lyst start`.
+**Next time**: `uv run lyst start`. For a team, connect a sign-in provider (OIDC) instead, and people sign in as
+themselves.
 
 | If you need to | Run |
 |---|---|
