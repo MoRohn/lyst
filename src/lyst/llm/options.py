@@ -23,7 +23,8 @@ def _row(m: dict, basis: tuple[int, int], calls_per_question: float | None, allo
             "cached_per_m": _per_m(m.get("cachedInputUsdPerToken", 0.0)), "per_request_usd": m.get("perRequestUsd", 0.0),
             "typical_call_usd": catalog.typical_call_usd(m), "per_call_usd": per_call,
             "per_question_usd": per_call * calls_per_question if calls_per_question else None,
-            "reasoning": m.get("reasoning"), "vision": m.get("vision"), "createdAt": m.get("createdAt"),
+            "reasoning": m.get("reasoning"), "vision": m.get("vision"), "openWeights": bool(m.get("openWeights")),
+            "createdAt": m.get("createdAt"),
             "expiresOn": m.get("expiresOn"), "tier": catalog.tier_of_model(m["modelId"]),
             "allowed": allowed is None, "reason": allowed}
 
@@ -66,7 +67,7 @@ def model_options(llm, stores, ws: str) -> dict:
     tiers = []
     for t in catalog.TIER_ORDER:
         reason = policy.choice_allowed(t, None, sel.ceiling)
-        rows = [_row(m, tokens, b["calls_per_question"], reason) for m in rel["tiers"][t]]
+        rows = [_row(m, tokens, b["calls_per_question"], reason) for m in rel["tiers"].get(t, [])]
         costs = [r["per_call_usd"] for r in rows]
         tiers.append({"id": t, "label": catalog.TIER_LABEL[t], "purpose": catalog.TIER_PURPOSE[t], "allowed": reason is None,
                       "reason": reason, "primary": rows[0] if rows else None, "models": rows,
@@ -81,5 +82,5 @@ def model_options(llm, stores, ws: str) -> dict:
             "selection": {"tier": sel.tier, "model": sel.model, "mode": sel.mode, "source": sel.source, "ceiling": sel.ceiling,
                           "attempts": list(sel.attempts), "route_tier": sel.route_tier,
                           "model_label": pinned["modelLabel"] if pinned else None,
-                          "per_call_usd": catalog.call_usd(pinned or catalog.find(sel.attempts[0]) or rel["tiers"][sel.tier][0], *tokens)},
+                          "per_call_usd": catalog.call_usd(pinned or catalog.find(sel.attempts[0]) or policy.tier_models(sel.tier)[0], *tokens)},
             "basis": b, "tiers": tiers, "models": picker, "spend": spend(stores, ws)}

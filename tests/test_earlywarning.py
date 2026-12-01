@@ -15,7 +15,9 @@ from lyst.anticipate import earlywarning
 from lyst.semantic import Measure, MetricSpec
 
 WS = "northwind"
-MONTHS = pd.date_range("2024-04-01", "2026-09-01", freq="MS")
+# 30 months ending with the last complete month: a fixed end date goes stale (the warning is then suppressed as
+# "the data ends too long ago") once the calendar moves past it
+MONTHS = pd.date_range(end=pd.Timestamp.now().to_period("M").to_timestamp() - pd.DateOffset(months=1), periods=30, freq="MS")
 
 
 def _series(values) -> pd.Series:

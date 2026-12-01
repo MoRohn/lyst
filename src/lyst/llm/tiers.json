@@ -1,11 +1,78 @@
 {
  "source": "bundled",
- "schema": 2,
- "policyId": "latest-flagship-2026-10",
- "lastRefreshedAt": "2026-11-04T15:24:47.505983+00:00",
- "modelCount": 453,
+ "schema": 3,
+ "policyId": "latest-flagship-2026-12",
+ "lastRefreshedAt": "2026-12-01T12:40:00+00:00",
+ "modelCount": 472,
  "tiers": {
   "economy": [
+   {
+    "modelId": "deepseek/deepseek-v4.1-flash-1017",
+    "modelLabel": "DeepSeek V4.1 Flash 1017",
+    "vendor": "deepseek",
+    "context": 1048576,
+    "inputUsdPerToken": 2e-08,
+    "outputUsdPerToken": 2e-07,
+    "cachedInputUsdPerToken": 1e-09,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": false,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "high",
+      "low",
+      "none"
+     ]
+    },
+    "openWeights": true
+   },
+   {
+    "modelId": "openai/gpt-6-luna",
+    "modelLabel": "GPT-6 Luna",
+    "vendor": "openai",
+    "context": 1050000,
+    "inputUsdPerToken": 1e-07,
+    "outputUsdPerToken": 5e-07,
+    "cachedInputUsdPerToken": 1e-08,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": false,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "xhigh",
+      "high",
+      "medium",
+      "low",
+      "none"
+     ]
+    },
+    "openWeights": false
+   },
+   {
+    "modelId": "meta/muse-ember",
+    "modelLabel": "Muse Ember",
+    "vendor": "meta",
+    "context": 1048576,
+    "inputUsdPerToken": 1e-07,
+    "outputUsdPerToken": 5e-07,
+    "cachedInputUsdPerToken": 4e-09,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": true,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "xhigh",
+      "high",
+      "medium",
+      "low",
+      "minimal"
+     ]
+    },
+    "openWeights": false
+   },
    {
     "modelId": "anthropic/claude-haiku-5.5",
     "modelLabel": "Claude Haiku 5.5",
@@ -26,27 +93,8 @@
       "low",
       "none"
      ]
-    }
-   },
-   {
-    "modelId": "deepseek/deepseek-v4.1-flash-1017",
-    "modelLabel": "DeepSeek V4.1 Flash 1017",
-    "vendor": "deepseek",
-    "context": 1048576,
-    "inputUsdPerToken": 1.5e-07,
-    "outputUsdPerToken": 6e-07,
-    "cachedInputUsdPerToken": 3e-09,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": false,
-     "defaultOn": true,
-     "efforts": [
-      "max",
-      "high",
-      "low",
-      "none"
-     ]
-    }
+    },
+    "openWeights": false
    },
    {
     "modelId": "mistralai/mistral-small-2603",
@@ -64,18 +112,8 @@
       "high",
       "none"
      ]
-    }
-   },
-   {
-    "modelId": "meta-llama/llama-4-maverick",
-    "modelLabel": "Llama 4 Maverick",
-    "vendor": "meta",
-    "context": 524288,
-    "inputUsdPerToken": 1.875e-07,
-    "outputUsdPerToken": 6.525e-07,
-    "cachedInputUsdPerToken": 5e-08,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": null
+    },
+    "openWeights": true
    },
    {
     "modelId": "google/gemini-3.5-flash-lite",
@@ -95,28 +133,8 @@
       "low",
       "minimal"
      ]
-    }
-   },
-   {
-    "modelId": "openai/gpt-5.4-mini",
-    "modelLabel": "GPT-5.4 Mini",
-    "vendor": "openai",
-    "context": 400000,
-    "inputUsdPerToken": 7.5e-07,
-    "outputUsdPerToken": 4.5e-06,
-    "cachedInputUsdPerToken": 7.5e-08,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": false,
-     "defaultOn": false,
-     "efforts": [
-      "xhigh",
-      "high",
-      "medium",
-      "low",
-      "none"
-     ]
-    }
+    },
+    "openWeights": false
    }
   ],
   "balanced": [
@@ -136,16 +154,17 @@
       "high",
       "none"
      ]
-    }
+    },
+    "openWeights": true
    },
    {
     "modelId": "deepseek/deepseek-v4-pro-0813",
     "modelLabel": "DeepSeek V4 Pro 0813",
     "vendor": "deepseek",
     "context": 1048576,
-    "inputUsdPerToken": 1.15e-07,
-    "outputUsdPerToken": 4.6e-06,
-    "cachedInputUsdPerToken": 1.1e-07,
+    "inputUsdPerToken": 1.11e-07,
+    "outputUsdPerToken": 4.3e-06,
+    "cachedInputUsdPerToken": 9.7e-08,
     "perRequestUsd": 0.0,
     "reasoningInfo": {
      "mandatory": false,
@@ -156,7 +175,8 @@
       "low",
       "none"
      ]
-    }
+    },
+    "openWeights": true
    },
    {
     "modelId": "x-ai/grok-4.20",
@@ -171,26 +191,74 @@
      "mandatory": false,
      "defaultOn": false,
      "efforts": []
-    }
+    },
+    "openWeights": false
    },
    {
-    "modelId": "google/gemini-3.8-flash",
-    "modelLabel": "Gemini 3.8 Flash",
-    "vendor": "google",
+    "modelId": "meta/muse-spark-1.3",
+    "modelLabel": "Muse Spark 1.3",
+    "vendor": "meta",
     "context": 1048576,
-    "inputUsdPerToken": 8.25e-07,
-    "outputUsdPerToken": 4.125e-06,
-    "cachedInputUsdPerToken": 8.25e-08,
+    "inputUsdPerToken": 1.25e-06,
+    "outputUsdPerToken": 4.25e-06,
+    "cachedInputUsdPerToken": 1.5e-07,
     "perRequestUsd": 0.0,
     "reasoningInfo": {
      "mandatory": true,
      "defaultOn": true,
      "efforts": [
+      "max",
+      "xhigh",
+      "high",
+      "medium",
+      "low",
+      "minimal"
+     ]
+    },
+    "openWeights": false
+   },
+   {
+    "modelId": "google/gemini-4-hydrogen",
+    "modelLabel": "Gemini 4 Hydrogen",
+    "vendor": "google",
+    "context": 1048576,
+    "inputUsdPerToken": 1.5e-06,
+    "outputUsdPerToken": 7.5e-06,
+    "cachedInputUsdPerToken": 7.5e-08,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": true,
+     "defaultOn": true,
+     "efforts": [
+      "xhigh",
       "high",
       "medium",
       "low"
      ]
-    }
+    },
+    "openWeights": false
+   },
+   {
+    "modelId": "openai/gpt-6.2-sol",
+    "modelLabel": "GPT-6.2 Sol",
+    "vendor": "openai",
+    "context": 1050000,
+    "inputUsdPerToken": 2e-06,
+    "outputUsdPerToken": 1e-05,
+    "cachedInputUsdPerToken": 1e-07,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": true,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "xhigh",
+      "high",
+      "medium",
+      "low"
+     ]
+    },
+    "openWeights": false
    },
    {
     "modelId": "anthropic/claude-sonnet-5.5",
@@ -211,28 +279,8 @@
       "medium",
       "low"
      ]
-    }
-   },
-   {
-    "modelId": "openai/gpt-5.4",
-    "modelLabel": "GPT-5.4",
-    "vendor": "openai",
-    "context": 1050000,
-    "inputUsdPerToken": 2.5e-06,
-    "outputUsdPerToken": 1.5e-05,
-    "cachedInputUsdPerToken": 2.5e-07,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": false,
-     "defaultOn": false,
-     "efforts": [
-      "xhigh",
-      "high",
-      "medium",
-      "low",
-      "none"
-     ]
-    }
+    },
+    "openWeights": false
    }
   ],
   "frontier": [
@@ -254,16 +302,17 @@
       "medium",
       "low"
      ]
-    }
+    },
+    "openWeights": false
    },
    {
-    "modelId": "google/gemini-3.1-pro-preview",
-    "modelLabel": "Gemini 3.1 Pro Preview",
+    "modelId": "google/gemini-4-argon",
+    "modelLabel": "Gemini 4 Argon",
     "vendor": "google",
     "context": 1048576,
     "inputUsdPerToken": 2e-06,
-    "outputUsdPerToken": 1.2e-05,
-    "cachedInputUsdPerToken": 2e-07,
+    "outputUsdPerToken": 1e-05,
+    "cachedInputUsdPerToken": 1e-07,
     "perRequestUsd": 0.0,
     "reasoningInfo": {
      "mandatory": true,
@@ -273,13 +322,14 @@
       "medium",
       "low"
      ]
-    }
+    },
+    "openWeights": false
    },
    {
-    "modelId": "anthropic/claude-opus-5.5",
-    "modelLabel": "Claude Opus 5.5",
-    "vendor": "anthropic",
-    "context": 1000000,
+    "modelId": "meta/muse-wonder",
+    "modelLabel": "Muse Wonder",
+    "vendor": "meta",
+    "context": 1048576,
     "inputUsdPerToken": 4e-06,
     "outputUsdPerToken": 2e-05,
     "cachedInputUsdPerToken": 2e-07,
@@ -292,34 +342,211 @@
       "xhigh",
       "high",
       "medium",
-      "low"
+      "low",
+      "minimal"
      ]
-    }
+    },
+    "openWeights": false
    },
    {
-    "modelId": "openai/gpt-5.5",
-    "modelLabel": "GPT-5.5",
+    "modelId": "openai/gpt-6.2-astra",
+    "modelLabel": "GPT-6.2 Astra",
     "vendor": "openai",
     "context": 1050000,
-    "inputUsdPerToken": 5e-06,
-    "outputUsdPerToken": 3e-05,
-    "cachedInputUsdPerToken": 5e-07,
+    "inputUsdPerToken": 8e-06,
+    "outputUsdPerToken": 4e-05,
+    "cachedInputUsdPerToken": 4e-07,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": true,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "xhigh",
+      "high",
+      "medium",
+      "low"
+     ]
+    },
+    "openWeights": false
+   },
+   {
+    "modelId": "anthropic/claude-fable-5.2",
+    "modelLabel": "Claude Fable 5.2",
+    "vendor": "anthropic",
+    "context": 1000000,
+    "inputUsdPerToken": 8e-06,
+    "outputUsdPerToken": 4e-05,
+    "cachedInputUsdPerToken": 2e-07,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": true,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "xhigh",
+      "high",
+      "medium",
+      "low"
+     ]
+    },
+    "openWeights": false
+   }
+  ],
+  "open_source": [
+   {
+    "modelId": "moonshotai/kimi-k3.1-pro",
+    "modelLabel": "Kimi K3.1 Pro",
+    "vendor": "moonshot",
+    "context": 1048576,
+    "inputUsdPerToken": 2.53e-07,
+    "outputUsdPerToken": 8.8e-06,
+    "cachedInputUsdPerToken": 1.8e-07,
     "perRequestUsd": 0.0,
     "reasoningInfo": {
      "mandatory": false,
      "defaultOn": true,
      "efforts": [
-      "xhigh",
+      "max",
       "high",
-      "medium",
       "low",
       "none"
      ]
-    }
+    },
+    "openWeights": true
+   },
+   {
+    "modelId": "tencent/hy4",
+    "modelLabel": "Hy4",
+    "vendor": "tencent",
+    "context": 1048576,
+    "inputUsdPerToken": 4.17e-07,
+    "outputUsdPerToken": 1.2505e-06,
+    "cachedInputUsdPerToken": 2.1e-08,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": false,
+     "defaultOn": true,
+     "efforts": [
+      "high",
+      "low",
+      "none"
+     ]
+    },
+    "openWeights": true
+   },
+   {
+    "modelId": "deepseek/deepseek-v4.1-flash-1017",
+    "modelLabel": "DeepSeek V4.1 Flash 1017",
+    "vendor": "deepseek",
+    "context": 1048576,
+    "inputUsdPerToken": 2e-08,
+    "outputUsdPerToken": 2e-07,
+    "cachedInputUsdPerToken": 1e-09,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": false,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "high",
+      "low",
+      "none"
+     ]
+    },
+    "openWeights": true
+   },
+   {
+    "modelId": "z-ai/glm-5.3",
+    "modelLabel": "GLM 5.3",
+    "vendor": "zai",
+    "context": 1048576,
+    "inputUsdPerToken": 6.99e-08,
+    "outputUsdPerToken": 1.4e-06,
+    "cachedInputUsdPerToken": 6.89e-08,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": true,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "high",
+      "low"
+     ]
+    },
+    "openWeights": true
+   },
+   {
+    "modelId": "thinkingmachines/inkling-2-small",
+    "modelLabel": "Inkling 2 Small",
+    "vendor": "thinkingmachines",
+    "context": 1048576,
+    "inputUsdPerToken": 1.5e-07,
+    "outputUsdPerToken": 5e-07,
+    "cachedInputUsdPerToken": 3e-08,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": true,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "high",
+      "medium",
+      "low",
+      "minimal"
+     ]
+    },
+    "openWeights": true
+   },
+   {
+    "modelId": "xiaomi/mimo-v2.6-pro",
+    "modelLabel": "MiMo-V2.6-Pro",
+    "vendor": "xiaomi",
+    "context": 1048576,
+    "inputUsdPerToken": 4.35e-07,
+    "outputUsdPerToken": 8.7e-07,
+    "cachedInputUsdPerToken": 3.6e-09,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": false,
+     "defaultOn": false,
+     "efforts": []
+    },
+    "openWeights": true
    }
   ]
  },
+ "openQualityAsOf": "2026-12-01",
  "models": [
+  {
+   "modelId": "anthropic/claude-fable-5.2",
+   "modelLabel": "Claude Fable 5.2",
+   "vendor": "anthropic",
+   "context": 1000000,
+   "inputUsdPerToken": 8e-06,
+   "outputUsdPerToken": 4e-05,
+   "cachedInputUsdPerToken": 2e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-09T19:49:41+00:00",
+   "expiresOn": null,
+   "family": "claude-fable",
+   "role": "flagship"
+  },
   {
    "modelId": "anthropic/claude-haiku-5.5",
    "modelLabel": "Claude Haiku 5.5",
@@ -341,6 +568,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -369,6 +597,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -397,6 +626,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -425,13 +655,14 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-09-01T18:03:58+00:00",
    "expiresOn": null,
-   "family": null,
-   "role": "skip"
+   "family": "claude-fable",
+   "role": "flagship"
   },
   {
    "modelId": "anthropic/claude-opus-5",
@@ -454,6 +685,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -483,6 +715,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -511,13 +744,14 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-06-09T12:18:35+00:00",
    "expiresOn": null,
-   "family": null,
-   "role": "skip"
+   "family": "claude-fable",
+   "role": "flagship"
   },
   {
    "modelId": "anthropic/claude-opus-4.8",
@@ -540,6 +774,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -569,6 +804,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -597,6 +833,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -625,6 +862,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -647,6 +885,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -669,6 +908,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -691,6 +931,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -713,6 +954,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": false,
    "reasoning": true,
    "vision": true,
@@ -726,9 +968,9 @@
    "modelLabel": "DeepSeek V4.1 Flash 1017",
    "vendor": "deepseek",
    "context": 1048576,
-   "inputUsdPerToken": 1.5e-07,
-   "outputUsdPerToken": 6e-07,
-   "cachedInputUsdPerToken": 3e-09,
+   "inputUsdPerToken": 2e-08,
+   "outputUsdPerToken": 2e-07,
+   "cachedInputUsdPerToken": 1e-09,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
     "mandatory": false,
@@ -740,6 +982,7 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -753,8 +996,8 @@
    "modelLabel": "DeepSeek V4.1 Flash",
    "vendor": "deepseek",
    "context": 1048576,
-   "inputUsdPerToken": 4.5e-08,
-   "outputUsdPerToken": 5e-07,
+   "inputUsdPerToken": 5.1e-08,
+   "outputUsdPerToken": 5.67e-07,
    "cachedInputUsdPerToken": 1.8e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
@@ -767,6 +1010,7 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -780,9 +1024,9 @@
    "modelLabel": "DeepSeek V4 Pro 0813",
    "vendor": "deepseek",
    "context": 1048576,
-   "inputUsdPerToken": 1.15e-07,
-   "outputUsdPerToken": 4.6e-06,
-   "cachedInputUsdPerToken": 1.1e-07,
+   "inputUsdPerToken": 1.11e-07,
+   "outputUsdPerToken": 4.3e-06,
+   "cachedInputUsdPerToken": 9.7e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
     "mandatory": false,
@@ -794,6 +1038,7 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -807,8 +1052,8 @@
    "modelLabel": "DeepSeek V4 Flash 0731",
    "vendor": "deepseek",
    "context": 1048576,
-   "inputUsdPerToken": 5.9e-08,
-   "outputUsdPerToken": 3e-07,
+   "inputUsdPerToken": 4.56e-08,
+   "outputUsdPerToken": 2.7e-07,
    "cachedInputUsdPerToken": 3.5e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
@@ -821,6 +1066,7 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -834,9 +1080,9 @@
    "modelLabel": "DeepSeek V4 Pro 0423",
    "vendor": "deepseek",
    "context": 1048576,
-   "inputUsdPerToken": 1.6e-06,
-   "outputUsdPerToken": 3.2e-06,
-   "cachedInputUsdPerToken": 1.35e-07,
+   "inputUsdPerToken": 8.88188e-07,
+   "outputUsdPerToken": 1.5082e-06,
+   "cachedInputUsdPerToken": 2e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
     "mandatory": false,
@@ -847,6 +1093,7 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -860,9 +1107,9 @@
    "modelLabel": "DeepSeek V4 Flash 0423",
    "vendor": "deepseek",
    "context": 1048576,
-   "inputUsdPerToken": 9.1e-08,
-   "outputUsdPerToken": 1.82e-07,
-   "cachedInputUsdPerToken": 1.82e-08,
+   "inputUsdPerToken": 9e-08,
+   "outputUsdPerToken": 1.8e-07,
+   "cachedInputUsdPerToken": 1.8e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
     "mandatory": false,
@@ -873,6 +1120,7 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -895,6 +1143,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -917,6 +1166,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -939,6 +1189,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -961,6 +1212,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -975,14 +1227,15 @@
    "vendor": "deepseek",
    "context": 163840,
    "inputUsdPerToken": 5e-07,
-   "outputUsdPerToken": 2.15e-06,
-   "cachedInputUsdPerToken": 3.5e-07,
+   "outputUsdPerToken": 2.18e-06,
+   "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
     "mandatory": true,
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -996,11 +1249,12 @@
    "modelLabel": "DeepSeek V3 0324",
    "vendor": "deepseek",
    "context": 163840,
-   "inputUsdPerToken": 2.9e-07,
-   "outputUsdPerToken": 1.14e-06,
-   "cachedInputUsdPerToken": 1.1e-07,
+   "inputUsdPerToken": 2.5e-07,
+   "outputUsdPerToken": 1e-06,
+   "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": false,
@@ -1019,12 +1273,96 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": false,
    "createdAt": "2024-12-26T19:28:40+00:00",
    "expiresOn": null,
    "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "google/gemini-4-neon",
+   "modelLabel": "Gemini 4 Neon",
+   "vendor": "google",
+   "context": 1048576,
+   "inputUsdPerToken": 3e-06,
+   "outputUsdPerToken": 1.5e-05,
+   "cachedInputUsdPerToken": 1.5e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-18T13:02:57+00:00",
+   "expiresOn": null,
+   "family": "gemini-neon",
+   "role": "skip"
+  },
+  {
+   "modelId": "google/gemini-4-hydrogen",
+   "modelLabel": "Gemini 4 Hydrogen",
+   "vendor": "google",
+   "context": 1048576,
+   "inputUsdPerToken": 1.5e-06,
+   "outputUsdPerToken": 7.5e-06,
+   "cachedInputUsdPerToken": 7.5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-12T18:01:00+00:00",
+   "expiresOn": null,
+   "family": "gemini-hydrogen",
+   "role": "mid"
+  },
+  {
+   "modelId": "google/gemini-4-carbon",
+   "modelLabel": "Gemini 4 Carbon",
+   "vendor": "google",
+   "context": 1048576,
+   "inputUsdPerToken": 2e-06,
+   "outputUsdPerToken": 1e-05,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-10T16:07:51+00:00",
+   "expiresOn": null,
+   "family": "gemini-carbon",
    "role": "skip"
   },
   {
@@ -1045,13 +1383,14 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-10-13T16:04:37+00:00",
    "expiresOn": null,
-   "family": null,
-   "role": "skip"
+   "family": "gemini-argon",
+   "role": "flagship"
   },
   {
    "modelId": "google/gemini-3.8-flash",
@@ -1071,6 +1410,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1097,6 +1437,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1124,6 +1465,7 @@
      "minimal"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1151,6 +1493,7 @@
      "minimal"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1178,6 +1521,7 @@
      "minimal"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1206,6 +1550,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1234,6 +1579,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1260,6 +1606,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1288,6 +1635,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1310,6 +1658,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1317,50 +1666,6 @@
    "expiresOn": null,
    "family": "gemini-flash-lite",
    "role": "fast"
-  },
-  {
-   "modelId": "google/gemini-2.5-flash",
-   "modelLabel": "Gemini 2.5 Flash",
-   "vendor": "google",
-   "context": 1048576,
-   "inputUsdPerToken": 3e-07,
-   "outputUsdPerToken": 2.5e-06,
-   "cachedInputUsdPerToken": 3e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2025-06-17T15:01:28+00:00",
-   "expiresOn": null,
-   "family": "gemini-flash",
-   "role": "mid"
-  },
-  {
-   "modelId": "google/gemini-2.5-pro",
-   "modelLabel": "Gemini 2.5 Pro",
-   "vendor": "google",
-   "context": 1048576,
-   "inputUsdPerToken": 1.25e-06,
-   "outputUsdPerToken": 1e-05,
-   "cachedInputUsdPerToken": 1.25e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2025-06-17T14:12:24+00:00",
-   "expiresOn": null,
-   "family": "gemini-pro",
-   "role": "flagship"
   },
   {
    "modelId": "google/gemini-2.5-pro-preview",
@@ -1376,6 +1681,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1385,22 +1691,227 @@
    "role": "flagship"
   },
   {
+   "modelId": "meta/muse-ember",
+   "modelLabel": "Muse Ember",
+   "vendor": "meta",
+   "context": 1048576,
+   "inputUsdPerToken": 1e-07,
+   "outputUsdPerToken": 5e-07,
+   "cachedInputUsdPerToken": 4e-09,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low",
+     "minimal"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-09T18:07:28+00:00",
+   "expiresOn": null,
+   "family": "muse-ember",
+   "role": "fast"
+  },
+  {
+   "modelId": "meta/muse-spark-open",
+   "modelLabel": "Muse Spark Open",
+   "vendor": "meta",
+   "context": 1048576,
+   "inputUsdPerToken": 1.25e-06,
+   "outputUsdPerToken": 4.25e-06,
+   "cachedInputUsdPerToken": 1.5e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-10-15T17:57:49+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "meta/muse-wonder",
+   "modelLabel": "Muse Wonder",
+   "vendor": "meta",
+   "context": 1048576,
+   "inputUsdPerToken": 4e-06,
+   "outputUsdPerToken": 2e-05,
+   "cachedInputUsdPerToken": 2e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low",
+     "minimal"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-10-12T12:25:45+00:00",
+   "expiresOn": null,
+   "family": "muse-wonder",
+   "role": "flagship"
+  },
+  {
+   "modelId": "meta/muse-spark-1.3",
+   "modelLabel": "Muse Spark 1.3",
+   "vendor": "meta",
+   "context": 1048576,
+   "inputUsdPerToken": 1.25e-06,
+   "outputUsdPerToken": 4.25e-06,
+   "cachedInputUsdPerToken": 1.5e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low",
+     "minimal"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-09-02T19:45:59+00:00",
+   "expiresOn": null,
+   "family": "muse-spark",
+   "role": "mid"
+  },
+  {
+   "modelId": "meta/muse-glimmer-30b",
+   "modelLabel": "Muse Glimmer 30B",
+   "vendor": "meta",
+   "context": 131072,
+   "inputUsdPerToken": 3e-07,
+   "outputUsdPerToken": 1.2e-06,
+   "cachedInputUsdPerToken": 4e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-08-09T19:06:34+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "meta/muse-spark-1.2",
+   "modelLabel": "Muse Spark 1.2",
+   "vendor": "meta",
+   "context": 1048576,
+   "inputUsdPerToken": 1.25e-06,
+   "outputUsdPerToken": 4.25e-06,
+   "cachedInputUsdPerToken": 1.5e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "high",
+     "medium",
+     "low",
+     "minimal"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-08-05T19:48:07+00:00",
+   "expiresOn": null,
+   "family": "muse-spark",
+   "role": "mid"
+  },
+  {
+   "modelId": "meta/muse-spark-1.1",
+   "modelLabel": "Muse Spark 1.1",
+   "vendor": "meta",
+   "context": 1048576,
+   "inputUsdPerToken": 1.25e-06,
+   "outputUsdPerToken": 4.25e-06,
+   "cachedInputUsdPerToken": 1.5e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "high",
+     "medium",
+     "low",
+     "minimal"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-07-16T15:29:01+00:00",
+   "expiresOn": null,
+   "family": "muse-spark",
+   "role": "mid"
+  },
+  {
    "modelId": "meta-llama/llama-4-maverick",
    "modelLabel": "Llama 4 Maverick",
    "vendor": "meta",
    "context": 524288,
-   "inputUsdPerToken": 1.875e-07,
-   "outputUsdPerToken": 6.525e-07,
-   "cachedInputUsdPerToken": 5e-08,
+   "inputUsdPerToken": 3.5e-07,
+   "outputUsdPerToken": 1e-06,
+   "cachedInputUsdPerToken": 1.7e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": true,
    "createdAt": "2025-04-05T19:37:02+00:00",
    "expiresOn": null,
    "family": "llama-maverick",
-   "role": "flagship"
+   "role": "fast"
   },
   {
    "modelId": "meta-llama/llama-4-scout",
@@ -1412,6 +1923,7 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -1425,15 +1937,35 @@
    "modelLabel": "Llama 3.3 70B Instruct",
    "vendor": "meta",
    "context": 131072,
-   "inputUsdPerToken": 1e-07,
-   "outputUsdPerToken": 3.2e-07,
-   "cachedInputUsdPerToken": 0.0,
+   "inputUsdPerToken": 5.9e-07,
+   "outputUsdPerToken": 7.9e-07,
+   "cachedInputUsdPerToken": 2.95e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": false,
    "createdAt": "2024-12-06T17:28:57+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "meta-llama/llama-3.1-70b-instruct",
+   "modelLabel": "Llama 3.1 70B Instruct",
+   "vendor": "meta",
+   "context": 131072,
+   "inputUsdPerToken": 7.2e-07,
+   "outputUsdPerToken": 7.2e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": false,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2024-07-23T00:00:00+00:00",
    "expiresOn": null,
    "family": null,
    "role": "skip"
@@ -1448,10 +1980,109 @@
    "cachedInputUsdPerToken": 2.5e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": false,
    "createdAt": "2024-07-23T00:00:00+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "minimax/minimax-m3.1-flash",
+   "modelLabel": "MiniMax M3.1 Flash",
+   "vendor": "minimax",
+   "context": 1048576,
+   "inputUsdPerToken": 1.5e-07,
+   "outputUsdPerToken": 6e-07,
+   "cachedInputUsdPerToken": 1.5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-10-19T03:12:49+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "minimax/minimax-m3",
+   "modelLabel": "MiniMax M3",
+   "vendor": "minimax",
+   "context": 1048576,
+   "inputUsdPerToken": 3e-07,
+   "outputUsdPerToken": 1.2e-06,
+   "cachedInputUsdPerToken": 6e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-05-31T16:36:14+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "minimax/minimax-m2.7",
+   "modelLabel": "MiniMax M2.7",
+   "vendor": "minimax",
+   "context": 196608,
+   "inputUsdPerToken": 6e-07,
+   "outputUsdPerToken": 1.8e-06,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": false,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-03-18T12:24:57+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "minimax/minimax-m2.5",
+   "modelLabel": "MiniMax M2.5",
+   "vendor": "minimax",
+   "context": 65536,
+   "inputUsdPerToken": 3e-07,
+   "outputUsdPerToken": 1.2e-06,
+   "cachedInputUsdPerToken": 6e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-02-12T15:01:42+00:00",
    "expiresOn": null,
    "family": null,
    "role": "skip"
@@ -1473,6 +2104,7 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1498,11 +2130,12 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-04-30T17:33:59+00:00",
-   "expiresOn": null,
+   "expiresOn": "2027-01-31",
    "family": null,
    "role": "skip"
   },
@@ -1523,6 +2156,7 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1541,28 +2175,11 @@
    "cachedInputUsdPerToken": 5e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": true,
    "createdAt": "2025-12-01T21:27:52+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "mistralai/mistral-medium-3.1",
-   "modelLabel": "Mistral Medium 3.1",
-   "vendor": "mistral",
-   "context": 131072,
-   "inputUsdPerToken": 4e-07,
-   "outputUsdPerToken": 2e-06,
-   "cachedInputUsdPerToken": 4e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": true,
-   "createdAt": "2025-08-13T14:33:59+00:00",
    "expiresOn": null,
    "family": null,
    "role": "skip"
@@ -1577,28 +2194,11 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": true,
    "createdAt": "2025-06-20T18:10:16+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "mistralai/mistral-medium-3",
-   "modelLabel": "Mistral Medium 3",
-   "vendor": "mistral",
-   "context": 131072,
-   "inputUsdPerToken": 4e-07,
-   "outputUsdPerToken": 2e-06,
-   "cachedInputUsdPerToken": 4e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": true,
-   "createdAt": "2025-05-07T14:15:41+00:00",
    "expiresOn": null,
    "family": null,
    "role": "skip"
@@ -1613,6 +2213,7 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -1631,6 +2232,7 @@
    "cachedInputUsdPerToken": 2e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": false,
@@ -1649,6 +2251,7 @@
    "cachedInputUsdPerToken": 2e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": false,
@@ -1667,6 +2270,7 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": false,
@@ -1685,6 +2289,7 @@
    "cachedInputUsdPerToken": 2e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": false,
@@ -1692,6 +2297,366 @@
    "expiresOn": null,
    "family": null,
    "role": "skip"
+  },
+  {
+   "modelId": "moonshotai/kimi-k3.1-pro",
+   "modelLabel": "Kimi K3.1 Pro",
+   "vendor": "moonshot",
+   "context": 1048576,
+   "inputUsdPerToken": 2.53e-07,
+   "outputUsdPerToken": 8.8e-06,
+   "cachedInputUsdPerToken": 1.8e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "low",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-10-23T17:56:28+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "moonshotai/kimi-k3",
+   "modelLabel": "Kimi K3",
+   "vendor": "moonshot",
+   "context": 1048576,
+   "inputUsdPerToken": 1.92e-07,
+   "outputUsdPerToken": 1.6e-05,
+   "cachedInputUsdPerToken": 1.82e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "low",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-07-16T15:30:58+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "moonshotai/kimi-k2.7-code",
+   "modelLabel": "Kimi K2.7 Code",
+   "vendor": "moonshot",
+   "context": 262144,
+   "inputUsdPerToken": 6.3e-07,
+   "outputUsdPerToken": 3.5e-06,
+   "cachedInputUsdPerToken": 1.5e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-06-12T12:12:41+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "moonshotai/kimi-k2.6",
+   "modelLabel": "Kimi K2.6",
+   "vendor": "moonshot",
+   "context": 262144,
+   "inputUsdPerToken": 6.5e-07,
+   "outputUsdPerToken": 3.41e-06,
+   "cachedInputUsdPerToken": 1.5e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-04-20T15:36:42+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "moonshotai/kimi-k2.5",
+   "modelLabel": "Kimi K2.5",
+   "vendor": "moonshot",
+   "context": 262144,
+   "inputUsdPerToken": 6e-07,
+   "outputUsdPerToken": 3e-06,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-01-27T04:11:16+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "moonshotai/kimi-k2-0905",
+   "modelLabel": "Kimi K2 0905",
+   "vendor": "moonshot",
+   "context": 262144,
+   "inputUsdPerToken": 6e-07,
+   "outputUsdPerToken": 2.5e-06,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2025-09-04T21:25:47+00:00",
+   "expiresOn": "2026-12-31",
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "nvidia/nemotron-3.5-super-vl",
+   "modelLabel": "Nemotron 3.5 Super VL",
+   "vendor": "nvidia",
+   "context": 1048576,
+   "inputUsdPerToken": 1.5e-07,
+   "outputUsdPerToken": 4.7e-07,
+   "cachedInputUsdPerToken": 2e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-10-15T15:04:22+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "nvidia/nemotron-3.5-lightning",
+   "modelLabel": "Nemotron 3.5 Lightning",
+   "vendor": "nvidia",
+   "context": 1048576,
+   "inputUsdPerToken": 7e-08,
+   "outputUsdPerToken": 2e-07,
+   "cachedInputUsdPerToken": 4e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-08-11T12:52:31+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "nvidia/nemotron-3-ultra-550b-a55b",
+   "modelLabel": "Nemotron 3 Ultra",
+   "vendor": "nvidia",
+   "context": 262144,
+   "inputUsdPerToken": 5e-07,
+   "outputUsdPerToken": 2.15e-06,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "high",
+     "medium",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-06-04T05:33:28+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "nvidia/nemotron-3-super-120b-a12b",
+   "modelLabel": "Nemotron 3 Super",
+   "vendor": "nvidia",
+   "context": 262144,
+   "inputUsdPerToken": 7.5e-08,
+   "outputUsdPerToken": 4e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "medium",
+     "low",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-03-11T16:07:19+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "openai/gpt-6.2-astra-pro",
+   "modelLabel": "GPT-6.2 Astra Pro",
+   "vendor": "openai",
+   "context": 1050000,
+   "inputUsdPerToken": 8e-06,
+   "outputUsdPerToken": 4e-05,
+   "cachedInputUsdPerToken": 4e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-17T18:00:32+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "openai/gpt-6.2-astra",
+   "modelLabel": "GPT-6.2 Astra",
+   "vendor": "openai",
+   "context": 1050000,
+   "inputUsdPerToken": 8e-06,
+   "outputUsdPerToken": 4e-05,
+   "cachedInputUsdPerToken": 4e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-17T18:00:23+00:00",
+   "expiresOn": null,
+   "family": "gpt-astra",
+   "role": "flagship"
+  },
+  {
+   "modelId": "openai/gpt-6.2-sol-pro",
+   "modelLabel": "GPT-6.2 Sol Pro",
+   "vendor": "openai",
+   "context": 1050000,
+   "inputUsdPerToken": 2e-06,
+   "outputUsdPerToken": 1e-05,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-17T18:00:09+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "openai/gpt-6.2-sol",
+   "modelLabel": "GPT-6.2 Sol",
+   "vendor": "openai",
+   "context": 1050000,
+   "inputUsdPerToken": 2e-06,
+   "outputUsdPerToken": 1e-05,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-17T17:59:31+00:00",
+   "expiresOn": null,
+   "family": "gpt-sol",
+   "role": "mid"
   },
   {
    "modelId": "openai/gpt-6.1-terra-pro",
@@ -1713,6 +2678,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1742,12 +2708,13 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-10-26T18:13:29+00:00",
    "expiresOn": null,
-   "family": null,
+   "family": "gpt-terra",
    "role": "skip"
   },
   {
@@ -1770,6 +2737,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1798,13 +2766,14 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-09-29T17:28:02+00:00",
    "expiresOn": null,
-   "family": null,
-   "role": "skip"
+   "family": "gpt-sol",
+   "role": "mid"
   },
   {
    "modelId": "openai/gpt-6-luna-pro",
@@ -1827,6 +2796,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1856,13 +2826,14 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-09-22T18:13:06+00:00",
    "expiresOn": null,
-   "family": null,
-   "role": "skip"
+   "family": "gpt-luna",
+   "role": "fast"
   },
   {
    "modelId": "openai/gpt-6-sol-pro",
@@ -1885,6 +2856,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1914,13 +2886,14 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-09-22T18:12:55+00:00",
    "expiresOn": null,
-   "family": null,
-   "role": "skip"
+   "family": "gpt-sol",
+   "role": "mid"
   },
   {
    "modelId": "openai/gpt-6-astra",
@@ -1942,13 +2915,14 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-09-04T20:13:58+00:00",
    "expiresOn": null,
-   "family": null,
-   "role": "skip"
+   "family": "gpt-astra",
+   "role": "flagship"
   },
   {
    "modelId": "openai/gpt-6-astra-pro",
@@ -1970,6 +2944,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -1999,6 +2974,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2028,13 +3004,14 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-07-09T09:54:24+00:00",
    "expiresOn": null,
-   "family": null,
-   "role": "skip"
+   "family": "gpt-luna",
+   "role": "fast"
   },
   {
    "modelId": "openai/gpt-5.6-terra-pro",
@@ -2057,6 +3034,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2086,12 +3064,13 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-07-09T09:54:17+00:00",
    "expiresOn": null,
-   "family": null,
+   "family": "gpt-terra",
    "role": "skip"
   },
   {
@@ -2115,6 +3094,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2144,13 +3124,14 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2026-07-09T09:54:10+00:00",
    "expiresOn": null,
-   "family": null,
-   "role": "skip"
+   "family": "gpt-sol",
+   "role": "mid"
   },
   {
    "modelId": "openai/gpt-chat-latest",
@@ -2162,6 +3143,7 @@
    "cachedInputUsdPerToken": 5e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -2188,6 +3170,7 @@
      "medium"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2216,6 +3199,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2244,6 +3228,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2270,6 +3255,7 @@
      "medium"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2298,6 +3284,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2316,6 +3303,7 @@
    "cachedInputUsdPerToken": 1.75e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -2342,6 +3330,7 @@
      "medium"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2370,6 +3359,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2397,34 +3387,13 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2025-11-13T18:58:25+00:00",
    "expiresOn": null,
    "family": "gpt",
-   "role": "skip"
-  },
-  {
-   "modelId": "openai/gpt-oss-safeguard-20b",
-   "modelLabel": "gpt-oss-safeguard-20b",
-   "vendor": "openai",
-   "context": 131072,
-   "inputUsdPerToken": 7.5e-08,
-   "outputUsdPerToken": 3e-07,
-   "cachedInputUsdPerToken": 3.75e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-10-29T15:47:16+00:00",
-   "expiresOn": null,
-   "family": null,
    "role": "skip"
   },
   {
@@ -2443,11 +3412,12 @@
      "high"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2025-10-06T18:51:03+00:00",
-   "expiresOn": null,
+   "expiresOn": "2026-12-11",
    "family": null,
    "role": "skip"
   },
@@ -2470,11 +3440,12 @@
      "minimal"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2025-08-07T17:23:33+00:00",
-   "expiresOn": null,
+   "expiresOn": "2026-12-11",
    "family": "gpt",
    "role": "skip"
   },
@@ -2497,11 +3468,12 @@
      "minimal"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2025-08-07T17:23:27+00:00",
-   "expiresOn": null,
+   "expiresOn": "2026-12-11",
    "family": "gpt-mini",
    "role": "fast"
   },
@@ -2510,9 +3482,9 @@
    "modelLabel": "gpt-oss-120b",
    "vendor": "openai",
    "context": 131072,
-   "inputUsdPerToken": 1.5e-07,
-   "outputUsdPerToken": 6e-07,
-   "cachedInputUsdPerToken": 7.5e-08,
+   "inputUsdPerToken": 5e-08,
+   "outputUsdPerToken": 2.5e-07,
+   "cachedInputUsdPerToken": 5e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
     "mandatory": true,
@@ -2523,6 +3495,7 @@
      "low"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -2536,9 +3509,9 @@
    "modelLabel": "gpt-oss-20b",
    "vendor": "openai",
    "context": 131072,
-   "inputUsdPerToken": 3e-08,
-   "outputUsdPerToken": 1.3e-07,
-   "cachedInputUsdPerToken": 3e-08,
+   "inputUsdPerToken": 1.7e-07,
+   "outputUsdPerToken": 3.6e-07,
+   "cachedInputUsdPerToken": 9e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
     "mandatory": true,
@@ -2549,6 +3522,7 @@
      "low"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -2571,11 +3545,12 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2025-06-10T23:32:32+00:00",
-   "expiresOn": null,
+   "expiresOn": "2026-12-11",
    "family": null,
    "role": "skip"
   },
@@ -2593,11 +3568,12 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
    "createdAt": "2025-04-16T17:10:57+00:00",
-   "expiresOn": null,
+   "expiresOn": "2026-12-11",
    "family": null,
    "role": "skip"
   },
@@ -2611,6 +3587,7 @@
    "cachedInputUsdPerToken": 5e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -2629,6 +3606,7 @@
    "cachedInputUsdPerToken": 1e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -2647,6 +3625,7 @@
    "cachedInputUsdPerToken": 1.25e-06,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -2665,6 +3644,7 @@
    "cachedInputUsdPerToken": 1.25e-06,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -2683,6 +3663,7 @@
    "cachedInputUsdPerToken": 7.5e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -2701,6 +3682,7 @@
    "cachedInputUsdPerToken": 7.5e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -2719,6 +3701,7 @@
    "cachedInputUsdPerToken": 1.25e-06,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -2737,6 +3720,7 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -2755,6 +3739,7 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": false,
@@ -2773,12 +3758,1684 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
    "reasoning": false,
    "vision": false,
    "createdAt": "2023-05-28T00:00:00+00:00",
    "expiresOn": null,
    "family": "gpt",
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen4-max",
+   "modelLabel": "Qwen4 Max",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 1.425e-06,
+   "outputUsdPerToken": 4.275e-06,
+   "cachedInputUsdPerToken": 7.125e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "high",
+     "low",
+     "none"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-16T02:18:46+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.8-max-prime",
+   "modelLabel": "Qwen3.8 Max Prime",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 4e-06,
+   "outputUsdPerToken": 1.2e-05,
+   "cachedInputUsdPerToken": 5e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "high",
+     "medium",
+     "low",
+     "minimal"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-09-23T19:20:28+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.8-omni-flash",
+   "modelLabel": "Qwen3.8 Omni Flash",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 1.5e-07,
+   "outputUsdPerToken": 4.7e-07,
+   "cachedInputUsdPerToken": 1.6e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-09-21T03:05:54+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.8-max-0902",
+   "modelLabel": "Qwen3.8 Max (0902)",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 2e-06,
+   "outputUsdPerToken": 6e-06,
+   "cachedInputUsdPerToken": 2.5e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "high",
+     "medium",
+     "low",
+     "minimal"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-09-03T21:08:24+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.8-flash",
+   "modelLabel": "Qwen3.8 Flash",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 1.5e-07,
+   "outputUsdPerToken": 4.7e-07,
+   "cachedInputUsdPerToken": 1.6e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-08-26T19:37:40+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.8-27b",
+   "modelLabel": "Qwen3.8 27B",
+   "vendor": "qwen",
+   "context": 1024000,
+   "inputUsdPerToken": 6e-08,
+   "outputUsdPerToken": 1.96e-06,
+   "cachedInputUsdPerToken": 5.9e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "medium",
+     "low",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-08-14T15:55:10+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.8-2.4t-a95b",
+   "modelLabel": "Qwen3.8 2.4T A95B",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 2e-06,
+   "outputUsdPerToken": 6e-06,
+   "cachedInputUsdPerToken": 2.5e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-08-12T16:21:42+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.7-flash",
+   "modelLabel": "Qwen3.7 Flash",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 3e-08,
+   "outputUsdPerToken": 1.3e-07,
+   "cachedInputUsdPerToken": 6e-09,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-07-27T22:16:01+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.7-plus",
+   "modelLabel": "Qwen3.7 Plus",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 3.2e-07,
+   "outputUsdPerToken": 1.28e-06,
+   "cachedInputUsdPerToken": 6.4e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-06-03T13:03:03+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.7-max",
+   "modelLabel": "Qwen3.7 Max",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 1.475e-06,
+   "outputUsdPerToken": 4.425e-06,
+   "cachedInputUsdPerToken": 2.95e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-05-21T15:21:01+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.5-plus-20260420",
+   "modelLabel": "Qwen3.5 Plus 2026-04-20",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 3e-07,
+   "outputUsdPerToken": 1.8e-06,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-04-27T03:42:48+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.6-flash",
+   "modelLabel": "Qwen3.6 Flash",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 1.875e-07,
+   "outputUsdPerToken": 1.125e-06,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-04-27T03:42:42+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.6-35b-a3b",
+   "modelLabel": "Qwen3.6 35B A3B",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 1e-07,
+   "outputUsdPerToken": 8.9e-07,
+   "cachedInputUsdPerToken": 3.5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-04-27T03:24:15+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.6-27b",
+   "modelLabel": "Qwen3.6 27B",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 3.2e-07,
+   "outputUsdPerToken": 3.2e-06,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-04-27T01:57:44+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.6-plus",
+   "modelLabel": "Qwen3.6 Plus",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 3.25e-07,
+   "outputUsdPerToken": 1.95e-06,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-04-02T12:39:17+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.5-9b",
+   "modelLabel": "Qwen3.5-9B",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 8.5e-08,
+   "outputUsdPerToken": 1.25e-07,
+   "cachedInputUsdPerToken": 7.65e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-03-10T14:19:56+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.5-35b-a3b",
+   "modelLabel": "Qwen3.5-35B-A3B",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 1.4e-07,
+   "outputUsdPerToken": 1e-06,
+   "cachedInputUsdPerToken": 5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-02-25T21:10:22+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.5-27b",
+   "modelLabel": "Qwen3.5-27B",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 2.6e-07,
+   "outputUsdPerToken": 2.6e-06,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-02-25T21:10:10+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.5-122b-a10b",
+   "modelLabel": "Qwen3.5-122B-A10B",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 2.6e-07,
+   "outputUsdPerToken": 2.08e-06,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-02-25T21:09:49+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.5-flash-02-23",
+   "modelLabel": "Qwen3.5-Flash",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 6.5e-08,
+   "outputUsdPerToken": 2.6e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-02-25T21:09:36+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.5-plus-02-15",
+   "modelLabel": "Qwen3.5 Plus 2026-02-15",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 2.6e-07,
+   "outputUsdPerToken": 1.56e-06,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-02-16T08:10:16+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3.5-397b-a17b",
+   "modelLabel": "Qwen3.5 397B A17B",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 5e-07,
+   "outputUsdPerToken": 3.6e-06,
+   "cachedInputUsdPerToken": 3e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-02-16T06:23:38+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-coder-next",
+   "modelLabel": "Qwen3 Coder Next",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 1.2e-07,
+   "outputUsdPerToken": 8e-07,
+   "cachedInputUsdPerToken": 7e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2026-02-04T00:15:01+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-vl-8b-instruct",
+   "modelLabel": "Qwen3 VL 8B Instruct",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 2.5e-07,
+   "outputUsdPerToken": 7.5e-07,
+   "cachedInputUsdPerToken": 1.2e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": true,
+   "createdAt": "2025-10-14T17:35:08+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-vl-30b-a3b-instruct",
+   "modelLabel": "Qwen3 VL 30B A3B Instruct",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 1.5e-07,
+   "outputUsdPerToken": 6e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": true,
+   "createdAt": "2025-10-06T23:47:56+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-vl-235b-a22b-instruct",
+   "modelLabel": "Qwen3 VL 235B A22B Instruct",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 2.1e-07,
+   "outputUsdPerToken": 1.9e-06,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": true,
+   "createdAt": "2025-09-23T23:04:47+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-coder-flash",
+   "modelLabel": "Qwen3 Coder Flash",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 1.95e-07,
+   "outputUsdPerToken": 9.75e-07,
+   "cachedInputUsdPerToken": 3.9e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": false,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2025-09-17T13:25:36+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-next-80b-a3b-instruct",
+   "modelLabel": "Qwen3 Next 80B A3B Instruct",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 1e-07,
+   "outputUsdPerToken": 1.1e-06,
+   "cachedInputUsdPerToken": 7e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2025-09-11T17:36:53+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-coder-30b-a3b-instruct",
+   "modelLabel": "Qwen3 Coder 30B A3B Instruct",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 7e-08,
+   "outputUsdPerToken": 2.8e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2025-07-31T14:32:59+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-30b-a3b-instruct-2507",
+   "modelLabel": "Qwen3 30B A3B Instruct 2507",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 1e-07,
+   "outputUsdPerToken": 3e-07,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2025-07-29T16:36:05+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-coder",
+   "modelLabel": "Qwen3 Coder 480B A35B",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 3e-07,
+   "outputUsdPerToken": 1e-06,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2025-07-23T00:29:06+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-235b-a22b-2507",
+   "modelLabel": "Qwen3 235B A22B Instruct 2507",
+   "vendor": "qwen",
+   "context": 262144,
+   "inputUsdPerToken": 1.4e-07,
+   "outputUsdPerToken": 8e-07,
+   "cachedInputUsdPerToken": 5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2025-07-21T17:39:15+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-30b-a3b",
+   "modelLabel": "Qwen3 30B A3B",
+   "vendor": "qwen",
+   "context": 40960,
+   "inputUsdPerToken": 1.2e-07,
+   "outputUsdPerToken": 5e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2025-04-28T22:16:44+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-14b",
+   "modelLabel": "Qwen3 14B",
+   "vendor": "qwen",
+   "context": 40960,
+   "inputUsdPerToken": 1.2e-07,
+   "outputUsdPerToken": 2.4e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2025-04-28T21:41:18+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen3-32b",
+   "modelLabel": "Qwen3 32B",
+   "vendor": "qwen",
+   "context": 131072,
+   "inputUsdPerToken": 8e-08,
+   "outputUsdPerToken": 2.8e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2025-04-28T21:32:25+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen-plus",
+   "modelLabel": "Qwen-Plus",
+   "vendor": "qwen",
+   "context": 1000000,
+   "inputUsdPerToken": 2.6e-07,
+   "outputUsdPerToken": 7.8e-07,
+   "cachedInputUsdPerToken": 5.2e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": false,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2025-02-01T11:37:20+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "qwen/qwen-2.5-72b-instruct",
+   "modelLabel": "Qwen2.5 72B Instruct",
+   "vendor": "qwen",
+   "context": 32768,
+   "inputUsdPerToken": 3.6e-07,
+   "outputUsdPerToken": 4e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2024-09-19T00:00:00+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "reflection/beam-1.0-501b-a23b",
+   "modelLabel": "Beam 1.0 501B A23B",
+   "vendor": "reflection",
+   "context": 1048576,
+   "inputUsdPerToken": 2.5e-07,
+   "outputUsdPerToken": 1e-06,
+   "cachedInputUsdPerToken": 5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-10-16T14:21:39+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "stepfun/step-5",
+   "modelLabel": "Step 5",
+   "vendor": "stepfun",
+   "context": 1000000,
+   "inputUsdPerToken": 1e-06,
+   "outputUsdPerToken": 2.7e-06,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-30T06:15:25+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "stepfun/step-5-preview",
+   "modelLabel": "Step 5 Preview",
+   "vendor": "stepfun",
+   "context": 262144,
+   "inputUsdPerToken": 1e-06,
+   "outputUsdPerToken": 2.7e-06,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-10-08T12:34:09+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "stepfun/step-3.7-flash",
+   "modelLabel": "Step 3.7 Flash",
+   "vendor": "stepfun",
+   "context": 256000,
+   "inputUsdPerToken": 2e-07,
+   "outputUsdPerToken": 1.15e-06,
+   "cachedInputUsdPerToken": 4e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "high",
+     "medium",
+     "low"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-05-28T16:17:49+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "tencent/hy4-flash",
+   "modelLabel": "Hy4 flash",
+   "vendor": "tencent",
+   "context": 1048576,
+   "inputUsdPerToken": 7e-08,
+   "outputUsdPerToken": 2.81e-07,
+   "cachedInputUsdPerToken": 3e-09,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-16T14:18:26+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "tencent/hy4",
+   "modelLabel": "Hy4",
+   "vendor": "tencent",
+   "context": 1048576,
+   "inputUsdPerToken": 4.17e-07,
+   "outputUsdPerToken": 1.2505e-06,
+   "cachedInputUsdPerToken": 2.1e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "high",
+     "low",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-04T04:20:31+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "tencent/hy4-preview",
+   "modelLabel": "Hy4 preview",
+   "vendor": "tencent",
+   "context": 1048576,
+   "inputUsdPerToken": 8.34e-07,
+   "outputUsdPerToken": 2.501e-06,
+   "cachedInputUsdPerToken": 4.2e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "high",
+     "low",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-08-28T06:09:35+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "tencent/hy3",
+   "modelLabel": "Hy3",
+   "vendor": "tencent",
+   "context": 262144,
+   "inputUsdPerToken": 1.32e-07,
+   "outputUsdPerToken": 5.28e-07,
+   "cachedInputUsdPerToken": 3.3e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "high",
+     "low",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-07-06T13:20:48+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "thinkingmachines/inkling-2-mini",
+   "modelLabel": "Inkling 2 Mini",
+   "vendor": "thinkingmachines",
+   "context": 1048576,
+   "inputUsdPerToken": 6e-08,
+   "outputUsdPerToken": 2.4e-07,
+   "cachedInputUsdPerToken": 1.2e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "medium",
+     "low",
+     "minimal",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-21T02:19:45+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "thinkingmachines/inkling-2-small",
+   "modelLabel": "Inkling 2 Small",
+   "vendor": "thinkingmachines",
+   "context": 1048576,
+   "inputUsdPerToken": 1.5e-07,
+   "outputUsdPerToken": 5e-07,
+   "cachedInputUsdPerToken": 3e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "medium",
+     "low",
+     "minimal"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-09T22:04:07+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "thinkingmachines/inkling-small",
+   "modelLabel": "Inkling Small",
+   "vendor": "thinkingmachines",
+   "context": 524288,
+   "inputUsdPerToken": 4.5e-07,
+   "outputUsdPerToken": 1.2e-06,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "medium",
+     "low",
+     "minimal",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": false,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-07-30T20:25:17+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "thinkingmachines/inkling",
+   "modelLabel": "Inkling",
+   "vendor": "thinkingmachines",
+   "context": 1048576,
+   "inputUsdPerToken": 1e-06,
+   "outputUsdPerToken": 4.05e-06,
+   "cachedInputUsdPerToken": 1.7e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "medium",
+     "low",
+     "minimal",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": false,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-07-17T22:05:56+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "xiaomi/mimo-v2.6-flash-mopd",
+   "modelLabel": "MiMo-V2.6-Flash-MOPD",
+   "vendor": "xiaomi",
+   "context": 1048576,
+   "inputUsdPerToken": 5e-07,
+   "outputUsdPerToken": 1e-06,
+   "cachedInputUsdPerToken": 5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-23T17:57:14+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "xiaomi/mimo-v2.6-pro-ultraspeed",
+   "modelLabel": "MiMo-V2.6-Pro-UltraSpeed",
+   "vendor": "xiaomi",
+   "context": 1048576,
+   "inputUsdPerToken": 4.35e-06,
+   "outputUsdPerToken": 8.7e-06,
+   "cachedInputUsdPerToken": 3.6e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-09-21T20:07:47+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "xiaomi/mimo-v2.6-flash",
+   "modelLabel": "MiMo-V2.6-Flash",
+   "vendor": "xiaomi",
+   "context": 1048576,
+   "inputUsdPerToken": 1.4e-07,
+   "outputUsdPerToken": 2.8e-07,
+   "cachedInputUsdPerToken": 2.8e-09,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-09-21T20:07:44+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "xiaomi/mimo-v2.6-pro",
+   "modelLabel": "MiMo-V2.6-Pro",
+   "vendor": "xiaomi",
+   "context": 1048576,
+   "inputUsdPerToken": 4.35e-07,
+   "outputUsdPerToken": 8.7e-07,
+   "cachedInputUsdPerToken": 3.6e-09,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-09-21T20:07:39+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-5.3-flashx-legal",
+   "modelLabel": "GLM 5.3 FlashX Legal",
+   "vendor": "zai",
+   "context": 1048576,
+   "inputUsdPerToken": 3.7e-07,
+   "outputUsdPerToken": 1.25e-06,
+   "cachedInputUsdPerToken": 7.5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-02T13:29:14+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-5.3-prime",
+   "modelLabel": "GLM 5.3 Prime",
+   "vendor": "zai",
+   "context": 1000000,
+   "inputUsdPerToken": 1.68e-06,
+   "outputUsdPerToken": 5.28e-06,
+   "cachedInputUsdPerToken": 3.36e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-09-23T21:40:51+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-5.3-flashx",
+   "modelLabel": "GLM 5.3 FlashX",
+   "vendor": "zai",
+   "context": 1048576,
+   "inputUsdPerToken": 3.7e-07,
+   "outputUsdPerToken": 1.25e-06,
+   "cachedInputUsdPerToken": 7.5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "low"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-09-18T15:07:00+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-5.3-flash",
+   "modelLabel": "GLM 5.3 Flash",
+   "vendor": "zai",
+   "context": 1048576,
+   "inputUsdPerToken": 3.56e-08,
+   "outputUsdPerToken": 8.15e-08,
+   "cachedInputUsdPerToken": 3e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "low"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-08-26T13:59:01+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-5.3",
+   "modelLabel": "GLM 5.3",
+   "vendor": "zai",
+   "context": 1048576,
+   "inputUsdPerToken": 6.99e-08,
+   "outputUsdPerToken": 1.4e-06,
+   "cachedInputUsdPerToken": 6.89e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "low"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-08-18T20:57:35+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-5.2",
+   "modelLabel": "GLM 5.2",
+   "vendor": "zai",
+   "context": 1048576,
+   "inputUsdPerToken": 7e-09,
+   "outputUsdPerToken": 5.8e-06,
+   "cachedInputUsdPerToken": 6e-09,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "xhigh",
+     "high",
+     "none"
+    ]
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-06-16T17:45:30+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-5.1",
+   "modelLabel": "GLM 5.1",
+   "vendor": "zai",
+   "context": 204800,
+   "inputUsdPerToken": 1.4e-06,
+   "outputUsdPerToken": 4.4e-06,
+   "cachedInputUsdPerToken": 2.6e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-04-07T16:07:05+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-5v-turbo",
+   "modelLabel": "GLM 5V Turbo",
+   "vendor": "zai",
+   "context": 202752,
+   "inputUsdPerToken": 1.2e-06,
+   "outputUsdPerToken": 4e-06,
+   "cachedInputUsdPerToken": 2.4e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-04-01T16:37:38+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-5-turbo",
+   "modelLabel": "GLM 5 Turbo",
+   "vendor": "zai",
+   "context": 202752,
+   "inputUsdPerToken": 1.2e-06,
+   "outputUsdPerToken": 4e-06,
+   "cachedInputUsdPerToken": 2.4e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-03-15T14:06:13+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-5",
+   "modelLabel": "GLM 5",
+   "vendor": "zai",
+   "context": 204800,
+   "inputUsdPerToken": 1e-06,
+   "outputUsdPerToken": 3.2e-06,
+   "cachedInputUsdPerToken": 2e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-02-11T16:59:42+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-4.7-flash",
+   "modelLabel": "GLM 4.7 Flash",
+   "vendor": "zai",
+   "context": 131072,
+   "inputUsdPerToken": 6.05e-08,
+   "outputUsdPerToken": 4e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-01-19T14:45:13+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-4.7",
+   "modelLabel": "GLM 4.7",
+   "vendor": "zai",
+   "context": 204800,
+   "inputUsdPerToken": 4e-07,
+   "outputUsdPerToken": 1.75e-06,
+   "cachedInputUsdPerToken": 8e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2025-12-22T04:33:34+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-4.6v",
+   "modelLabel": "GLM 4.6V",
+   "vendor": "zai",
+   "context": 131072,
+   "inputUsdPerToken": 3e-07,
+   "outputUsdPerToken": 9e-07,
+   "cachedInputUsdPerToken": 5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": false,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2025-12-08T15:24:22+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-4.6",
+   "modelLabel": "GLM 4.6",
+   "vendor": "zai",
+   "context": 202752,
+   "inputUsdPerToken": 5e-07,
+   "outputUsdPerToken": 2e-06,
+   "cachedInputUsdPerToken": 1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2025-09-30T12:32:56+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-4.5v",
+   "modelLabel": "GLM 4.5V",
+   "vendor": "zai",
+   "context": 65536,
+   "inputUsdPerToken": 6e-07,
+   "outputUsdPerToken": 1.8e-06,
+   "cachedInputUsdPerToken": 1.1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2025-08-11T14:24:48+00:00",
+   "expiresOn": "2026-12-31",
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-4.5",
+   "modelLabel": "GLM 4.5",
+   "vendor": "zai",
+   "context": 131072,
+   "inputUsdPerToken": 6e-07,
+   "outputUsdPerToken": 2.2e-06,
+   "cachedInputUsdPerToken": 1.1e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2025-07-25T19:22:27+00:00",
+   "expiresOn": "2026-12-31",
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "z-ai/glm-4.5-air",
+   "modelLabel": "GLM 4.5 Air",
+   "vendor": "zai",
+   "context": 131072,
+   "inputUsdPerToken": 2e-07,
+   "outputUsdPerToken": 1.1e-06,
+   "cachedInputUsdPerToken": 3e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": false,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2025-07-25T19:20:58+00:00",
+   "expiresOn": null,
+   "family": null,
    "role": "skip"
   },
   {
@@ -2800,6 +5457,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2827,6 +5485,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2853,6 +5512,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2860,28 +5520,6 @@
    "expiresOn": null,
    "family": "grok-flagship",
    "role": "flagship"
-  },
-  {
-   "modelId": "x-ai/grok-build-0.1",
-   "modelLabel": "Grok Build 0.1",
-   "vendor": "xai",
-   "context": 256000,
-   "inputUsdPerToken": 1e-06,
-   "outputUsdPerToken": 2e-06,
-   "cachedInputUsdPerToken": 2e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-05-20T17:28:43+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
   },
   {
    "modelId": "x-ai/grok-4.3",
@@ -2902,6 +5540,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2924,6 +5563,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -2934,7 +5574,7 @@
   },
   {
    "modelId": "aion-labs/aion-3.5-mini",
-   "modelLabel": "AionLabs: Aion 3.5 Mini",
+   "modelLabel": "Aion 3.5 Mini",
    "vendor": null,
    "context": 262144,
    "inputUsdPerToken": 7e-07,
@@ -2950,6 +5590,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -2960,7 +5601,7 @@
   },
   {
    "modelId": "aion-labs/aion-3.5",
-   "modelLabel": "AionLabs: Aion 3.5",
+   "modelLabel": "Aion 3.5",
    "vendor": null,
    "context": 262144,
    "inputUsdPerToken": 3e-06,
@@ -2976,6 +5617,7 @@
      "low"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -2986,7 +5628,7 @@
   },
   {
    "modelId": "aion-labs/aion-3.0-mini",
-   "modelLabel": "AionLabs: Aion-3.0-Mini",
+   "modelLabel": "Aion-3.0-Mini",
    "vendor": null,
    "context": 131072,
    "inputUsdPerToken": 7e-07,
@@ -2998,6 +5640,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -3008,7 +5651,7 @@
   },
   {
    "modelId": "aion-labs/aion-3.0",
-   "modelLabel": "AionLabs: Aion-3.0",
+   "modelLabel": "Aion-3.0",
    "vendor": null,
    "context": 131072,
    "inputUsdPerToken": 3e-06,
@@ -3020,6 +5663,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -3030,7 +5674,7 @@
   },
   {
    "modelId": "aion-labs/aion-2.0",
-   "modelLabel": "AionLabs: Aion-2.0",
+   "modelLabel": "Aion-2.0",
    "vendor": null,
    "context": 131072,
    "inputUsdPerToken": 8e-07,
@@ -3042,6 +5686,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -3052,7 +5697,7 @@
   },
   {
    "modelId": "amazon/nova-2-lite-v1",
-   "modelLabel": "Amazon: Nova 2 Lite",
+   "modelLabel": "Nova 2 Lite",
    "vendor": null,
    "context": 1000000,
    "inputUsdPerToken": 3e-07,
@@ -3064,6 +5709,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": false,
    "reasoning": true,
    "vision": true,
@@ -3074,7 +5720,7 @@
   },
   {
    "modelId": "amazon/nova-premier-v1",
-   "modelLabel": "Amazon: Nova Premier 1.0",
+   "modelLabel": "Nova Premier 1.0",
    "vendor": null,
    "context": 1000000,
    "inputUsdPerToken": 2.5e-06,
@@ -3082,6 +5728,7 @@
    "cachedInputUsdPerToken": 6.25e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": false,
    "reasoning": false,
    "vision": true,
@@ -3092,7 +5739,7 @@
   },
   {
    "modelId": "amazon/nova-lite-v1",
-   "modelLabel": "Amazon: Nova Lite 1.0",
+   "modelLabel": "Nova Lite 1.0",
    "vendor": null,
    "context": 300000,
    "inputUsdPerToken": 6e-08,
@@ -3100,6 +5747,7 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": false,
    "reasoning": false,
    "vision": true,
@@ -3110,7 +5758,7 @@
   },
   {
    "modelId": "amazon/nova-micro-v1",
-   "modelLabel": "Amazon: Nova Micro 1.0",
+   "modelLabel": "Nova Micro 1.0",
    "vendor": null,
    "context": 128000,
    "inputUsdPerToken": 3.5e-08,
@@ -3118,6 +5766,7 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": false,
    "reasoning": false,
    "vision": false,
@@ -3128,7 +5777,7 @@
   },
   {
    "modelId": "amazon/nova-pro-v1",
-   "modelLabel": "Amazon: Nova Pro 1.0",
+   "modelLabel": "Nova Pro 1.0",
    "vendor": null,
    "context": 300000,
    "inputUsdPerToken": 8e-07,
@@ -3136,6 +5785,7 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": false,
    "structured": false,
    "reasoning": false,
    "vision": true,
@@ -3145,8 +5795,36 @@
    "role": "skip"
   },
   {
+   "modelId": "baidu/ernie-light-dt-1.0-intl",
+   "modelLabel": "ERNIE-Light-DT-1.0",
+   "vendor": null,
+   "context": 1024000,
+   "inputUsdPerToken": 1.13e-06,
+   "outputUsdPerToken": 3.94e-06,
+   "cachedInputUsdPerToken": 1.13e-07,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": [
+     "max",
+     "high",
+     "low",
+     "none"
+    ]
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-11-10T17:21:00+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
    "modelId": "bytedance-seed/seed-2-1-turbo",
-   "modelLabel": "ByteDance Seed: Seed 2.1 Turbo",
+   "modelLabel": "Seed 2.1 Turbo",
    "vendor": null,
    "context": 262144,
    "inputUsdPerToken": 5e-07,
@@ -3158,6 +5836,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -3167,35 +5846,8 @@
    "role": "skip"
   },
   {
-   "modelId": "bytedance-seed/seed-2.0-code",
-   "modelLabel": "ByteDance Seed: Seed-2.0-Code",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 5e-07,
-   "outputUsdPerToken": 3e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "medium",
-     "low",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-08-12T16:05:01+00:00",
-   "expiresOn": "2026-11-11",
-   "family": null,
-   "role": "skip"
-  },
-  {
    "modelId": "bytedance-seed/seed-2.0-lite",
-   "modelLabel": "ByteDance Seed: Seed-2.0-Lite",
+   "modelLabel": "Seed-2.0-Lite",
    "vendor": null,
    "context": 262144,
    "inputUsdPerToken": 2.5e-07,
@@ -3213,6 +5865,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -3223,7 +5876,7 @@
   },
   {
    "modelId": "bytedance-seed/seed-2.0-mini",
-   "modelLabel": "ByteDance Seed: Seed-2.0-Mini",
+   "modelLabel": "Seed-2.0-Mini",
    "vendor": null,
    "context": 262144,
    "inputUsdPerToken": 1e-07,
@@ -3241,6 +5894,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -3250,52 +5904,8 @@
    "role": "skip"
   },
   {
-   "modelId": "bytedance-seed/seed-1.6-flash",
-   "modelLabel": "ByteDance Seed: Seed 1.6 Flash",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 7.5e-08,
-   "outputUsdPerToken": 3e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2025-12-23T15:50:11+00:00",
-   "expiresOn": "2026-11-11",
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "bytedance-seed/seed-1.6",
-   "modelLabel": "ByteDance Seed: Seed 1.6",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 2.5e-07,
-   "outputUsdPerToken": 2e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2025-12-23T15:49:57+00:00",
-   "expiresOn": "2026-11-11",
-   "family": null,
-   "role": "skip"
-  },
-  {
    "modelId": "cohere/command-a-plus",
-   "modelLabel": "Cohere: Command A+",
+   "modelLabel": "Command A+",
    "vendor": null,
    "context": 192000,
    "inputUsdPerToken": 3e-07,
@@ -3307,6 +5917,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -3316,8 +5927,46 @@
    "role": "skip"
   },
   {
+   "modelId": "cohere/command-a",
+   "modelLabel": "Command A",
+   "vendor": null,
+   "context": 256000,
+   "inputUsdPerToken": 2.5e-06,
+   "outputUsdPerToken": 1e-05,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2025-03-13T19:32:22+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "cohere/command-r7b-12-2024",
+   "modelLabel": "Command R7B (12-2024)",
+   "vendor": null,
+   "context": 128000,
+   "inputUsdPerToken": 3.75e-08,
+   "outputUsdPerToken": 1.5e-07,
+   "cachedInputUsdPerToken": 0.0,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": null,
+   "openWeights": true,
+   "structured": true,
+   "reasoning": false,
+   "vision": false,
+   "createdAt": "2024-12-14T06:35:52+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
    "modelId": "cohere/command-r-08-2024",
-   "modelLabel": "Cohere: Command R (08-2024)",
+   "modelLabel": "Command R (08-2024)",
    "vendor": null,
    "context": 128000,
    "inputUsdPerToken": 1.5e-07,
@@ -3325,6 +5974,7 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": false,
@@ -3335,7 +5985,7 @@
   },
   {
    "modelId": "cohere/command-r-plus-08-2024",
-   "modelLabel": "Cohere: Command R+ (08-2024)",
+   "modelLabel": "Command R+ (08-2024)",
    "vendor": null,
    "context": 128000,
    "inputUsdPerToken": 2.5e-06,
@@ -3343,6 +5993,7 @@
    "cachedInputUsdPerToken": 0.0,
    "perRequestUsd": 0.0,
    "reasoningInfo": null,
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": false,
@@ -3353,7 +6004,7 @@
   },
   {
    "modelId": "elorian/glimpse",
-   "modelLabel": "Elorian: Glimpse",
+   "modelLabel": "Glimpse",
    "vendor": null,
    "context": 262144,
    "inputUsdPerToken": 6e-07,
@@ -3365,6 +6016,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -3375,7 +6027,7 @@
   },
   {
    "modelId": "fireworks/ember-1",
-   "modelLabel": "Fireworks: Ember-1",
+   "modelLabel": "Ember-1",
    "vendor": null,
    "context": 1048576,
    "inputUsdPerToken": 3e-06,
@@ -3392,6 +6044,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -3402,11 +6055,11 @@
   },
   {
    "modelId": "ibm-granite/granite-4.2-8b",
-   "modelLabel": "IBM: Granite 4.2 8B",
+   "modelLabel": "Granite 4.2 8B",
    "vendor": null,
    "context": 131072,
    "inputUsdPerToken": 6e-08,
-   "outputUsdPerToken": 2.5e-07,
+   "outputUsdPerToken": 1.5e-07,
    "cachedInputUsdPerToken": 1.5e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
@@ -3418,6 +6071,7 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -3427,111 +6081,8 @@
    "role": "skip"
   },
   {
-   "modelId": "inception/mercury-3",
-   "modelLabel": "Inception: Mercury 3",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 1e-07,
-   "outputUsdPerToken": 3.5e-07,
-   "cachedInputUsdPerToken": 1e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "medium",
-     "low",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-10-16T13:45:37+00:00",
-   "expiresOn": "2026-11-08",
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "inception/mercury-2.5",
-   "modelLabel": "Inception: Mercury 2.5",
-   "vendor": null,
-   "context": 260000,
-   "inputUsdPerToken": 4e-08,
-   "outputUsdPerToken": 1.5e-07,
-   "cachedInputUsdPerToken": 4e-09,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "medium",
-     "low",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-09-08T18:28:57+00:00",
-   "expiresOn": "2026-11-08",
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "inception/mercury-2",
-   "modelLabel": "Inception: Mercury 2",
-   "vendor": null,
-   "context": 128000,
-   "inputUsdPerToken": 2.5e-07,
-   "outputUsdPerToken": 7.5e-07,
-   "cachedInputUsdPerToken": 2.5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "medium",
-     "low",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-03-04T14:57:55+00:00",
-   "expiresOn": "2026-11-08",
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "inclusionai/ling-3.1-flash",
-   "modelLabel": "inclusionAI: Ling 3.1 Flash",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 7.5e-08,
-   "outputUsdPerToken": 2.25e-07,
-   "cachedInputUsdPerToken": 1.5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-10-02T14:07:04+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "inclusionai/ling-3.0-flash-vl",
-   "modelLabel": "inclusionAI: Ling 3.0 Flash VL",
+   "modelId": "inclusionai/lingsante-3.1-air-vl",
+   "modelLabel": "LingSante 3.1 Air VL",
    "vendor": null,
    "context": 131072,
    "inputUsdPerToken": 6e-08,
@@ -3543,6 +6094,99 @@
     "defaultOn": true,
     "efforts": []
    },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-26T15:01:24+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "inclusionai/ling-3.2-air",
+   "modelLabel": "Ling 3.2 Air",
+   "vendor": null,
+   "context": 262144,
+   "inputUsdPerToken": 5e-07,
+   "outputUsdPerToken": 1e-06,
+   "cachedInputUsdPerToken": 5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": false,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-25T06:52:40+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "inclusionai/ling-3.2-flash",
+   "modelLabel": "Ling 3.2 Flash",
+   "vendor": null,
+   "context": 1048576,
+   "inputUsdPerToken": 3e-07,
+   "outputUsdPerToken": 9e-07,
+   "cachedInputUsdPerToken": 6e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": true,
+   "createdAt": "2026-11-13T17:45:58+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "inclusionai/ling-3.1-flash",
+   "modelLabel": "Ling 3.1 Flash",
+   "vendor": null,
+   "context": 1048576,
+   "inputUsdPerToken": 7.5e-08,
+   "outputUsdPerToken": 2.25e-07,
+   "cachedInputUsdPerToken": 1.5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-10-02T14:07:04+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "inclusionai/ling-3.0-flash-vl",
+   "modelLabel": "Ling 3.0 Flash VL",
+   "vendor": null,
+   "context": 131072,
+   "inputUsdPerToken": 6e-08,
+   "outputUsdPerToken": 1.8e-07,
+   "cachedInputUsdPerToken": 1.2e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": true,
+    "efforts": []
+   },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -3553,7 +6197,7 @@
   },
   {
    "modelId": "inclusionai/ling-3.0-flash",
-   "modelLabel": "inclusionAI: Ling 3.0 Flash",
+   "modelLabel": "Ling 3.0 Flash",
    "vendor": null,
    "context": 262144,
    "inputUsdPerToken": 2.1e-08,
@@ -3565,6 +6209,7 @@
     "defaultOn": true,
     "efforts": []
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -3574,8 +6219,54 @@
    "role": "skip"
   },
   {
+   "modelId": "kt/midm-k-3.0-pro",
+   "modelLabel": "Mi:dm K 3.0 Pro",
+   "vendor": null,
+   "context": 261795,
+   "inputUsdPerToken": 2e-07,
+   "outputUsdPerToken": 8e-07,
+   "cachedInputUsdPerToken": 4e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": false,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-11-05T16:55:01+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
+   "modelId": "liquid/lfm-3-1.7b",
+   "modelLabel": "LFM3-1.7B",
+   "vendor": null,
+   "context": 262144,
+   "inputUsdPerToken": 8e-08,
+   "outputUsdPerToken": 2e-07,
+   "cachedInputUsdPerToken": 2e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": true,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-11-06T23:57:57+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
    "modelId": "liquid/lfm-2.5-24b-a2b",
-   "modelLabel": "LiquidAI: LFM2.5-24B-A2B",
+   "modelLabel": "LFM2.5-24B-A2B",
    "vendor": null,
    "context": 128000,
    "inputUsdPerToken": 5e-08,
@@ -3587,6 +6278,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
@@ -3596,307 +6288,10 @@
    "role": "skip"
   },
   {
-   "modelId": "liquid/lfm-2.5-2.6b",
-   "modelLabel": "LiquidAI: LFM2.5-2.6B",
+   "modelId": "motif-technologies/motif-3",
+   "modelLabel": "Motif 3",
    "vendor": null,
-   "context": 128000,
-   "inputUsdPerToken": 3.5e-07,
-   "outputUsdPerToken": 5e-07,
-   "cachedInputUsdPerToken": 4e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-08-11T17:48:39+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "meituan/longcat-2.0",
-   "modelLabel": "Meituan: LongCat 2.0",
-   "vendor": null,
-   "context": 1048756,
-   "inputUsdPerToken": 3e-07,
-   "outputUsdPerToken": 1.2e-06,
-   "cachedInputUsdPerToken": 6e-09,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": false,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-07-20T13:37:38+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "meta/muse-spark-open",
-   "modelLabel": "Muse Spark Open",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 1.25e-06,
-   "outputUsdPerToken": 4.25e-06,
-   "cachedInputUsdPerToken": 1.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "xhigh",
-     "high",
-     "medium",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-10-15T17:57:49+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "meta/muse-wonder",
-   "modelLabel": "Muse Wonder",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 4e-06,
-   "outputUsdPerToken": 2e-05,
-   "cachedInputUsdPerToken": 2e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "xhigh",
-     "high",
-     "medium",
-     "low",
-     "minimal"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-10-12T12:25:45+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "meta/muse-spark-1.3-contributor",
-   "modelLabel": "Muse Spark 1.3 Contributor",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 1e-07,
-   "outputUsdPerToken": 2e-07,
-   "cachedInputUsdPerToken": 2e-09,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "xhigh",
-     "high",
-     "medium",
-     "low",
-     "minimal"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-09-02T20:38:39+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "meta/muse-spark-1.3",
-   "modelLabel": "Muse Spark 1.3",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 1.25e-06,
-   "outputUsdPerToken": 4.25e-06,
-   "cachedInputUsdPerToken": 1.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "xhigh",
-     "high",
-     "medium",
-     "low",
-     "minimal"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-09-02T19:45:59+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "meta/muse-spark-1.2-contributor",
-   "modelLabel": "Muse Spark 1.2 Contributor",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 1e-07,
-   "outputUsdPerToken": 2e-07,
-   "cachedInputUsdPerToken": 2e-09,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "xhigh",
-     "high",
-     "medium",
-     "low",
-     "minimal"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-08-21T18:21:16+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "meta/muse-glimmer-30b",
-   "modelLabel": "Muse Glimmer 30B",
-   "vendor": null,
-   "context": 131072,
-   "inputUsdPerToken": 3e-07,
-   "outputUsdPerToken": 1.2e-06,
-   "cachedInputUsdPerToken": 4e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "xhigh",
-     "high",
-     "medium",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-08-09T19:06:34+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "meta/muse-spark-1.2",
-   "modelLabel": "Muse Spark 1.2",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 1.25e-06,
-   "outputUsdPerToken": 4.25e-06,
-   "cachedInputUsdPerToken": 1.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "xhigh",
-     "high",
-     "medium",
-     "low",
-     "minimal"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-08-05T19:48:07+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "meta/muse-spark-1.1",
-   "modelLabel": "Muse Spark 1.1",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 1.25e-06,
-   "outputUsdPerToken": 4.25e-06,
-   "cachedInputUsdPerToken": 1.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "xhigh",
-     "high",
-     "medium",
-     "low",
-     "minimal"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-07-16T15:29:01+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "minimax/minimax-m3.1-flash",
-   "modelLabel": "MiniMax: MiniMax M3.1 Flash",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 7.5e-08,
-   "outputUsdPerToken": 3e-07,
-   "cachedInputUsdPerToken": 7.5e-09,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "xhigh",
-     "high",
-     "medium",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-10-19T03:12:49+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "minimax/minimax-m3",
-   "modelLabel": "MiniMax: MiniMax M3",
-   "vendor": null,
-   "context": 1048576,
+   "context": 262144,
    "inputUsdPerToken": 3e-07,
    "outputUsdPerToken": 1.2e-06,
    "cachedInputUsdPerToken": 6e-08,
@@ -3906,432 +6301,23 @@
     "defaultOn": false,
     "efforts": []
    },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-05-31T16:36:14+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "minimax/minimax-m2.7",
-   "modelLabel": "MiniMax: MiniMax M2.7",
-   "vendor": null,
-   "context": 204800,
-   "inputUsdPerToken": 3e-07,
-   "outputUsdPerToken": 1.2e-06,
-   "cachedInputUsdPerToken": 6e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": false,
-    "efforts": []
-   },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": false,
-   "createdAt": "2026-03-18T12:24:57+00:00",
-   "expiresOn": "2026-11-05",
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "minimax/minimax-m2.5",
-   "modelLabel": "MiniMax: MiniMax M2.5",
-   "vendor": null,
-   "context": 204800,
-   "inputUsdPerToken": 2.7e-07,
-   "outputUsdPerToken": 9.5e-07,
-   "cachedInputUsdPerToken": 3e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-02-12T15:01:42+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "minimax/minimax-m2.1",
-   "modelLabel": "MiniMax: MiniMax M2.1",
-   "vendor": null,
-   "context": 204800,
-   "inputUsdPerToken": 3e-07,
-   "outputUsdPerToken": 1.2e-06,
-   "cachedInputUsdPerToken": 3e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-12-23T01:56:37+00:00",
-   "expiresOn": "2026-11-05",
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "minimax/minimax-m2",
-   "modelLabel": "MiniMax: MiniMax M2",
-   "vendor": null,
-   "context": 204800,
-   "inputUsdPerToken": 2.55e-07,
-   "outputUsdPerToken": 1.02e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": false,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-10-23T20:41:33+00:00",
-   "expiresOn": "2026-11-05",
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "minimax/minimax-m1",
-   "modelLabel": "MiniMax: MiniMax M1",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 5.5e-07,
-   "outputUsdPerToken": 2.2e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": false,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-06-17T22:46:54+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "moonshotai/kimi-k3.1-pro",
-   "modelLabel": "MoonshotAI: Kimi K3.1 Pro",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 2e-06,
-   "outputUsdPerToken": 1e-05,
-   "cachedInputUsdPerToken": 2e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "high",
-     "low",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-10-23T17:56:28+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "moonshotai/kimi-k3",
-   "modelLabel": "MoonshotAI: Kimi K3",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 1.92e-07,
-   "outputUsdPerToken": 1.6e-05,
-   "cachedInputUsdPerToken": 1.82e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "high",
-     "low",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-07-16T15:30:58+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "moonshotai/kimi-k2.7-code",
-   "modelLabel": "MoonshotAI: Kimi K2.7 Code",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 6e-07,
-   "outputUsdPerToken": 3.5e-06,
-   "cachedInputUsdPerToken": 1.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-06-12T12:12:41+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "moonshotai/kimi-k2.6",
-   "modelLabel": "MoonshotAI: Kimi K2.6",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 6.5e-07,
-   "outputUsdPerToken": 3.41e-06,
-   "cachedInputUsdPerToken": 1.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-04-20T15:36:42+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "moonshotai/kimi-k2.5",
-   "modelLabel": "MoonshotAI: Kimi K2.5",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 5e-07,
-   "outputUsdPerToken": 2.5e-06,
-   "cachedInputUsdPerToken": 1.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-01-27T04:11:16+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "moonshotai/kimi-k2-thinking",
-   "modelLabel": "MoonshotAI: Kimi K2 Thinking",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 6e-07,
-   "outputUsdPerToken": 2.5e-06,
-   "cachedInputUsdPerToken": 1.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-11-06T14:50:22+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "moonshotai/kimi-k2-0905",
-   "modelLabel": "MoonshotAI: Kimi K2 0905",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 6e-07,
-   "outputUsdPerToken": 2.5e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2025-09-04T21:25:47+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "moonshotai/kimi-k2",
-   "modelLabel": "MoonshotAI: Kimi K2 0711",
-   "vendor": null,
-   "context": 131072,
-   "inputUsdPerToken": 5.7e-07,
-   "outputUsdPerToken": 2.3e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": false,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2025-07-11T19:47:32+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "nex-agi/nex-n2.5-pro",
-   "modelLabel": "Nex AGI: Nex-N2.5-Pro",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 7.5e-08,
-   "outputUsdPerToken": 2.5e-07,
-   "cachedInputUsdPerToken": 1.5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "medium",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-09-08T17:54:10+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "nvidia/nemotron-3.5-super-vl",
-   "modelLabel": "NVIDIA: Nemotron 3.5 Super VL",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 1.5e-07,
-   "outputUsdPerToken": 5e-07,
-   "cachedInputUsdPerToken": 2e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-10-15T15:04:22+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "nvidia/nemotron-3.5-lightning",
-   "modelLabel": "NVIDIA: Nemotron 3.5 Lightning",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 7e-08,
-   "outputUsdPerToken": 2e-07,
-   "cachedInputUsdPerToken": 4e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-08-11T12:52:31+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "nvidia/nemotron-3-ultra-550b-a55b",
-   "modelLabel": "NVIDIA: Nemotron 3 Ultra",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 6e-07,
-   "outputUsdPerToken": 2.4e-06,
-   "cachedInputUsdPerToken": 1.2e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "medium",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-06-04T05:33:28+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "nvidia/nemotron-3-super-120b-a12b",
-   "modelLabel": "NVIDIA: Nemotron 3 Super",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 3e-07,
-   "outputUsdPerToken": 2.4e-06,
-   "cachedInputUsdPerToken": 1.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "medium",
-     "low",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-03-11T16:07:19+00:00",
+   "createdAt": "2026-11-02T21:35:34+00:00",
    "expiresOn": null,
    "family": null,
    "role": "skip"
   },
   {
    "modelId": "particle-ai/particle-1",
-   "modelLabel": "Particle AI: Particle-1",
+   "modelLabel": "Particle-1",
    "vendor": null,
    "context": 1048576,
-   "inputUsdPerToken": 5e-08,
+   "inputUsdPerToken": 7e-08,
    "outputUsdPerToken": 5e-07,
-   "cachedInputUsdPerToken": 3e-09,
+   "cachedInputUsdPerToken": 3e-08,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
     "mandatory": false,
@@ -4346,6 +6332,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -4356,7 +6343,7 @@
   },
   {
    "modelId": "perceptron/perceptron-mk1.5",
-   "modelLabel": "Perceptron: Perceptron Mk1.5",
+   "modelLabel": "Perceptron Mk1.5",
    "vendor": null,
    "context": 36864,
    "inputUsdPerToken": 1.5e-07,
@@ -4374,6 +6361,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -4384,7 +6372,7 @@
   },
   {
    "modelId": "prism-ml/ternary-bonsai-2-9b",
-   "modelLabel": "PrismML: Ternary Bonsai 2 9B",
+   "modelLabel": "Ternary Bonsai 2 9B",
    "vendor": null,
    "context": 262144,
    "inputUsdPerToken": 8e-08,
@@ -4396,6 +6384,7 @@
     "defaultOn": true,
     "efforts": []
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -4406,7 +6395,7 @@
   },
   {
    "modelId": "prism-ml/ternary-bonsai-2-27b",
-   "modelLabel": "PrismML: Ternary Bonsai 2 27B",
+   "modelLabel": "Ternary Bonsai 2 27B",
    "vendor": null,
    "context": 262144,
    "inputUsdPerToken": 7.5e-08,
@@ -4422,6 +6411,7 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -4431,110 +6421,10 @@
    "role": "skip"
   },
   {
-   "modelId": "qwen/qwen3.8-max-prime",
-   "modelLabel": "Qwen: Qwen3.8 Max Prime",
+   "modelId": "radixark/daisyrose-27b",
+   "modelLabel": "DaisyRose 27B",
    "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 4e-06,
-   "outputUsdPerToken": 1.2e-05,
-   "cachedInputUsdPerToken": 5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "xhigh",
-     "high",
-     "medium",
-     "low",
-     "minimal"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-09-23T19:20:28+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.8-omni-flash",
-   "modelLabel": "Qwen: Qwen3.8 Omni Flash",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 1.5e-07,
-   "outputUsdPerToken": 4.7e-07,
-   "cachedInputUsdPerToken": 1.6e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-09-21T03:05:54+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.8-max-0902",
-   "modelLabel": "Qwen: Qwen3.8 Max (0902)",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 2e-06,
-   "outputUsdPerToken": 6e-06,
-   "cachedInputUsdPerToken": 2.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "xhigh",
-     "high",
-     "medium",
-     "low",
-     "minimal"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-09-03T21:08:24+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.8-flash",
-   "modelLabel": "Qwen: Qwen3.8 Flash",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 1.5e-07,
-   "outputUsdPerToken": 4.7e-07,
-   "cachedInputUsdPerToken": 1.6e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-08-26T19:37:40+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.8-27b",
-   "modelLabel": "Qwen: Qwen3.8 27B",
-   "vendor": null,
-   "context": 1024000,
+   "context": 262144,
    "inputUsdPerToken": 1.5e-07,
    "outputUsdPerToken": 1.875e-06,
    "cachedInputUsdPerToken": 3.75e-08,
@@ -4549,738 +6439,11 @@
      "none"
     ]
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": true,
    "vision": true,
-   "createdAt": "2026-08-14T15:55:10+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.8-2.4t-a95b",
-   "modelLabel": "Qwen: Qwen3.8 2.4T A95B",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 2e-06,
-   "outputUsdPerToken": 6e-06,
-   "cachedInputUsdPerToken": 2.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "xhigh",
-     "medium",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-08-12T16:21:42+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.7-flash",
-   "modelLabel": "Qwen: Qwen3.7 Flash",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 3e-08,
-   "outputUsdPerToken": 1.3e-07,
-   "cachedInputUsdPerToken": 6e-09,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-07-27T22:16:01+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.7-plus",
-   "modelLabel": "Qwen: Qwen3.7 Plus",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 3.2e-07,
-   "outputUsdPerToken": 1.28e-06,
-   "cachedInputUsdPerToken": 6.4e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-06-03T13:03:03+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.7-max",
-   "modelLabel": "Qwen: Qwen3.7 Max",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 1.475e-06,
-   "outputUsdPerToken": 4.425e-06,
-   "cachedInputUsdPerToken": 2.95e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-05-21T15:21:01+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.5-plus-20260420",
-   "modelLabel": "Qwen: Qwen3.5 Plus 2026-04-20",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 3e-07,
-   "outputUsdPerToken": 1.8e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-04-27T03:42:48+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.6-flash",
-   "modelLabel": "Qwen: Qwen3.6 Flash",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 1.875e-07,
-   "outputUsdPerToken": 1.125e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-04-27T03:42:42+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.6-35b-a3b",
-   "modelLabel": "Qwen: Qwen3.6 35B A3B",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1e-07,
-   "outputUsdPerToken": 9e-07,
-   "cachedInputUsdPerToken": 2.5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-04-27T03:24:15+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.6-27b",
-   "modelLabel": "Qwen: Qwen3.6 27B",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 4.5e-07,
-   "outputUsdPerToken": 2.7e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-04-27T01:57:44+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.6-plus",
-   "modelLabel": "Qwen: Qwen3.6 Plus",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 3.25e-07,
-   "outputUsdPerToken": 1.95e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-04-02T12:39:17+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.5-9b",
-   "modelLabel": "Qwen: Qwen3.5-9B",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1.7e-07,
-   "outputUsdPerToken": 2.5e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-03-10T14:19:56+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.5-35b-a3b",
-   "modelLabel": "Qwen: Qwen3.5-35B-A3B",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1.4e-07,
-   "outputUsdPerToken": 1e-06,
-   "cachedInputUsdPerToken": 5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-02-25T21:10:22+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.5-27b",
-   "modelLabel": "Qwen: Qwen3.5-27B",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 2.6e-07,
-   "outputUsdPerToken": 2.6e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-02-25T21:10:10+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.5-122b-a10b",
-   "modelLabel": "Qwen: Qwen3.5-122B-A10B",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 2.6e-07,
-   "outputUsdPerToken": 2.08e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-02-25T21:09:49+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.5-flash-02-23",
-   "modelLabel": "Qwen: Qwen3.5-Flash",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 6.5e-08,
-   "outputUsdPerToken": 2.6e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-02-25T21:09:36+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.5-plus-02-15",
-   "modelLabel": "Qwen: Qwen3.5 Plus 2026-02-15",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 2.6e-07,
-   "outputUsdPerToken": 1.56e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-02-16T08:10:16+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3.5-397b-a17b",
-   "modelLabel": "Qwen: Qwen3.5 397B A17B",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 5e-07,
-   "outputUsdPerToken": 3.6e-06,
-   "cachedInputUsdPerToken": 3e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-02-16T06:23:38+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-coder-next",
-   "modelLabel": "Qwen: Qwen3 Coder Next",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1.2e-07,
-   "outputUsdPerToken": 8e-07,
-   "cachedInputUsdPerToken": 7e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2026-02-04T00:15:01+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-vl-8b-instruct",
-   "modelLabel": "Qwen: Qwen3 VL 8B Instruct",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 2.5e-07,
-   "outputUsdPerToken": 7.5e-07,
-   "cachedInputUsdPerToken": 1.2e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": true,
-   "createdAt": "2025-10-14T17:35:08+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-vl-30b-a3b-thinking",
-   "modelLabel": "Qwen: Qwen3 VL 30B A3B Thinking",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 2.9e-07,
-   "outputUsdPerToken": 1e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2025-10-06T23:47:59+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-vl-30b-a3b-instruct",
-   "modelLabel": "Qwen: Qwen3 VL 30B A3B Instruct",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1.5e-07,
-   "outputUsdPerToken": 6e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": true,
-   "createdAt": "2025-10-06T23:47:56+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-vl-235b-a22b-instruct",
-   "modelLabel": "Qwen: Qwen3 VL 235B A22B Instruct",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 2.1e-07,
-   "outputUsdPerToken": 1.9e-06,
-   "cachedInputUsdPerToken": 1e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": true,
-   "createdAt": "2025-09-23T23:04:47+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-coder-flash",
-   "modelLabel": "Qwen: Qwen3 Coder Flash",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 1.95e-07,
-   "outputUsdPerToken": 9.75e-07,
-   "cachedInputUsdPerToken": 3.9e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2025-09-17T13:25:36+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-next-80b-a3b-instruct",
-   "modelLabel": "Qwen: Qwen3 Next 80B A3B Instruct",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1e-07,
-   "outputUsdPerToken": 1.1e-06,
-   "cachedInputUsdPerToken": 7e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2025-09-11T17:36:53+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-coder-30b-a3b-instruct",
-   "modelLabel": "Qwen: Qwen3 Coder 30B A3B Instruct",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1.5e-07,
-   "outputUsdPerToken": 6e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2025-07-31T14:32:59+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-30b-a3b-instruct-2507",
-   "modelLabel": "Qwen: Qwen3 30B A3B Instruct 2507",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1e-07,
-   "outputUsdPerToken": 3e-07,
-   "cachedInputUsdPerToken": 1e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2025-07-29T16:36:05+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-235b-a22b-thinking-2507",
-   "modelLabel": "Qwen: Qwen3 235B A22B Thinking 2507",
-   "vendor": null,
-   "context": 128000,
-   "inputUsdPerToken": 4.5e-07,
-   "outputUsdPerToken": 3.5e-06,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": false,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-07-25T13:19:17+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-coder",
-   "modelLabel": "Qwen: Qwen3 Coder 480B A35B",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 3e-07,
-   "outputUsdPerToken": 1e-06,
-   "cachedInputUsdPerToken": 1e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2025-07-23T00:29:06+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-235b-a22b-2507",
-   "modelLabel": "Qwen: Qwen3 235B A22B Instruct 2507",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1.4e-07,
-   "outputUsdPerToken": 8e-07,
-   "cachedInputUsdPerToken": 5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2025-07-21T17:39:15+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-30b-a3b",
-   "modelLabel": "Qwen: Qwen3 30B A3B",
-   "vendor": null,
-   "context": 40960,
-   "inputUsdPerToken": 1.2e-07,
-   "outputUsdPerToken": 5e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-04-28T22:16:44+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-14b",
-   "modelLabel": "Qwen: Qwen3 14B",
-   "vendor": null,
-   "context": 40960,
-   "inputUsdPerToken": 1.2e-07,
-   "outputUsdPerToken": 2.4e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-04-28T21:41:18+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen3-32b",
-   "modelLabel": "Qwen: Qwen3 32B",
-   "vendor": null,
-   "context": 131072,
-   "inputUsdPerToken": 8e-08,
-   "outputUsdPerToken": 2.8e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-04-28T21:32:25+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen-plus",
-   "modelLabel": "Qwen: Qwen-Plus",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 2.6e-07,
-   "outputUsdPerToken": 7.8e-07,
-   "cachedInputUsdPerToken": 5.2e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2025-02-01T11:37:20+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen-2.5-7b-instruct",
-   "modelLabel": "Qwen: Qwen2.5 7B Instruct",
-   "vendor": null,
-   "context": 32768,
-   "inputUsdPerToken": 1e-07,
-   "outputUsdPerToken": 2e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2024-10-16T00:00:00+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "qwen/qwen-2.5-72b-instruct",
-   "modelLabel": "Qwen2.5 72B Instruct",
-   "vendor": null,
-   "context": 32768,
-   "inputUsdPerToken": 3.6e-07,
-   "outputUsdPerToken": 4e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": true,
-   "reasoning": false,
-   "vision": false,
-   "createdAt": "2024-09-19T00:00:00+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "reflection/beam-1.0-501b-a23b",
-   "modelLabel": "Reflection: Beam 1.0 501B A23B",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 2.5e-07,
-   "outputUsdPerToken": 1e-06,
-   "cachedInputUsdPerToken": 5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "xhigh",
-     "high",
-     "medium",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-10-16T14:21:39+00:00",
+   "createdAt": "2026-11-21T00:49:48+00:00",
    "expiresOn": null,
    "family": null,
    "role": "skip"
@@ -5299,6 +6462,7 @@
     "defaultOn": false,
     "efforts": []
    },
+   "openWeights": true,
    "structured": true,
    "reasoning": false,
    "vision": true,
@@ -5308,8 +6472,31 @@
    "role": "skip"
   },
   {
+   "modelId": "ricursiveai/ripple-65b-preview",
+   "modelLabel": "Ripple 65B Preview",
+   "vendor": null,
+   "context": 1048576,
+   "inputUsdPerToken": 1e-07,
+   "outputUsdPerToken": 3e-07,
+   "cachedInputUsdPerToken": 2.5e-08,
+   "perRequestUsd": 0.0,
+   "reasoningInfo": {
+    "mandatory": false,
+    "defaultOn": false,
+    "efforts": []
+   },
+   "openWeights": true,
+   "structured": true,
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-11-04T19:03:10+00:00",
+   "expiresOn": null,
+   "family": null,
+   "role": "skip"
+  },
+  {
    "modelId": "sakana/fugu-ultra-v2",
-   "modelLabel": "Sakana: Fugu Ultra v2",
+   "modelLabel": "Fugu Ultra v2",
    "vendor": null,
    "context": 1000000,
    "inputUsdPerToken": 5e-06,
@@ -5325,6 +6512,7 @@
      "high"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -5335,7 +6523,7 @@
   },
   {
    "modelId": "sakana/fugu-max",
-   "modelLabel": "Sakana: Fugu Max",
+   "modelLabel": "Fugu Max",
    "vendor": null,
    "context": 1000000,
    "inputUsdPerToken": 2e-06,
@@ -5351,6 +6539,7 @@
      "high"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -5361,7 +6550,7 @@
   },
   {
    "modelId": "sakana/sakana-namazu",
-   "modelLabel": "Sakana: Sakana Namazu",
+   "modelLabel": "Sakana Namazu",
    "vendor": null,
    "context": 262144,
    "inputUsdPerToken": 9.5e-07,
@@ -5376,6 +6565,7 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -5386,7 +6576,7 @@
   },
   {
    "modelId": "sakana/fugu-ultra",
-   "modelLabel": "Sakana: Fugu Ultra",
+   "modelLabel": "Fugu Ultra",
    "vendor": null,
    "context": 1000000,
    "inputUsdPerToken": 5e-06,
@@ -5402,6 +6592,7 @@
      "high"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": true,
@@ -5411,197 +6602,20 @@
    "role": "skip"
   },
   {
-   "modelId": "stepfun/step-5-preview",
-   "modelLabel": "StepFun: Step 5 Preview",
+   "modelId": "upstage/solar-mini-4-5",
+   "modelLabel": "Solar Mini 4.5 (Preview)",
    "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 1e-06,
-   "outputUsdPerToken": 2.7e-06,
-   "cachedInputUsdPerToken": 1e-07,
+   "context": 524288,
+   "inputUsdPerToken": 1e-08,
+   "outputUsdPerToken": 4e-08,
+   "cachedInputUsdPerToken": 1e-09,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "medium",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-10-08T12:34:09+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "stepfun/step-3.7-flash",
-   "modelLabel": "StepFun: Step 3.7 Flash",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 2e-07,
-   "outputUsdPerToken": 1.15e-06,
-   "cachedInputUsdPerToken": 4e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "medium",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-05-28T16:17:49+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "stepfun/step-3.5-flash",
-   "modelLabel": "StepFun: Step 3.5 Flash",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1e-07,
-   "outputUsdPerToken": 3e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
+    "mandatory": false,
     "defaultOn": false,
-    "efforts": []
-   },
-   "structured": false,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-01-29T23:12:17+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "tencent/hy4",
-   "modelLabel": "Tencent: Hy4",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 4.17e-07,
-   "outputUsdPerToken": 1.2505e-06,
-   "cachedInputUsdPerToken": 2.1e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "low",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-11-04T04:20:31+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "tencent/hy4-preview",
-   "modelLabel": "Tencent: Hy4 preview",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 8.34e-07,
-   "outputUsdPerToken": 2.501e-06,
-   "cachedInputUsdPerToken": 4.2e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "low",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-08-28T06:09:35+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "tencent/hy3",
-   "modelLabel": "Tencent: Hy3",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1.32e-07,
-   "outputUsdPerToken": 5.28e-07,
-   "cachedInputUsdPerToken": 3.3e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "low",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-07-06T13:20:48+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "tencent/hy3-preview",
-   "modelLabel": "Tencent: Hy3 preview",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 1.8e-07,
-   "outputUsdPerToken": 6e-07,
-   "cachedInputUsdPerToken": 6e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "high",
-     "low",
-     "none"
-    ]
-   },
-   "structured": false,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-04-22T17:15:50+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "thinkingmachines/inkling-small",
-   "modelLabel": "Thinking Machines: Inkling Small",
-   "vendor": null,
-   "context": 524288,
-   "inputUsdPerToken": 4.5e-07,
-   "outputUsdPerToken": 1.2e-06,
-   "cachedInputUsdPerToken": 1e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
     "efforts": [
      "max",
+     "xhigh",
      "high",
      "medium",
      "low",
@@ -5609,82 +6623,18 @@
      "none"
     ]
    },
-   "structured": false,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-07-30T20:25:17+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "thinkingmachines/inkling",
-   "modelLabel": "Thinking Machines: Inkling",
-   "vendor": null,
-   "context": 524288,
-   "inputUsdPerToken": 1e-06,
-   "outputUsdPerToken": 4.05e-06,
-   "cachedInputUsdPerToken": 1.7e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "high",
-     "medium",
-     "low",
-     "minimal",
-     "none"
-    ]
-   },
-   "structured": false,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-07-17T22:05:56+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "unbiased/pareto-26.10",
-   "modelLabel": "Pareto 26.10",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 8e-07,
-   "outputUsdPerToken": 3.2e-06,
-   "cachedInputUsdPerToken": 3e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
-   "structured": false,
-   "reasoning": false,
-   "vision": true,
-   "createdAt": "2026-10-15T14:13:40+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "unbiased/pareto-26.9",
-   "modelLabel": "Pareto 26.9",
-   "vendor": null,
-   "context": 262144,
-   "inputUsdPerToken": 2.5e-06,
-   "outputUsdPerToken": 7.5e-06,
-   "cachedInputUsdPerToken": 2.5e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": null,
+   "openWeights": false,
    "structured": true,
-   "reasoning": false,
-   "vision": true,
-   "createdAt": "2026-10-13T22:28:57+00:00",
+   "reasoning": true,
+   "vision": false,
+   "createdAt": "2026-11-24T23:18:24+00:00",
    "expiresOn": null,
    "family": null,
    "role": "skip"
   },
   {
    "modelId": "upstage/solar-mini4",
-   "modelLabel": "Upstage: Solar Mini 4",
+   "modelLabel": "Solar Mini 4",
    "vendor": null,
    "context": 524288,
    "inputUsdPerToken": 5e-08,
@@ -5704,17 +6654,18 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": false,
    "createdAt": "2026-09-23T10:45:58+00:00",
-   "expiresOn": null,
+   "expiresOn": "2026-12-03",
    "family": null,
    "role": "skip"
   },
   {
    "modelId": "upstage/solar-pro4",
-   "modelLabel": "Upstage: Solar Pro 4",
+   "modelLabel": "Solar Pro 4",
    "vendor": null,
    "context": 524288,
    "inputUsdPerToken": 1.5e-07,
@@ -5734,518 +6685,11 @@
      "none"
     ]
    },
+   "openWeights": false,
    "structured": true,
    "reasoning": true,
    "vision": false,
    "createdAt": "2026-08-10T14:20:36+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "xiaomi/mimo-v2.6-pro-ultraspeed",
-   "modelLabel": "Xiaomi: MiMo-V2.6-Pro-UltraSpeed",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 4.35e-06,
-   "outputUsdPerToken": 8.7e-06,
-   "cachedInputUsdPerToken": 3.6e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-09-21T20:07:47+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "xiaomi/mimo-v2.6-flash",
-   "modelLabel": "Xiaomi: MiMo-V2.6-Flash",
-   "vendor": null,
-   "context": 1050000,
-   "inputUsdPerToken": 1.4e-07,
-   "outputUsdPerToken": 2.8e-07,
-   "cachedInputUsdPerToken": 2.8e-09,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-09-21T20:07:44+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "xiaomi/mimo-v2.6-pro",
-   "modelLabel": "Xiaomi: MiMo-V2.6-Pro",
-   "vendor": null,
-   "context": 1050000,
-   "inputUsdPerToken": 4.35e-07,
-   "outputUsdPerToken": 8.7e-07,
-   "cachedInputUsdPerToken": 3.6e-09,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-09-21T20:07:39+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "xiaomi/mimo-v2.5-pro",
-   "modelLabel": "Xiaomi: MiMo-V2.5-Pro",
-   "vendor": null,
-   "context": 1050000,
-   "inputUsdPerToken": 4.8e-07,
-   "outputUsdPerToken": 1.8e-06,
-   "cachedInputUsdPerToken": 9.6e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-04-22T16:11:13+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "xiaomi/mimo-v2.5",
-   "modelLabel": "Xiaomi: MiMo-V2.5",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 4e-07,
-   "outputUsdPerToken": 2e-06,
-   "cachedInputUsdPerToken": 8e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-04-22T16:11:09+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-5.3-flashx-legal",
-   "modelLabel": "Z.ai: GLM 5.3 FlashX Legal",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 3.7e-07,
-   "outputUsdPerToken": 1.25e-06,
-   "cachedInputUsdPerToken": 7.5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "high",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-11-02T13:29:14+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-5.3-prime",
-   "modelLabel": "Z.ai: GLM 5.3 Prime",
-   "vendor": null,
-   "context": 1000000,
-   "inputUsdPerToken": 2.8e-06,
-   "outputUsdPerToken": 8.8e-06,
-   "cachedInputUsdPerToken": 5.6e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "high",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-09-23T21:40:51+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-5.3-flashx",
-   "modelLabel": "Z.ai: GLM 5.3 FlashX",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 3.7e-07,
-   "outputUsdPerToken": 1.25e-06,
-   "cachedInputUsdPerToken": 7.5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "high",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-09-18T15:07:00+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-5.3-flash",
-   "modelLabel": "Z.ai: GLM 5.3 Flash",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 2.69e-08,
-   "outputUsdPerToken": 9.96e-08,
-   "cachedInputUsdPerToken": 2.69e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "high",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-08-26T13:59:01+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-5.3",
-   "modelLabel": "Z.ai: GLM 5.3",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 8e-08,
-   "outputUsdPerToken": 3.6e-06,
-   "cachedInputUsdPerToken": 7.6e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": true,
-    "defaultOn": true,
-    "efforts": [
-     "max",
-     "high",
-     "low"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-08-18T20:57:35+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-5.2",
-   "modelLabel": "Z.ai: GLM 5.2",
-   "vendor": null,
-   "context": 1048576,
-   "inputUsdPerToken": 6e-09,
-   "outputUsdPerToken": 6.8e-06,
-   "cachedInputUsdPerToken": 5e-09,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": [
-     "xhigh",
-     "high",
-     "none"
-    ]
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-06-16T17:45:30+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-5.1",
-   "modelLabel": "Z.ai: GLM 5.1",
-   "vendor": null,
-   "context": 204800,
-   "inputUsdPerToken": 1.4e-06,
-   "outputUsdPerToken": 4.4e-06,
-   "cachedInputUsdPerToken": 2.6e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-04-07T16:07:05+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-5v-turbo",
-   "modelLabel": "Z.ai: GLM 5V Turbo",
-   "vendor": null,
-   "context": 202752,
-   "inputUsdPerToken": 1.2e-06,
-   "outputUsdPerToken": 4e-06,
-   "cachedInputUsdPerToken": 2.4e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2026-04-01T16:37:38+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-5-turbo",
-   "modelLabel": "Z.ai: GLM 5 Turbo",
-   "vendor": null,
-   "context": 202752,
-   "inputUsdPerToken": 1.2e-06,
-   "outputUsdPerToken": 4e-06,
-   "cachedInputUsdPerToken": 2.4e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-03-15T14:06:13+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-5",
-   "modelLabel": "Z.ai: GLM 5",
-   "vendor": null,
-   "context": 204800,
-   "inputUsdPerToken": 1e-06,
-   "outputUsdPerToken": 3.2e-06,
-   "cachedInputUsdPerToken": 2e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-02-11T16:59:42+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-4.7-flash",
-   "modelLabel": "Z.ai: GLM 4.7 Flash",
-   "vendor": null,
-   "context": 200000,
-   "inputUsdPerToken": 6.05e-08,
-   "outputUsdPerToken": 4e-07,
-   "cachedInputUsdPerToken": 0.0,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2026-01-19T14:45:13+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-4.7",
-   "modelLabel": "Z.ai: GLM 4.7",
-   "vendor": null,
-   "context": 204800,
-   "inputUsdPerToken": 6e-07,
-   "outputUsdPerToken": 2.2e-06,
-   "cachedInputUsdPerToken": 1.1e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": true,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-12-22T04:33:34+00:00",
-   "expiresOn": "2026-12-31",
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-4.6v",
-   "modelLabel": "Z.ai: GLM 4.6V",
-   "vendor": null,
-   "context": 131072,
-   "inputUsdPerToken": 3e-07,
-   "outputUsdPerToken": 9e-07,
-   "cachedInputUsdPerToken": 5.5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2025-12-08T15:24:22+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-4.6",
-   "modelLabel": "Z.ai: GLM 4.6",
-   "vendor": null,
-   "context": 204800,
-   "inputUsdPerToken": 5e-07,
-   "outputUsdPerToken": 2e-06,
-   "cachedInputUsdPerToken": 1e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-09-30T12:32:56+00:00",
-   "expiresOn": null,
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-4.5v",
-   "modelLabel": "Z.ai: GLM 4.5V",
-   "vendor": null,
-   "context": 65536,
-   "inputUsdPerToken": 6e-07,
-   "outputUsdPerToken": 1.8e-06,
-   "cachedInputUsdPerToken": 1.1e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": true,
-   "createdAt": "2025-08-11T14:24:48+00:00",
-   "expiresOn": "2026-12-31",
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-4.5",
-   "modelLabel": "Z.ai: GLM 4.5",
-   "vendor": null,
-   "context": 131072,
-   "inputUsdPerToken": 6e-07,
-   "outputUsdPerToken": 2.2e-06,
-   "cachedInputUsdPerToken": 1.1e-07,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": true,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-07-25T19:22:27+00:00",
-   "expiresOn": "2026-12-31",
-   "family": null,
-   "role": "skip"
-  },
-  {
-   "modelId": "z-ai/glm-4.5-air",
-   "modelLabel": "Z.ai: GLM 4.5 Air",
-   "vendor": null,
-   "context": 131072,
-   "inputUsdPerToken": 1.3e-07,
-   "outputUsdPerToken": 8.5e-07,
-   "cachedInputUsdPerToken": 2.5e-08,
-   "perRequestUsd": 0.0,
-   "reasoningInfo": {
-    "mandatory": false,
-    "defaultOn": false,
-    "efforts": []
-   },
-   "structured": false,
-   "reasoning": true,
-   "vision": false,
-   "createdAt": "2025-07-25T19:20:58+00:00",
    "expiresOn": null,
    "family": null,
    "role": "skip"

@@ -3,7 +3,7 @@
 """Inference on Acumane's rails: OpenRouter through the gateway, or a local OpenAI-compatible model.
 
 OpenRouter is the main provider when ``LYST_OPENROUTER_API_KEY`` is set: a call walks the tier's
-model list (economy, balanced, frontier, built from OpenRouter's live catalog by Acumane's policy; see catalog.py) or one pinned
+model list (economy, balanced, frontier, open_source, built from OpenRouter's live catalog by Acumane's policy; see catalog.py) or one pinned
 slug, through the admission, adaptive limits, retries and workload routing in ``gateway.py``. A
 local endpoint (Ollama, llama.cpp, vLLM) uses the same gateway with one model. With neither, Lyst
 runs on rules and templates.

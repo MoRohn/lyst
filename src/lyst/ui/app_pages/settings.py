@@ -158,15 +158,16 @@ def model_sheet(opts: dict) -> None:
 
         def model_label(mid: str) -> str:
             if mid == "auto":
-                return "Auto: the tier's best-priced model, with fallbacks (recommended)"
+                return "Auto: the level's first model, with fallbacks (recommended)"
             r = by_id.get(mid)
             if not r:
                 return mid
-            tier_tag = f" · {r['tier']}" if r.get("tier") else ""
+            tier_tag = f" · {r['tier'].replace('_', ' ')}" if r.get("tier") else ""
             return f"{r['vendorLabel']} · {r['modelLabel']}{tier_tag} · {price(r['input_per_m'])}/{price(r['output_per_m'])} per 1M · ≈{usd(r['per_call_usd'])}/call"
 
         model = f[1].selectbox("Model", choices, index=choices.index(cur_model), format_func=model_label,
-                               help="Auto walks the level's models cheapest first and falls back on errors, as in Acumane. "
+                               help="Auto walks the level's models in order (cheapest first; Open Source strongest first) "
+                                    "and falls back on errors, as in Acumane. "
                                     "A specific model is used alone. Models above this installation's highest allowed "
                                     "level are not listed.")
         if st.form_submit_button("Save model choice", icon=":material/save:"):
@@ -196,7 +197,7 @@ def catalog_sheet(opts: dict) -> None:
                "Newest first within each provider.")
     allm = pd.DataFrame([{"Provider": r["vendorLabel"], "Model": r["modelLabel"], "Id": r["modelId"], "Level": r["tier"] or "",
                           "Input $/1M": r["input_per_m"], "Output $/1M": r["output_per_m"], "Per 1,000 calls": r["per_call_usd"] * 1000,
-                          "Context": r["context"], "Reasoning": bool(r["reasoning"]), "Allowed here": r["allowed"]}
+                          "Context": r["context"], "Reasoning": bool(r["reasoning"]), "Open weights": bool(r.get("openWeights")), "Allowed here": r["allowed"]}
                          for r in opts["models"]])
     st.dataframe(allm, hide_index=True, width="stretch",
                  column_config={k: st.column_config.NumberColumn(k, format="$%.4f") for k in ("Input $/1M", "Output $/1M", "Per 1,000 calls")})
@@ -207,7 +208,7 @@ def models() -> None:
     m = s["model"]
     if m:
         where = "OpenRouter" if m["provider"] == "openrouter" else f"local endpoint {m['base_url']}"
-        tier = f", {m['tier']} tier" if m.get("tier") else ", pinned model"
+        tier = f", {m['tier'].replace('_', ' ')} tier" if m.get("tier") else ", pinned model"
         via = cred.get("model_credential")
         more = len(m["attempts"]) - 1
         st.markdown(f"{where}{tier}" + (f", then {more} fallback{'s' * (more != 1)} if a call fails." if more > 0 else "."),
@@ -263,7 +264,7 @@ def models() -> None:
         st.caption("Estimated cost per call at each level.", help=f"Prices are OpenRouter's published per-token prices, "
                    f"from {src}. Estimates use {basis_txt}; the cost OpenRouter reports for each call is what Model usage "
                    "records.")
-        cols = st.columns(3)
+        cols = st.columns(len(opts["tiers"]))
         for col, t in zip(cols, opts["tiers"], strict=True):
             with col.container(border=True):
                 head = st.columns([3, 2], vertical_alignment="center")
@@ -304,7 +305,7 @@ def models() -> None:
             u[1].metric("Calls, last 30 days", f"{sp['calls']:,}")
             u[2].metric("Average per call", usd(sp["cost_usd"] / sp["calls"]) if sp["calls"] and sp["cost_usd"] else "n/a")
             top = next((r for r in sp["by_tier"] if r["tier"] != "unrecorded"), None)
-            u[3].metric("Most spend on", top["tier"].capitalize() if top else "n/a")
+            u[3].metric("Most spend on", top["tier"].replace("_", " ").capitalize() if top else "n/a")
         st.dataframe(pd.DataFrame(usage), hide_index=True, width="stretch",
                      column_config={"tier": st.column_config.TextColumn("Level", help="The level the call ran under; custom is a pinned model outside the levels"),
                                     "cost_usd": st.column_config.NumberColumn("Cost", format="$%.4f", help="As reported by OpenRouter for each call, else priced from the catalog"),
@@ -329,14 +330,19 @@ def installation_sheet(inst: dict) -> None:
     wo = p1[0].toggle("Workspaces may connect their own OpenRouter key", value=bool(pol.get("workspace_override")))
     uc = p1[1].toggle("People may connect a personal OpenRouter key", value=bool(pol.get("user_credentials")))
     st_ = inst["settings"]
-    levels = ["economy", "balanced", "frontier"]
+    levels, ladder = ["economy", "balanced", "frontier", "open_source"], ["economy", "balanced", "frontier"]
+    level_label = {"economy": "Economy", "balanced": "Balanced", "frontier": "Frontier", "open_source": "Open Source"}.get
     p2 = st.columns(2)
-    tier = p2[0].selectbox("Default level", levels, format_func=str.capitalize,
-                           index=levels.index(st_.get("LYST_LLM_TIER") or "balanced"),
-                           help="What every workspace uses unless it chooses its own.")
-    ceiling = p2[1].selectbox("Highest level a workspace may choose", levels, format_func=str.capitalize,
-                              index=levels.index(st_.get("LYST_LLM_MAX_TIER") or "frontier"),
-                              help="Also caps a workspace's specific model at the dearest model of this level. "
+    cur_default = st_.get("LYST_LLM_TIER") or "balanced"
+    tier = p2[0].selectbox("Default level", levels, format_func=level_label,
+                           index=levels.index(cur_default) if cur_default in levels else 1,
+                           help="What every workspace uses unless it chooses its own. Open Source walks the "
+                                "best-performing open-weight models.")
+    cur_ceiling = st_.get("LYST_LLM_MAX_TIER") or "frontier"
+    ceiling = p2[1].selectbox("Highest level a workspace may choose", ladder, format_func=level_label,
+                              index=ladder.index(cur_ceiling) if cur_ceiling in ladder else 2,
+                              help="Also caps a workspace's specific model at the dearest model of this level, and "
+                                   "allows Open Source only while its dearest model fits under it. "
                                    "A workspace above a lowered ceiling falls back to the default.")
     p3 = st.columns(2)
     pinned = p3[0].text_input("Pinned model for every workspace (optional)", value=st_.get("LYST_LLM_MODEL") or "",

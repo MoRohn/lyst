@@ -132,7 +132,8 @@ def admission_limits() -> AdmissionLimits:
     )
 
 
-TIERS = ("economy", "balanced", "frontier")
+TIERS = catalog.COST_TIERS          # the price ladder a ceiling is set on
+LEVELS = catalog.TIER_ORDER         # what a workspace or installation may choose: the ladder and Open Source
 
 
 def tier_of(value: str | None) -> str:
@@ -141,12 +142,22 @@ def tier_of(value: str | None) -> str:
         return "frontier"
     if value == "economy":
         return "economy"
+    if value in (catalog.OPEN_SOURCE, "open-source", "opensource", "open"):
+        return catalog.OPEN_SOURCE
     return "balanced"
 
 
+def ceiling_of(value: str | None) -> str:
+    """A ceiling is a step on the price ladder; Open Source is not one, so it (or nothing) means frontier."""
+    t = tier_of(value or "frontier")
+    return t if t in TIERS else "frontier"
+
+
 def tier_models(tier: str | None) -> list[dict]:
-    """The tier's models from the active catalog (OpenRouter's live list once refreshed), cheapest typical call first."""
-    return list(catalog.active()["tiers"][tier_of(tier)])
+    """The tier's models from the active catalog (OpenRouter's live list once refreshed): a cost tier cheapest typical
+    call first, Open Source strongest first. A release without the tier (an older snapshot) walks balanced."""
+    tiers = catalog.active()["tiers"]
+    return list(tiers.get(tier_of(tier)) or tiers["balanced"])
 
 
 def attempts(tier: str | None, pinned: str | None = None) -> list[str]:
@@ -164,7 +175,7 @@ def estimate_cost(model: str, input_tokens: int | None, output_tokens: int | Non
 
 def ceiling_usd(ceiling: str | None) -> float:
     """The dearest typical call a workspace may choose under the installation's highest allowed tier."""
-    return max(catalog.typical_call_usd(m) for m in tier_models(ceiling or "frontier"))
+    return max(catalog.typical_call_usd(m) for m in tier_models(ceiling_of(ceiling)))
 
 
 @dataclass(frozen=True)
@@ -191,8 +202,12 @@ class Selection:
 
 def choice_allowed(tier: str | None, model: str | None, ceiling: str | None) -> str | None:
     """None when a workspace may choose this; otherwise the reason it may not."""
-    ceiling = tier_of(ceiling or "frontier")
-    if tier and TIERS.index(tier_of(tier)) > TIERS.index(ceiling):
+    ceiling = ceiling_of(ceiling)
+    if tier and tier_of(tier) == catalog.OPEN_SOURCE:
+        # not a step on the ladder: allowed while its dearest model costs no more per call than the ceiling allows
+        if max((catalog.typical_call_usd(m) for m in tier_models(tier)), default=0.0) > ceiling_usd(ceiling) * 1.0001:
+            return f"the Open Source level costs more per call than the {ceiling} tier this installation allows"
+    elif tier and TIERS.index(tier_of(tier)) > TIERS.index(ceiling):
         return f"this installation allows tiers up to {ceiling}"
     if model:
         m = catalog.find(model)
@@ -207,7 +222,7 @@ def resolve(*, workspace: tuple[str | None, str | None] = (None, None), installa
             default_tier: str | None = None, ceiling: str | None = None) -> Selection:
     """Workspace choice, else the installation's, else the environment default. A workspace choice above the
     ceiling (the ceiling was lowered after it was made) falls back to the installation's choice."""
-    ceiling = tier_of(ceiling or "frontier")
+    ceiling = ceiling_of(ceiling)
     ws_tier, ws_model = workspace
     if (ws_tier or ws_model) and choice_allowed(ws_tier, ws_model, ceiling) is None:
         tier, model, source = tier_of(ws_tier or installation[0] or default_tier), ws_model or None, "workspace"
