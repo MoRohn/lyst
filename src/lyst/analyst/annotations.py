@@ -104,7 +104,7 @@ def metadata(ctx: Context) -> list[dict[str, Any]]:
         except Exception:  # noqa: BLE001, S112 - a dataset the asker cannot inspect is not a candidate
             continue
         out.append({"name": d["name"], "title": d.get("title"), "description": d.get("description"),
-                    "columns": ins.get("columns", [])})
+                    "columns": ins.get("columns", []), "refreshed_at": d.get("refreshed_at")})
     return out
 
 

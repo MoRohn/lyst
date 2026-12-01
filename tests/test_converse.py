@@ -13,6 +13,7 @@ import re
 import pytest
 
 from lyst.analyst import converse
+from lyst.analyst import explore as E
 from lyst.analyst.engine import _grounded_phrase
 
 from .conftest import ask
@@ -270,3 +271,63 @@ def test_open_the_dash_after_building_it_opens_it(seeded):
     did = lyst.studio.list(owner, "northwind")[0]["id"]
     assert r["mode"] == "conversation" and r["open"]["kind"] == "dashboard" and r["open"]["id"] == did
     assert r["answer"].startswith("Here's Executive overview")
+
+
+def test_a_question_about_the_data_reads_it_even_when_the_model_calls_it_conversation(seeded, monkeypatch):
+    """"What is the data about?" once got "I can only see that the dataset is called Metadata ... I can't yet say what
+    the underlying data represents", with nothing computed. A request about the data is answered by reading it."""
+    lyst, owner = seeded
+    llm = lyst.services.llm
+    monkeypatch.setattr(llm, "allowed_for", lambda ws: True)
+    monkeypatch.setattr(llm, "chat_json", lambda *a, **k: {"metrics": [], "phrase": "", "intent": "conversation"})
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: "I can only see the dataset's name, so I can't yet say what it represents.")
+    q = "I would like the lowdown on the staffing table"
+    assert converse.route(q) is None and E.asks(q) is None  # neither rule catches it: the model's choice decides
+    t = ask(lyst, owner, q)
+    r = t["result"]
+    assert r.get("mode") == "explore" and r["status"] == "complete", r["answer"]
+    assert r["answer"].startswith("Support staffing holds 33 rows") and "can't" not in r["answer"] and r["charts"]
+
+
+def test_a_reply_that_says_lyst_cannot_chart_or_read_the_data_is_dropped(seeded, monkeypatch):
+    lyst, owner = seeded
+    llm = lyst.services.llm
+    monkeypatch.setattr(llm, "allowed_for", lambda ws: True)
+    monkeypatch.setattr(llm, "chat_json", lambda *a, **k: {"metrics": [], "phrase": "", "intent": "conversation"})
+    for said in ("I can provide a summary, but I cannot generate graphical info directly. Would you like me to proceed?",
+                 "I can only see that the dataset is called Orders, so I can't yet say what the data represents."):
+        monkeypatch.setattr(llm, "chat", lambda *a, _s=said, **k: _s)
+        r = ask(lyst, owner, "Our board wants something they can glance at before meetings")["result"]
+        assert r["mode"] == "conversation" and r["answer"] != said
+        assert "denied" in r["supporting"]["narrative_by"]
+
+
+def test_the_model_writes_the_data_summary_from_the_profile_and_its_figures_are_checked(seeded, monkeypatch):
+    """With a model configured, it reads the computed profile (columns, common values, ranges, example rows, charts) and
+    explains what the data is about; a figure that is not in the profile drops its wording for the computed summary."""
+    lyst, owner = seeded
+    llm = lyst.services.llm
+    seen = []
+    monkeypatch.setattr(llm, "allowed_for", lambda ws: True)
+    monkeypatch.setattr(llm, "chat_json", lambda *a, **k: {"metrics": [], "phrase": "", "intent": "conversation"})
+
+    def chat(ws, messages, **k):
+        seen.append(messages)
+        return "Support staffing tracks how many agents the support team has each month; the charts show it held steady."
+
+    monkeypatch.setattr(llm, "chat", chat)
+    r = ask(lyst, owner, "Give me an executive summary of the staffing data with highlights")["result"]
+    assert r["answer"].startswith("Support staffing tracks") and r["supporting"]["narrative_by"].startswith("model")
+    material = seen[-1][1]["content"]
+    assert '"columns"' in material and '"agents"' in material and '"example_rows"' in material and '"charts"' in material
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: "Support staffing averages 912 agents a month, far above plan.")
+    r2 = ask(lyst, owner, "Give me an executive summary of the staffing data with highlights")["result"]
+    assert "912" not in r2["answer"] and r2["answer"].startswith("Support staffing holds")
+    assert "unverified numbers" in r2["supporting"]["narrative_by"]
+
+
+def test_a_summary_ask_that_names_a_metric_stays_the_metric_analysis(seeded):
+    lyst, owner = seeded
+    assert E.asks("Plot the revenue data by region") == "summary"
+    r = ask(lyst, owner, "Plot the revenue data by region")["result"]
+    assert r.get("mode") != "explore"

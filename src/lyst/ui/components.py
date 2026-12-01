@@ -420,8 +420,14 @@ def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
         # description of it; otherwise one chart in the flow of the finding. Every chart is also an artifact under
         # the details, to open on its own
         if not open_inline(r, key):
-            for c in r.get("charts", [])[:1]:
-                chart(c)
+            shown = r.get("charts", [])[:max(1, min(4, int(sup.get("charts_inline") or 1)))]
+            if len(shown) > 1:  # a summary of a dataset shows what it holds as a small grid of charts
+                cols = st.columns(2)
+                for i, c in enumerate(shown):
+                    with cols[i % 2]:
+                        chart(c)
+            elif shown:
+                chart(shown[0])
             if not r.get("charts") and (bc := breakdown_chart(r)):
                 chart(bc)
         if r.get("actions"):
