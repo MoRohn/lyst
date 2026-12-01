@@ -1,0 +1,108 @@
+# Getting started
+
+Lyst runs on macOS or Linux from a checkout. You need [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer
+(uv installs it for you if needed). No model is required to start: without one, Lyst runs on rules and templates,
+and every number still comes from SQL.
+
+## 1. Install
+
+```bash
+git clone https://github.com/MoRohn/lyst.git && cd lyst
+uv sync --all-extras
+```
+
+## 2. Start Lyst
+
+```bash
+uv run lyst start
+```
+
+`lyst start` runs the engine and the interface from one terminal and opens **http://lyst.localhost:8501**.
+
+- **Encryption first.** On the first run Lyst creates the master key in your operating system's credential store
+  (macOS Keychain, Windows Credential Manager or Secret Service). If there is none, the first page asks you to
+  initialise encryption from this machine. Either way a **recovery copy is shown once**: keep it offline and apart
+  from your backups, because without the master key the data cannot be opened, by design.
+- **Safe to rerun.** It reuses a running Lyst, moves to the next free port when a default one is busy, and names the
+  program holding the data if one is.
+- **Ctrl-C stops everything.** From another terminal in the same folder:
+
+```bash
+uv run lyst status          # is Lyst running here, at which address, under which PIDs (--json for scripts)
+uv run lyst stop            # stop what `lyst start` launched; never touches processes it didn't record
+uv run lyst start --check   # preflight: Python, data folder, key, database lock and ports
+```
+
+Run commands through `uv run` from the checkout, or `source .venv/bin/activate` first to type plain `lyst`.
+
+## 3. Sign in and create your workspace
+
+When sign-in (OIDC) is not configured, the page asks for an API token. Stop Lyst, issue a token for yourself that
+also creates your first workspace, then start again:
+
+```bash
+uv run lyst stop
+uv run lyst token you@example.com --owner-of finance    # prints a token; you own the new "finance" workspace
+uv run lyst start
+```
+
+Paste the token into the page. For a team, connect a sign-in provider instead (Keycloak, Authentik, Dex, Zitadel or
+any OIDC provider): see [Operations and deployment](Operations-and-Deployment.md#sign-in).
+
+## 4. Follow Get started
+
+A new workspace opens with a short **Get started** guide: a progress ring over four essentials, with optional extras
+kept apart and a one-time "You're set up" screen at the end.
+
+| Essential | What happens |
+|---|---|
+| **Connect data** | **Add data** takes Excel, CSV, JSON, Parquet, Word, PowerPoint, HTML, Markdown and PDF text, and shows what it found before anything loads. Or connect PostgreSQL, SQLite, a REST API or files at a URL |
+| **Let Lyst study it** | Every dataset version is profiled: grain, keys, column meaning, duplicates, outliers, gaps and staleness. Lyst recognises business areas from metadata only and proposes metrics, terms and starter questions |
+| **Confirm the definitions** | You accept the metric definitions Lyst proposed. Only approved definitions answer business questions |
+| **Ask a first question** | Type it on Home: "What should Lyst work on?" |
+
+The optional extras are inviting the team, setting objectives and connecting a model.
+
+## 5. Ask
+
+Some first questions that work on most business data once metrics are approved:
+
+- "What was revenue last quarter?" (value, prior period and a year earlier)
+- "Why did operating margin change last quarter?" (rate and mix attribution, led by each segment's share)
+- "Revenue trend by region" and "Forecast revenue for next quarter"
+- "Explore the support_tickets dataset" (a first look at messy data, with the Python that reproduces it)
+- "Is our data clean?" (the quality review across every dataset you can read)
+- "Give me a weekly KPI brief"
+
+See [Asking Lyst](Asking-Lyst.md) for everything Lyst answers and what each answer contains.
+
+## 6. Connect a model (optional)
+
+In **Settings › Models & Voice**, connect an OpenRouter key (tested, sealed and never shown again) and pick a level:
+Economy, Balanced (the default), Frontier or Open Source. To use a local OpenAI-compatible server instead (Ollama,
+llama.cpp, vLLM), set `LYST_LLM_BASE_URL` and `LYST_LLM_MODEL`. See [Models](Models.md).
+
+## Want sample data first?
+
+`uv run lyst start --demo` also seeds a sample workspace, Northwind, with a known story planted in its data
+(`src/lyst/demo.py`). Ask "Why did operating margin decline last quarter?" and Lyst finds that operating margin fell
+from 36.0% in Q2 2026 to 32.5% in Q3 2026, that EMEA's own margin drop (36.8% to 24.0%) explains it, and reconciles
+the bridge exactly. The test suite checks that Lyst recovers it.
+
+## Where things live
+
+| Setting | Default | Change it with |
+|---|---|---|
+| Interface | `http://lyst.localhost:8501` | `LYST_UI_PORT` |
+| Engine (API and workers) | `http://127.0.0.1:8770` | `LYST_PORT` |
+| Data folder | `./var` | `LYST_HOME` |
+| Everything else | documented at the top of [`src/lyst/config.py`](https://github.com/MoRohn/lyst/blob/main/src/lyst/config.py) | environment variables |
+
+## If something goes wrong
+
+- `uv run lyst start --check` checks Python, the data folder, the key, the database lock and the ports.
+- `uv run lyst doctor` checks the installation end to end and gives the fix for each problem, without printing any
+  key, token, path or data. **Settings › Advanced › Health** shows the same checks.
+- Lyst holds each database with one writer process. If another program holds the data folder, `lyst start` names it.
+
+**Next:** [Core concepts](Core-Concepts.md) · [Tour of the interface](Tour-of-the-Interface.md)

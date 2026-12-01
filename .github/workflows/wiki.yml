@@ -1,0 +1,65 @@
+name: Wiki
+
+# Publishes docs/wiki/ (plus the screenshots in docs/images/ and the one-pager in docs/one-pager/) to the
+# repository's GitHub wiki. The wiki's git repository exists only after its first page is created once in the
+# Wiki tab; after that, every merge that touches these folders republishes it.
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/wiki/**", "docs/images/**", "docs/one-pager/**", ".github/workflows/wiki.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the wiki pages
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/wiki-build"
+          mkdir -p "$out/images/screens" "$out/one-pager"
+          cp -R docs/wiki/. "$out/"
+          cp docs/images/*.png "$out/images/screens/"
+          cp docs/one-pager/lyst-one-pager.pdf docs/one-pager/lyst-one-pager.png "$out/one-pager/"
+          # Links are written to work in the repository; the wiki wants page names and its own folders.
+          for f in "$out"/*.md; do
+            sed -i -E \
+              -e 's#\]\(([A-Za-z0-9_-]+)\.md(\#[^)]*)?\)#](\1\2)#g' \
+              -e 's#href="([A-Za-z0-9_-]+)\.md"#href="\1"#g' \
+              -e 's#\.\./images/#images/screens/#g' \
+              -e 's#\.\./one-pager/#one-pager/#g' \
+              "$f"
+          done
+
+      - name: Push to the wiki
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git"
+          if ! git clone --depth 1 "$url" "$RUNNER_TEMP/wiki" 2>/dev/null; then
+            echo "::error::The wiki has no git repository yet. Open the Wiki tab, choose 'Create the first page', save it, then run this workflow again."
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/wiki"
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R "$RUNNER_TEMP/wiki-build/." .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is already up to date."
+            exit 0
+          fi
+          git commit -m "Publish the wiki from ${GITHUB_SHA::7}"
+          git push origin HEAD
