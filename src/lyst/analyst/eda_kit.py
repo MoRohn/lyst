@@ -161,6 +161,28 @@ def read_column(s: pd.Series) -> dict:
 
 # --------------------------------------------------------------------------------------------- exploration
 
+TOP_N_CAP = 10  # the audit's top-N is the most distinct values any column has, capped so an id column can't explode it
+
+
+def audit(df: pd.DataFrame, top_cap: int = TOP_N_CAP) -> tuple[pd.DataFrame, str]:
+    """A one-glance column audit: dtype, nulls, null %, distinct values, the first row's value and each column's most
+    common values; with a "Shape | Exact Dupes" line. Nulls here are real nulls only (profile() also counts "N/A")."""
+    unique = df.nunique()
+    top_n = min(int(unique.max()), top_cap) if len(df.columns) and len(df) else 0
+    table = pd.DataFrame({
+        "dtype": df.dtypes,
+        "nulls": df.isna().sum(),
+        "null_pct": (df.isna().mean() * 100).round(1),
+        "unique": unique,
+        "sample": df.iloc[0] if len(df) else pd.Series(None, index=df.columns, dtype=object),
+        f"top_{top_n}": pd.Series({
+            name: col.value_counts().head(top_n).index.tolist()
+            for name, col in df.items()
+        }, dtype=object),
+    })
+    return table, f"Shape: {df.shape} | Exact Dupes: {df.duplicated().sum()}"
+
+
 def outliers(x: pd.Series) -> dict:
     """Tukey's fences: beyond 1.5 IQR from the quartiles is unusual, beyond 3 IQR is extreme."""
     x = x.dropna().astype(float)
