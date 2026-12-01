@@ -40,6 +40,7 @@ from . import brief as brief_mod
 from . import close as close_mod
 from . import converse as converse_mod
 from . import datasheet as datasheet_mod
+from . import explore as explore_mod
 from . import foundry, periods, prescriptive, reasoning
 from . import incidents as incidents_mod
 from . import profit as profit_mod
@@ -246,6 +247,13 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         found = annotations_mod.find_labeled(annotations_mod.metadata(ctx), text)
         if found:
             return annotations_mod.understanding(text, found)
+    explore_mode = None if ctx.request.get("workflow") else explore_mod.asks(text)
+    if explore_mode:
+        # "Explore the tickets dataset" / "Suggest labels for the tickets" explores a messy dataset and starts its
+        # annotation, with the Python that reproduces it (explore.py)
+        meta = annotations_mod.metadata(ctx)
+        picked = explore_mod.pick(meta, text, explore_mode)
+        return explore_mod.understanding(text, explore_mode, picked["name"] if picked else None, [d["name"] for d in meta])
     if not resolved["ambiguous"] and not ctx.request.get("workflow") and (
             brief_mod.asks_for_brief(text) if not resolved["metrics"]
             else brief_mod.asks_for_metric_brief(text) and rule_intent(text) == "value"):
@@ -608,7 +616,7 @@ def _compiled_understanding(ctx: Context, text: str) -> dict[str, Any] | None:
 def contextualize(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     u = ctx.outputs["understand"]
     s = ctx.services
-    if u["intent"] in ("converse", "brief", "close", "receivables", "profit", "annotations", "datasheet", "incidents", "quality_review", "track_record"):  # a reply reads the catalog; a brief or close finds its own period
+    if u["intent"] in ("converse", "brief", "close", "receivables", "profit", "annotations", "datasheet", "incidents", "quality_review", "track_record", "explore"):  # a reply reads the catalog; a brief or close finds its own period
         return {"metrics": [], "datasets": [], "memory": [], "period": None, "passages": [], "prior_answers": []}
     catalog = {d["name"]: d for d in s.data.catalog(ctx.actor, ctx.workspace_id)}
     metrics = []
@@ -686,12 +694,13 @@ def plan(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             s["agent"], s["phase"] = cap.agent, cap.phase
         return {"steps": steps, "blockers": [], "depth": "conversation", "verification": "none", "strategy": "conversation",
                 "success_criteria": ["the reply names only what exists in the workspace", "the reply states no figures"]}
-    if u["intent"] in ("brief", "close", "receivables", "profit", "annotations", "datasheet", "incidents", "quality_review", "track_record"):  # computes and checks its own figures
+    if u["intent"] in ("brief", "close", "receivables", "profit", "annotations", "datasheet", "incidents", "quality_review", "track_record", "explore"):  # computes and checks its own figures
         key = u["intent"]
         cap_name = {"brief": "business_brief", "close": "close_checks", "receivables": "receivables",
                     "profit": "profit", "annotations": "label_audit",
                     "datasheet": "datasheet", "incidents": "incident_review",
-                    "quality_review": "quality_review", "track_record": "forecast_track_record"}[key]
+                    "quality_review": "quality_review", "track_record": "forecast_track_record",
+                    "explore": "explore_dataset"}[key]
         steps = [{"capability": cap_name, "key": key, "args": {},
                   "after": ["plan"]},
                  {"capability": "deliver", "key": "deliver", "args": {}, "after": [key]}]
@@ -1960,6 +1969,8 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         return _clean(annotations_mod.result(ctx))
     if u["intent"] == "datasheet":
         return _clean(datasheet_mod.result(ctx))
+    if u["intent"] == "explore":
+        return _clean(explore_mod.result(ctx))
     if u["intent"] == "incidents":
         return _clean(incidents_mod.result(ctx))
     if u["intent"] == "quality_review":

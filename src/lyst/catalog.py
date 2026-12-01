@@ -535,19 +535,19 @@ def _analyse(db, row: dict[str, Any]) -> dict[str, Any]:
         if time_cols:
             t = time_cols[0]
             g = _time_grain(cur, table, t)
-            lo, hi, present = cur.execute(f"SELECT min(CAST({_q(t)} AS DATE)), max(CAST({_q(t)} AS DATE)), "
-                                          f"count(DISTINCT date_trunc('{g}', CAST({_q(t)} AS DATE))) FROM {table}").fetchone()
+            lo, hi, present = cur.execute(f"SELECT min(TRY_CAST({_q(t)} AS DATE)), max(TRY_CAST({_q(t)} AS DATE)), "
+                                          f"count(DISTINCT date_trunc('{g}', TRY_CAST({_q(t)} AS DATE))) FROM {table}").fetchone()
             if lo and hi:
                 expected = cur.execute(f"SELECT count(*) FROM range(date_trunc('{g}', DATE '{lo}'), date_trunc('{g}', DATE '{hi}') + INTERVAL 1 {g}, "
                                        f"INTERVAL 1 {g})").fetchone()[0]
                 gaps = [str(r[0])[:10] for r in cur.execute(
                     f"SELECT p FROM (SELECT unnest(range(date_trunc('{g}', DATE '{lo}'), date_trunc('{g}', DATE '{hi}') + INTERVAL 1 {g}, INTERVAL 1 {g})) AS p) "
-                    f"WHERE p NOT IN (SELECT DISTINCT date_trunc('{g}', CAST({_q(t)} AS DATE)) FROM {table}) ORDER BY p LIMIT 24").fetchall()]
+                    f"WHERE p NOT IN (SELECT DISTINCT date_trunc('{g}', TRY_CAST({_q(t)} AS DATE)) FROM {table}) ORDER BY p LIMIT 24").fetchall()]
                 series_cols = [c for c in (grain or []) if c != t]
                 incomplete = 0
                 if series_cols:
                     sc = ", ".join(_q(c) for c in series_cols)
-                    incomplete = int(cur.execute(f"SELECT count(*) FROM (SELECT {sc}, count(DISTINCT date_trunc('{g}', CAST({_q(t)} AS DATE))) AS n "
+                    incomplete = int(cur.execute(f"SELECT count(*) FROM (SELECT {sc}, count(DISTINCT date_trunc('{g}', TRY_CAST({_q(t)} AS DATE))) AS n "
                                                  f"FROM {table} GROUP BY ALL) WHERE n < {int(present)}").fetchone()[0])
                 continuity = {"column": t, "grain": g, "start": str(lo), "end": str(hi), "periods": int(present), "expected": int(expected),
                               "gaps": gaps, "incomplete_series": incomplete, "series_by": series_cols}
@@ -586,10 +586,10 @@ def _analyse(db, row: dict[str, Any]) -> dict[str, Any]:
 def _time_grain(cur, table: str, col: str) -> str:
     """The grain the dates are recorded at, read from the dates themselves: all first-of-month dates are monthly
     (quarterly or yearly when only those months occur), one weekday is weekly, anything else daily."""
-    c = f"CAST({_q(col)} AS DATE)"
+    c = f"TRY_CAST({_q(col)} AS DATE)"
     not_first, months, weekdays = cur.execute(
         f"SELECT count(*) FILTER (WHERE day({c}) <> 1), list(DISTINCT month({c})), count(DISTINCT dayofweek({c})) "
-        f"FROM {table} WHERE {_q(col)} IS NOT NULL").fetchone()
+        f"FROM {table} WHERE {c} IS NOT NULL").fetchone()
     if not not_first:
         months = set(months or [])
         if months <= {1}:

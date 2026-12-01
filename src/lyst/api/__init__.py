@@ -8,6 +8,7 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import urlencode
 
@@ -1600,6 +1601,8 @@ def create_app(lyst: Lyst | None = None, *, start_workers: bool = True, oidc: OI
 
         meta, data = L(request).artifacts.get(user, artifact_id)
         name, mime = KINDS[meta["kind"]]
+        if meta["kind"] in ("py", "ipynb"):  # named after what the code does: lyst_explore_tickets.py
+            name = Path(meta["path"]).name
         return Response(data, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.get("/v1/capabilities")
