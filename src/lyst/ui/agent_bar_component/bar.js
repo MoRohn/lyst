@@ -174,7 +174,7 @@ class Bar {
       else if (b.dataset.go) this.emit({ type: "go", go: JSON.parse(b.dataset.go) });
       else if (b.dataset.open) this.emit({ type: "open", task: b.dataset.open });
       else if (b.dataset.heard) this.emit({ type: "heard", yes: b.dataset.heard === "yes" });
-      else if (b.dataset.watch !== undefined) { this.toggle(true); this.runEl.querySelector("button")?.focus(); }
+      else if (b.dataset.watch !== undefined) { this.toggle(true); this.runEl.querySelector("button")?.focus(); this.runEl.scrollIntoView?.({ block: "nearest" }); }
       else if (b.dataset.need !== undefined)
         this.emit({ type: "go", go: { page: "app_pages/brain.py", params: { view: "work", work: "needs you" } } });
     });
@@ -418,7 +418,7 @@ class Bar {
     const parts = [];
     if (now.length) {
       const top = now[0];
-      const pct = typeof top.progress === "number" ? ` <span class="b-pct">${Math.round(top.progress * 100)}%</span>` : "";
+      const pct = top.pct ? ` <span class="b-pct">${esc(top.pct)}</span>` : "";
       parts.push(`<button type="button" class="h-dk run" ${top.task ? `data-open="${esc(top.task)}"` : `data-watch`} title="Watch what Lyst is doing">
         <span class="b-spin" aria-hidden="true"></span><span class="h-dk-t">${esc(top.title)}</span>${pct}${now.length > 1 ? ` <span class="b-more">+${now.length - 1}</span>` : ""}</button>`);
     }
@@ -443,8 +443,9 @@ class Bar {
     let html = "";
     if (now.length) {
       const top = now[0];
-      const pct = typeof top.progress === "number" ? `<span class="b-pct">${Math.round(top.progress * 100)}%</span>` : "";
-      html += `<button type="button" class="b-chip run" data-watch title="Watch what Lyst is doing">
+      const pct = top.pct ? `<span class="b-pct">${esc(top.pct)}</span>` : "";
+      // Watch opens the run itself (its live steps, then its answer); a run with no task opens the Live panel
+      html += `<button type="button" class="b-chip run" ${top.task ? `data-open="${esc(top.task)}"` : "data-watch"} title="Watch what Lyst is doing">
         <span class="b-spin" aria-hidden="true"></span><span class="b-chip-t">${esc(top.title)}</span>${pct}
         ${now.length > 1 ? `<span class="b-more">+${now.length - 1}</span>` : ""}<span class="b-watch">${svg("eye")}Watch</span></button>`;
     } else if (!need) {

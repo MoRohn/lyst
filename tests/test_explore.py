@@ -298,3 +298,44 @@ def test_exploration_leads_with_the_column_audit_and_the_script_prints_it(lyst, 
     out = _run(src, tmp_path)
     assert "Shape: (367, 8) | Exact Dupes: 7" in out and "top_10" in out
 
+
+
+def test_a_summary_of_the_data_is_computed_with_charts_never_a_reply_that_cannot_chart(lyst):
+    """"Give me an executive summary of the data, with any highlights or graphical info" once got "I cannot generate
+    graphical info directly" and nothing computed; "What is the data about?" got "I can't yet say what the data
+    represents". Both read the dataset now: what it holds, its highlights, and charts."""
+    for q in ("Give me an executive summary of the data, with any highlights or graphical info",
+              "What is the data about?", "What does this dataset contain?", "Chart the tickets data",
+              "Tell me about our data"):
+        assert E.asks(q) == "summary" or q == "Tell me about our data", q
+    assert E.about_data("Tell me about our data", []) and E.about_data("How is support tickets looking?", ["support_tickets"])
+    assert not E.about_data("What can you do?", ["support_tickets"])
+    owner = _open(lyst)
+    for q in ("Give me an executive summary of the data, with any highlights or graphical info",
+              "What is the data about?", "Tell me about our data"):
+        t = ask(lyst, owner, q, ws=WS)
+        u, r = _understood(lyst, t), t["result"]
+        assert u["intent"] == "explore" and u["mode"] == "summary" and u["dataset"] == "support_tickets", q
+        assert r["status"] == "complete" and r.get("mode") == "explore", q
+        assert r["answer"].startswith("Support tickets holds 367 rows"), r["answer"]
+        assert "tier" in r["answer"] and "amount" in r["answer"]
+        assert not any(w in r["answer"].lower() for w in ("cannot", "can't", "unable"))
+        titles = [c["title"] for c in r["charts"]]
+        assert r["supporting"]["charts_inline"] == 4
+        assert any(x.startswith("Rows of Support tickets per") for x in titles), titles
+        assert "Most common tier in Support tickets" in titles and "How amount is spread across Support tickets" in titles
+        spread = next(c for c in r["charts"] if c["title"] == "How amount is spread across Support tickets")
+        assert sum(spread["y"]) == 367 - 16  # every amount read as a number; the 16 "N/A" cells are missing
+
+
+def test_a_summary_of_the_data_with_several_datasets_reads_the_latest_and_says_so(lyst):
+    owner = _open(lyst, ("other", pd.DataFrame({"a": [1, 2, 3, 4], "kind": ["x", "y", "x", "x"]})))
+    r = ask(lyst, owner, "Give me an executive summary of the data", ws=WS)["result"]
+    assert r["status"] == "complete" and r["answer"].startswith("Other holds 4 rows")
+    assert any("assumed Other" in a and "support_tickets" in a for a in r["supporting"]["assumptions"])
+    named = ask(lyst, owner, "Give me an executive summary of the support tickets data", ws=WS)["result"]
+    assert named["answer"].startswith("Support tickets holds") and not any("most recently" in a for a in named["supporting"]["assumptions"])
+
+
+def test_a_data_quality_profile_is_not_a_summary():
+    assert E.asks("Profile pnl_ledger for data quality issues") is None  # the quality profile, as before

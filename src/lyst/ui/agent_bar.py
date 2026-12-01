@@ -209,6 +209,26 @@ def feed(events: list[dict], *, titles: dict[str, str], acts: dict[str, dict]) -
     return out
 
 
+ENDED = ("task.completed", "task.failed", "task.cancelled")
+
+
+def stale(tasks: list[dict], events: list[dict]) -> bool:
+    """Whether the (briefly reused) task list still shows a run as in progress that the event stream says has ended,
+    which once left a finished answer listed as running at 100%."""
+    from lyst.ui import agent  # noqa: PLC0415
+
+    ended = {str((e.get("subject") or {}).get("id")) for e in events if e.get("type") in ENDED}
+    return any(t["status"] in agent.ACTIVE and t["id"] in ended for t in tasks)
+
+
+def pct(progress: Any) -> str | None:
+    """The progress shown beside a run: a percentage, or "Finishing" once every step is done and the answer is being
+    checked and written, so a run still in progress never reads 100%."""
+    if not isinstance(progress, int | float) or isinstance(progress, bool):
+        return None
+    return "Finishing" if progress >= 0.995 else f"{round(progress * 100)}%"
+
+
 def _events(ws: str) -> list[dict]:
     hit = st.session_state.get("_bar_events")
     if hit and hit[0] == ws and time.monotonic() - hit[1] < LIVE - 1:
@@ -266,7 +286,12 @@ def payload(page: str) -> dict[str, Any]:
     from lyst.ui import activity, agent, home, zone  # noqa: PLC0415
 
     ws = workspace()
+    events = _events(ws)
     s = agent.state(ws)
+    if stale(s["tasks"], events):  # the event stream already says a run ended: read it again, so it leaves "now"
+        for k in ("_agent", "_zone"):
+            st.session_state.pop(k, None)
+        s = agent.state(ws)
     need = agent.waiting(s)
     tone, head, parts = agent.summary(s, need)
     tasks = {t["id"]: t for t in s["tasks"]}
@@ -279,15 +304,16 @@ def payload(page: str) -> dict[str, Any]:
     for c in [c for c in cards if c["col"] == "working"][:4]:
         kind, oid = c["id"].split(":", 1)
         rec = tasks.get(oid) if kind == "t" else acts.get(oid)
-        go = where("task", oid) if kind == "t" else where("activity", oid, acts=acts)
+        go = ({**(where("task", oid) or {}), "label": "Watch"} if kind == "t"
+              else where("activity", oid, acts=acts))
         now.append({"id": c["id"], "title": c["title"], "status": c["status"], "progress": c.get("progress"),
-                    "progressText": c.get("progressText"), "go": go, "kind": c["kindLabel"],
+                    "pct": pct(c.get("progress")), "progressText": c.get("progressText"), "go": go, "kind": c["kindLabel"],
                     "when": c["when"], "task": oid if kind == "t" else (rec or {}).get("task_id")})
     heard = st.session_state.get("voice_confirm")
     say = st.session_state.pop("voice_say", None)
     return {
         "page": page, "tone": tone, "head": head, "parts": parts, "need": need,
-        "now": now, "feed": feed(_events(ws), titles={k: v.get("title") or "" for k, v in tasks.items()}, acts=acts),
+        "now": now, "feed": feed(events, titles={k: v.get("title") or "" for k, v in tasks.items()}, acts=acts),
         "turns": conversation(tasks), "places": [{k: p[k] for k in ("id", "label", "area", "words")} for p in places()],
         "follow": bool(st.session_state.get("_bar_follow")), "heard": heard.get("text") if heard else None,
         "voice": _voice_ok(), "say": say, "open": bool(st.session_state.pop("_bar_open", False)),
@@ -495,4 +521,4 @@ div.st-key-lyst_agent_bar {position: sticky; top: .65rem; z-index: 60;}
 @media (max-width: 640px) {div.st-key-lyst_agent_bar {top: 3.4rem;}}
 """
 
-__all__ = ["bar", "conversation", "feed", "find_place", "handle", "interpret", "places", "where"]
+__all__ = ["bar", "conversation", "feed", "find_place", "handle", "interpret", "pct", "places", "stale", "where"]

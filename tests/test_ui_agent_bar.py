@@ -15,7 +15,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from lyst.ui import agent_bar
-from lyst.ui.agent_bar import feed, find_place, interpret, where
+from lyst.ui.agent_bar import feed, find_place, interpret, pct, stale, where
 
 from .test_ui_agent import _bar
 from .test_ui_pages import _texts, ui  # noqa: F401  (fixture)
@@ -112,6 +112,30 @@ def test_feed_reads_as_what_lyst_did_newest_first():
     assert by["1"]["go"]["params"] == {"task": "t1"}
     many = [{"seq": i, "type": "task.created", "subject": {"kind": "task", "id": f"t{i}"}} for i in range(40)]
     assert len(feed(many, titles={}, acts={})) == agent_bar.FEED
+
+
+def test_a_run_whose_steps_are_all_done_reads_finishing_never_100_percent():
+    """The bar once showed "Give me an executive sum… 100%  Watch" for a run that had already finished."""
+    assert pct(None) is None and pct(True) is None
+    assert pct(0) == "0%" and pct(0.4) == "40%" and pct(0.994) == "99%"
+    assert pct(1.0) == "Finishing" and pct(0.996) == "Finishing"
+
+
+def test_a_run_the_event_stream_says_has_ended_is_read_again():
+    running = [{"id": "t1", "status": "running"}, {"id": "t2", "status": "done"}]
+    done = [{"seq": 9, "type": "task.completed", "subject": {"kind": "task", "id": "t1"}}]
+    assert stale(running, done)  # the reused task list still says running: drop it and read again
+    assert not stale(running, [{"seq": 9, "type": "task.created", "subject": {"kind": "task", "id": "t1"}}])
+    assert not stale([{"id": "t1", "status": "done"}], done)
+    failed = [{"seq": 3, "type": "task.failed", "subject": {"kind": "task", "id": "t1"}}]
+    assert stale(running, failed)
+
+
+def test_watch_opens_the_run_itself():
+    """Watch once only opened the Live panel, which did nothing when the panel was already open: it opens the run."""
+    chip = JS[JS.index("paintNow(d)"):JS.index("paintTalk(d)")]
+    assert 'class="b-chip run" ${top.task ? `data-open="${esc(top.task)}"` : "data-watch"}' in chip
+    assert "Math.round(top.progress * 100)" not in JS and "esc(top.pct)" in JS
 
 
 # -- in the app -------------------------------------------------------------------------------------------------------

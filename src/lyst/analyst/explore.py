@@ -57,6 +57,23 @@ LABEL = re.compile(
     r"(cluster|group)\w* [\w ]{0,60}?into (groups|topics|clusters|segments|categories|themes)|"
     r"topics? (in|of) (the |this |my |our )[\w ]{0,40}?(data|dataset|tickets|messages|texts?|reviews|comments|"
     r"responses|emails|notes)\b|unlabell?ed)", re.I)
+# "Give me an executive summary of the data, with any highlights or graphical info" / "Chart the sales data" asks for a
+# computed overview of a dataset with its charts, never a reply about what Lyst can do
+_DATA = r"(the |this |my |our |that |these )?[\w ]{0,40}?(data|dataset|datasets|table|file|spreadsheet|csv|sheet)\b"
+SUMMARY = re.compile(
+    r"\b((executive |exec |high[- ]level |quick |short |brief |overall |key )?(summary|overview|highlights|snapshot|"
+    r"key (facts|stats|statistics|numbers|points|takeaways)|takeaways|insights) (of|for|from|on|about|in) " + _DATA + "|"
+    r"(summari[sz]e|overview|describe) " + _DATA + "|"
+    r"(chart|graph|plot|visuali[sz]e|graphs? of|charts? of|plots? of|visuals? (of|for)) " + _DATA + ")", re.I)
+# "What is the data about?" / "What does this dataset contain?" asks what the data holds: Lyst reads it and says so
+ABOUT = re.compile(
+    r"\b(what('?s| is| are)|tell me|describe|explain)\b[\w ,']{0,40}?\b(data|dataset|datasets|table|file|columns|fields)\b"
+    r"[\w ,']{0,20}?\b(about|represent|represents|mean|means|cover|covers|look like|describe|describes)\b|"
+    r"\bwhat (kind|type|sort)s? of (data|information|records|rows)\b|"
+    r"\bwhat (does|do|is) (the |this |my |our |that |these )?[\w ]{0,40}?(data|dataset|table|file)s? "
+    r"(show|shows|contain|contains|hold|holds|say|says|tell|tells|represent|cover|track|record|measure)\b|"
+    r"\b(anything|something) (interesting|unusual|notable|worth knowing) (in|about) " + _DATA + "|"
+    r"\b(patterns|trends|insights|highlights) (in|from|of) " + _DATA, re.I)
 _NOT_OURS = re.compile(r"\b(is|are) (the |our |my )?[\w ]{0,30}(data|dataset)s? clean\b|\bclean\?", re.I)
 MAX_ROWS = 50_000
 REVIEW_LISTED = 25
@@ -65,15 +82,29 @@ SAMPLE_LISTED = 30
 
 
 def asks(text: str) -> str | None:
-    """"label" when the question asks to start labeling, "explore" for a first look or cleaning plan, else None."""
+    """"label" when the question asks to start labeling, "summary" for an overview with highlights and charts, "explore"
+    for a first look or cleaning plan, else None."""
     t = text or ""
     if ann.asks_for_audit(t) or brief_mod.ELSEWHERE.search(t) or _NOT_OURS.search(t):
         return None  # a label audit, a question about documents, or "is our data clean?" (the quality review)
     if LABEL.search(t):
         return "label"
+    if SUMMARY.search(t) or ABOUT.search(t):
+        return "summary"
     if EXPLORE.search(t):
         return "explore"
     return None
+
+
+def about_data(text: str, names: list[str]) -> bool:
+    """Whether a request that asked for no metric is about the data itself: it says data, dataset, table or columns, or
+    names a dataset. Such a request is answered by reading the data (a summary), never by a reply that computed nothing."""
+    t = (text or "").lower()
+    if not t or brief_mod.ELSEWHERE.search(t) or _NOT_OURS.search(t):
+        return False
+    if re.search(r"\b(data|dataset|datasets|table|tables|columns|rows|records|spreadsheet|csv)\b", t):
+        return True
+    return any(re.search(rf"\b({re.escape(n.lower())}|{re.escape(n.lower().replace('_', ' '))})\b", t) for n in names if n)
 
 
 def pick(datasets: list[dict[str, Any]], question: str, mode: str) -> dict[str, Any] | None:
@@ -91,6 +122,8 @@ def pick(datasets: list[dict[str, Any]], question: str, mode: str) -> dict[str, 
         return max(hits, key=lambda d: len(d["name"]))
     if len(datasets) == 1:
         return datasets[0]
+    if mode == "summary" and datasets:  # "the data" with several: the one added or refreshed last, named in the answer
+        return max(datasets, key=lambda d: str(d.get("refreshed_at") or ""))
     if mode == "label":
         texty = [d for d in datasets if any(c.get("name", "").lower() in ann._TEXT for c in d.get("columns", []))]
         if len(texty) == 1:
@@ -98,9 +131,14 @@ def pick(datasets: list[dict[str, Any]], question: str, mode: str) -> dict[str, 
     return None
 
 
-def understanding(text: str, mode: str, dataset: str | None, datasets: list[str]) -> dict[str, Any]:
+def understanding(text: str, mode: str, dataset: str | None, datasets: list[str], *, latest: bool = False) -> dict[str, Any]:
     return {**brief_mod.understanding(text), "intent": "explore", "mode": mode, "dataset": dataset,
-            "candidates": datasets}
+            "candidates": datasets, "latest": latest}
+
+
+def picked_latest(datasets: list[dict[str, Any]], question: str, mode: str, picked: dict[str, Any] | None) -> bool:
+    """Whether a summary's dataset was chosen as the latest of several rather than named."""
+    return bool(picked) and mode == "summary" and len(datasets) > 1 and pick(datasets, question, "explore") is None
 
 
 def _typed(df: pd.DataFrame, types: dict[str, str]) -> pd.DataFrame:
@@ -167,6 +205,7 @@ def explore_dataset(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     except Exception:  # noqa: BLE001 - the version is a label on the code, not needed for the analysis
         out["version"], out["hidden"] = None, 0
     if out["mode"] != "label":
+        out["visuals"] = visuals(df, prof, out["title"])
         return out
     cleaned = kit.clean(df, prof["plan"])
     out["rows_cleaned"] = len(cleaned)
@@ -255,7 +294,7 @@ def result(ctx: Context) -> dict[str, Any]:
     mode = u.get("mode", "explore")
     if e.get("empty"):
         names = ", ".join(e.get("datasets") or []) or "none yet"
-        verb = "suggest labels for" if mode == "label" else "explore"
+        verb = {"label": "suggest labels for", "summary": "summarize"}.get(mode, "explore")
         answer = f"Which dataset should Lyst {verb}? Name one: {names}."
         out = brief_mod._shape(u["question"], u, answer, [], [], [], [], [], [], {}, status="needs_input")
         out["mode"] = "explore"
@@ -264,6 +303,7 @@ def result(ctx: Context) -> dict[str, Any]:
     issues = p["issues"]
     findings, actions, implications = [], [], []
     tables, charts = [], []
+    latest_note: list[str] = []
     kinds: dict[str, int] = {}
     for c in p["columns"]:
         kinds[c["kind"]] = kinds.get(c["kind"], 0) + 1
@@ -366,8 +406,17 @@ def result(ctx: Context) -> dict[str, Any]:
                                "edit LFS in the Python and re-run the vote.")
         implications.insert(0, "These are suggestions to start annotation, not ground truth: a person confirms the "
                                "schema, then the weak labels can train a first model or speed up review.")
+    elif mode == "summary":
+        about, highlights = summary_lines(e, name)
+        answer = " ".join([about] + highlights[:2])
+        findings = [*highlights, *findings]
+        if u.get("latest"):
+            others = [c for c in u.get("candidates") or [] if c != ds]
+            latest_note.append(f"No dataset was named, so Lyst assumed {name}, the one added or refreshed most recently; "
+                               f"ask about {_join(others, 4)} by name for theirs.")
     else:
         answer = explore_line
+    charts = [*(e.get("visuals") or []), *charts]
     checks = [{"name": "numbers_backed", "passed": True, "severity": "error",
                "detail": f"every figure comes from the recorded queries of {ds}"},
               {"name": "rows_read", "passed": e.get("rows_read", 0) >= e["rows_total"], "severity": "warning",
@@ -393,6 +442,7 @@ def result(ctx: Context) -> dict[str, Any]:
                    "Unusual means beyond 1.5 interquartile ranges from the quartiles, extreme beyond 3 (Tukey's fences); "
                    "nothing is dropped for being unusual.",
                    "Lyst suggests; it does not change the dataset. Fixes in Lyst go through the data quality review."]
+    assumptions = latest_note + assumptions
     if mode == "label" and label:
         assumptions.append("Labels come from seeded k-means (k chosen by silhouette from 2 to 8) on "
                            + ("TF-IDF of the words" if e["method"] == "text" else "standardised numbers and one-hot categories")
@@ -409,11 +459,105 @@ def result(ctx: Context) -> dict[str, Any]:
     sup["code"] = code
     sup["reproduce"] = ("Run the Python under Code (or download it as a script or notebook): it applies the same "
                         "functions to your copy of the data.")
+    if mode == "summary":
+        sup["charts_inline"] = 4  # asked for highlights and graphical info: the charts lead, not one under the details
     sup["explore"] = {"mode": mode, "issues": len(issues), "duplicates": p["duplicates"],
                       "labels": None if not label else {"k": label["k"], "silhouette": label["silhouette"],
                                                          "review": label["review_total"]},
                       "generated_at": datetime.now(UTC).isoformat(timespec="seconds")}
     return out
+
+
+VISUAL_CATEGORIES = 2  # category columns charted by their most common values
+VISUAL_NUMBERS = 2  # number columns charted as a distribution
+TOP_BARS = 8
+
+
+def visuals(df: pd.DataFrame, prof: dict[str, Any], name: str) -> list[dict[str, Any]]:
+    """Charts that show what a dataset holds, from every row read: rows over time for its date column, the most
+    common values of its main categories, and how its main numbers are spread."""
+    out: list[dict[str, Any]] = []
+    cols = {c["column"]: c for c in prof["columns"]}
+    dates = [c for c in cols.values() if c["kind"] == "date"]
+    if dates:
+        col = dates[0]["column"]
+        d = kit.read_column(df[col])["parsed"].dropna()
+        if len(d):
+            span = (d.max() - d.min()).days
+            freq, fmt, word = ("MS", "%Y-%m", "month") if span > 92 else ("D", "%Y-%m-%d", "day")
+            per = pd.Series(1, index=pd.DatetimeIndex(d)).resample(freq).sum()
+            if len(per) >= 2:
+                out.append({"type": "line", "title": f"Rows of {name} per {word} by {col}",
+                            "x": [i.strftime(fmt) for i in per.index], "y": [int(v) for v in per.values],
+                            "format": "number"})
+    cats = [c for c in cols.values() if c["kind"] in ("category", "boolean") and 2 <= c["distinct"] <= 200
+            and c["missing_share"] < 0.5][:VISUAL_CATEGORIES]  # in the dataset's own order: its first are its main ones
+    for c in cats:
+        counts = kit.read_column(df[c["column"]])["parsed"].dropna().astype(str).value_counts().head(TOP_BARS)
+        out.append({"type": "bar", "title": f"Most common {c['column']} in {name}",
+                    "x": [str(v) for v in counts.index], "y": [int(v) for v in counts.values], "format": "number"})
+    nums = sorted([c for c in cols.values() if c["kind"] == "number" and c["distinct"] >= 3],
+                  key=lambda c: (c["missing_share"], -c["distinct"]))[:VISUAL_NUMBERS]
+    for c in nums:
+        v = kit.read_column(df[c["column"]])["parsed"].dropna().astype(float)
+        v = v[np.isfinite(v)]
+        if len(v) < 3:
+            continue
+        hist, edges = np.histogram(v, bins=min(10, max(3, int(np.sqrt(len(v))))))
+        out.append({"type": "bar", "title": f"How {c['column']} is spread across {name}",
+                    "x": [f"{_num(float(edges[i]))}–{_num(float(edges[i + 1]))}" for i in range(len(hist))],
+                    "y": [int(h) for h in hist], "format": "number"})
+    return out
+
+
+def summary_lines(e: dict[str, Any], name: str) -> tuple[str, list[str]]:
+    """(what the dataset is about, its highlights), read from the profile: what one row is, what it is described by,
+    what is measured and over what period, then the facts that stand out."""
+    p = e["profile"]
+    cols = p["columns"]
+    by = {k: [c for c in cols if c["kind"] == k] for k in ("id", "category", "boolean", "number", "date", "text", "constant",
+                                                          "empty")}
+    row = f"one per {by['id'][0]['column']}" if by["id"] else "one per record"
+    parts = [f"{name} holds {e['rows_total']:,} rows ({row}) across {len(cols)} columns"]
+    if by["category"] or by["boolean"]:
+        parts.append("described by " + _join([c["column"] for c in by["category"] + by["boolean"]]))
+    if by["number"]:
+        parts.append("measuring " + _join([c["column"] for c in by["number"]]))
+    if by["text"]:
+        parts.append("with free text in " + _join([c["column"] for c in by["text"]]))
+    about = ", ".join(parts)
+    if by["date"]:
+        d = by["date"][0]
+        about += f", from {d['first'][:10]} to {d['last'][:10]}"
+    about += "."
+    hi: list[str] = []
+    cats = []
+    for c in sorted(by["category"] + by["boolean"], key=lambda c: c["missing_share"])[:2]:
+        if c["top"]:
+            v, k = c["top"][0]
+            filled = max(1, round(e["rows_total"] * (1 - c["missing_share"])))
+            cats.append(f"The most common {c['column']} is {v} ({k:,} of {filled:,} rows, {k / filled:.0%}).")
+    nums = [f"{c['column']} runs from {_num(c['min'])} to {_num(c['max'])}, median {_num(c['median'])}"
+            + (f", with {c['unusual']:,} unusual values." if c.get("unusual") else ".")
+            for c in sorted(by["number"], key=lambda c: c["missing_share"])[:2]]
+    for i in range(2):  # a category, then a number, so the first two highlights say different kinds of things
+        hi += [x[i] for x in (cats, nums) if len(x) > i]
+    for rel in p["relationships"][:1]:
+        hi.append(f"{rel['a']} and {rel['b']} move together ({rel['measure']} {rel['value']:.2f}).")
+    fixed = by["constant"] + by["empty"]
+    if fixed:
+        hi.append(f"{len(fixed)} column{'s' if len(fixed) != 1 else ''} carry no information (one value or none): "
+                  f"{_join([c['column'] for c in fixed], 4)}.")
+    elif p["issues"]:
+        hi.append(f"Lyst found {len(p['issues'])} thing{'s' if len(p['issues']) != 1 else ''} to clean or check; "
+                  "see What to clean or check.")
+    return about, hi
+
+
+def _join(items: list[str], limit: int = 5) -> str:
+    items = [str(x) for x in items]
+    shown = items[:limit] + ([f"{len(items) - limit} more"] if len(items) > limit else [])
+    return shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " and " + shown[-1]
 
 
 def _values(c: dict[str, Any]) -> str:
@@ -454,4 +598,4 @@ def _label_tables(e: dict[str, Any], label: dict[str, Any]) -> list[dict[str, An
     return t
 
 
-__all__ = ["EXPLORE", "LABEL", "asks", "explore_dataset", "pick", "result", "understanding"]
+__all__ = ["ABOUT", "EXPLORE", "LABEL", "SUMMARY", "about_data", "asks", "explore_dataset", "pick", "result", "summary_lines", "understanding", "visuals"]
