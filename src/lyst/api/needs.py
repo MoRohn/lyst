@@ -33,3 +33,13 @@ def routes(app: FastAPI, L, User) -> None:  # noqa: N803 - mirrors the names use
     @app.post("/v1/tasks/{task_id}/needs/resolve")
     def resolve_needs(request: Request, task_id: str, body: ResolveIn, user: User) -> dict[str, Any]:
         return L(request).needs.resolve(user, task_id, choice=body.choice, text=body.text, confirm=body.confirm)
+
+    @app.post("/v1/tasks/{task_id}/needs/dismiss")
+    def dismiss_needs(request: Request, task_id: str, user: User) -> dict[str, Any]:
+        """The × on a Needs you item: not needed any more (the answer is kept; reopen undoes it)."""
+        return L(request).needs.dismiss(user, task_id)
+
+    @app.post("/v1/tasks/{task_id}/needs/reopen")
+    def reopen_needs(request: Request, task_id: str, user: User) -> dict[str, Any]:
+        """Undo a dismissal: the item waits on someone again."""
+        return L(request).needs.reopen(user, task_id)

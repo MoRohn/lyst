@@ -23,6 +23,11 @@ Credential Manager or Secret Service) and prints a **recovery copy once**: keep 
 backups, because without the master key the data cannot be opened, by design. `lyst token` creates your workspace
 with you as its owner and signs you in.
 
+If this folder already holds Lyst data from an earlier run (the demo, for instance), `lyst init` names it and
+changes nothing. To begin with none, run `uv run lyst init --fresh`: it moves the old folder to `var.before-<date>`
+(nothing is deleted, and moving it back restores everything). Installation administrators can ask for the same
+from **Settings › Advanced › Start fresh**; it happens at the next `lyst start`.
+
 ## 3. Start Lyst
 
 ```bash

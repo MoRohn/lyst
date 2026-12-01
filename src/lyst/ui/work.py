@@ -117,6 +117,7 @@ def needs_you() -> None:
     tasks = [t for t in api.get(f"/v1/workspaces/{ws}/tasks") if t.get("outcome") in ("needs_input", "unverified")]
     mine, revs = collab.waiting()
     ready = anticipate.prepared_for_you()
+    _undo_bar()
     if ready:
         kit.label(f"Prepared for you · {len(ready)}")
         anticipate.rows(ready, key="pfy")
@@ -139,14 +140,39 @@ def needs_you() -> None:
         kit.label(f"Waiting on you · {len(tasks)}")
         for i, t in enumerate(tasks):
             text, color, _ = task_state(t["status"], t["outcome"])
-            # each one opens as Lyst's question with choices; the answer itself is a click further
+            # each one opens as Lyst's question with choices; the answer itself is a click further. The × clears an
+            # item that is not needed any more (recorded and audited; the answer stays in Activity; Undo puts it back)
             hit = kit.row(t["title"], kit.when(t["created_at"]), status=(text, TONE.get(color, "info")),
-                          actions=[("Resolve", "resolve"), ("Open", "open")], key=f"nt{t['id']}",
-                          divider=i < len(tasks) - 1)
+                          actions=[("Resolve", "resolve"), ("Open", "open"),
+                                   (":material/close:", "dismiss", "Not needed any more: clear it from Needs you")],
+                          key=f"nt{t['id']}", divider=i < len(tasks) - 1)
             if hit == "resolve":
                 needs.sheet(t["id"], t["title"])
             elif hit == "open":
                 open_in_analyst(t["id"])
+            elif hit == "dismiss" and kit.guarded(lambda t=t: api.post(f"/v1/tasks/{t['id']}/needs/dismiss"),
+                                                  "Cleared from Needs you", icon=":material/close:"):
+                st.session_state[CLEARED] = {"id": t["id"], "title": t["title"]}
+                st.rerun()
+
+
+CLEARED = "_work_cleared"  # the item just cleared with ×, so Needs you can offer Undo
+
+
+def _undo_bar() -> None:
+    """Just after an item was cleared with ×: one line saying so, with Undo (the item comes back as it was)."""
+    c = st.session_state.get(CLEARED)
+    if not c:
+        return
+    hit = kit.row(f"Cleared “{c['title']}”", "Not needed any more. The answer stays in Activity.",
+                  actions=[("Undo", "undo"), (":material/close:", "ok", "Keep it cleared")], key="nt_undo", divider=True)
+    if hit == "undo" and kit.guarded(lambda: client().post(f"/v1/tasks/{c['id']}/needs/reopen"), "Back in Needs you",
+                                     icon=":material/undo:"):
+        st.session_state.pop(CLEARED, None)
+        st.rerun()
+    elif hit == "ok":
+        st.session_state.pop(CLEARED, None)
+        st.rerun()
 
 
 @st.fragment

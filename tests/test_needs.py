@@ -135,3 +135,47 @@ def test_routes(seeded):
         assert http.post(f"/v1/tasks/{t['id']}/needs/resolve", headers=h, json={"choice": "nope"}).status_code == 400
         r = http.post(f"/v1/tasks/{t['id']}/needs/resolve", headers=h, json={"choice": "dismiss"}).json()
         assert r == {"resolved": True, "done": "Not needed any more"}
+
+
+def test_the_cross_clears_an_item_and_undo_puts_it_back_audited(seeded):
+    lyst, owner = seeded
+    ed, vi = _people(lyst, owner)
+    t = ask(lyst, owner, GROSS)
+    with pytest.raises(AccessDenied):
+        lyst.needs.dismiss(vi, t["id"])  # a viewer who did not ask cannot clear someone else's item
+    assert lyst.needs.dismiss(owner, t["id"]) == {"resolved": True, "done": "Cleared from Needs you"}
+    after = lyst.runtime.get(owner, t["id"])
+    assert after["outcome"] == "resolved" and after["resolution"]["kind"] == "dismiss"
+    assert after["result"]["status"] == "needs_input"  # the answer is kept as it was
+    assert t["id"] not in {x["id"] for x in lyst.runtime.list(owner, WS) if x["outcome"] == "needs_input"}
+    with pytest.raises(ValueError, match="already resolved"):
+        lyst.needs.dismiss(owner, t["id"])
+    with pytest.raises(AccessDenied):
+        lyst.needs.reopen(vi, t["id"])
+    assert lyst.needs.reopen(ed, t["id"])["reopened"]  # an editor may undo it too
+    assert lyst.runtime.get(owner, t["id"])["outcome"] == "needs_input"
+    with pytest.raises(ValueError, match="not cleared"):
+        lyst.needs.reopen(owner, t["id"])
+    acts = [r["action"] for r in lyst.stores.control.query(
+        "SELECT action FROM audit_log WHERE target = ? AND action IN ('task.resolve', 'task.reopen') ORDER BY id", [t["id"]])]
+    assert acts == ["task.resolve", "task.reopen"]
+
+
+def test_only_a_plain_dismissal_can_be_undone(seeded):
+    lyst, owner = seeded
+    t = ask(lyst, owner, GROSS)
+    lyst.needs.resolve(owner, t["id"], choice="use:operating_margin")  # this one already asked again
+    with pytest.raises(ValueError, match="only a dismissal"):
+        lyst.needs.reopen(owner, t["id"])
+
+
+def test_dismiss_and_reopen_routes(seeded):
+    lyst, owner = seeded
+    t = ask(lyst, owner, GROSS)
+    token = lyst.guard.issue_token(owner)
+    with TestClient(create_app(lyst, start_workers=False)) as http:
+        h = {"Authorization": f"Bearer {token}"}
+        assert http.post(f"/v1/tasks/{t['id']}/needs/dismiss", headers=h).json()["resolved"]
+        assert http.post(f"/v1/tasks/{t['id']}/needs/dismiss", headers=h).status_code == 400
+        assert http.post(f"/v1/tasks/{t['id']}/needs/reopen", headers=h).json() == {"reopened": True,
+                                                                                    "done": "Back in Needs you"}

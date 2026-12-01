@@ -123,3 +123,6 @@ def skills() -> None:
     from lyst.ui import health  # noqa: PLC0415  (installation administrators only)
 
     health.section()
+    from lyst.ui import fresh  # noqa: PLC0415  (installation administrators only)
+
+    fresh.section()

@@ -527,7 +527,8 @@ def audit_sheet(log: list[dict]) -> None:
 
 
 OUTCOMES = {"ok": "done", "pending_approval": "waiting for approval", "denied": "not allowed", "error": "failed",
-            "failed": "failed", "rejected": "turned down", "approved": "approved", "partial": "partly done"}
+            "failed": "failed", "rejected": "turned down", "approved": "approved", "partial": "partly done",
+            "requested": "asked for", "withdrawn": "withdrawn"}
 
 
 def outcome_word(outcome: object) -> str:
@@ -563,7 +564,8 @@ NOUN = {"task": "A question", "memory": "A memory", "asset": "An asset", "workfl
         "source": "A source", "ownership": "Ownership", "onboarding": "Get started", "voice": "Voice"}
 
 
-WHOLE = {"action.refused": "An action refused", "answer.feedback": "Feedback on an answer",
+WHOLE = {"action.refused": "An action refused", "task.reopen": "A cleared question put back in Needs you",
+         "installation.start_fresh": "Start fresh (data moved aside at the next start)", "answer.feedback": "Feedback on an answer",
          "answer.feedback_withdraw": "Feedback withdrawn", "answer.reconcile": "An answer reconciled",
          "anticipation.attention": "Something flagged for attention", "anticipation.settings": "Anticipation changed",
          "auth.oidc": "Signed in with single sign-on", "connector.draft": "A connector drafted",
