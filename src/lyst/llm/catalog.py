@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Rohn Springfield
-"""The model catalog: OpenRouter's live model list, its prices, and the three quality tiers built from it.
+"""The model catalog: OpenRouter's live model list, its prices, and the four tiers built from it.
 
 Ported from Acumane's ``packages/config/src/catalog-policy.ts`` (policy ``latest-flagship-2026-10``) and
 ``tier-rates.ts``. Acumane rebuilds its tiers every week from ``GET /api/v1/models``; Lyst does the same
@@ -9,12 +9,17 @@ on demand (Settings, ``lyst models refresh``) and when the stored copy is older 
 * every model is normalised (prices per token as OpenRouter publishes them, context, tool support);
 * a model is *eligible* for a tier when it supports tools, is not deprecated or expiring, has a sane
   price and at least 8,000 tokens of context;
-* each vendor's line (Claude Haiku/Sonnet/Opus, GPT mini/plain, Gemini Flash Lite/Flash/Pro, Grok,
-  DeepSeek Flash/Pro, Mistral Small/Large, Llama Maverick) has a role (fast, mid, flagship), and the
-  placement table says which role of which vendor goes in which tier; the newest model of that role wins;
-* a tier lists at most one model per vendor, cheapest *typical call* first (800 input and 400 output
+* each vendor's line (Claude Haiku/Sonnet/Opus/Fable, GPT Luna/Sol/Astra and the older mini/plain names,
+  Gemini Flash Lite/Flash/Pro and Gemini 4 Hydrogen/Argon, Grok, DeepSeek Flash/Pro, Mistral Small/Large,
+  Meta Muse Ember/Spark/Wonder) has a role (fast, mid, flagship), and the placement table says which role
+  of which vendor goes in which tier; the newest model of that role wins, so a vendor's new line replaces
+  its old one as soon as OpenRouter lists it;
+* a cost tier lists at most one model per vendor, cheapest *typical call* first (800 input and 400 output
   tokens, Acumane's estimate), larger context breaking ties. Auto routing uses the first and falls back
-  down the list.
+  down the list;
+* the Open Source tier is not a price level: it lists the best-performing open-weight models (OpenRouter
+  publishes their Hugging Face weights) by an independent quality score (``OPEN_QUALITY``), one per lab,
+  strongest first.
 
 A release that fails validation is never stored; the last good one (or the bundled ``tiers.json``)
 stays in use. Prices shown anywhere in Lyst come from this catalog, never from constants in code.
@@ -31,13 +36,16 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-POLICY_ID = "latest-flagship-2026-10"
-TIER_ORDER = ("economy", "balanced", "frontier")
-TIER_LABEL = {"economy": "Economy", "balanced": "Balanced", "frontier": "Frontier"}
+POLICY_ID = "latest-flagship-2026-12"
+COST_TIERS = ("economy", "balanced", "frontier")   # a price ladder: the ceiling and the ordering check use it
+OPEN_SOURCE = "open_source"
+TIER_ORDER = (*COST_TIERS, OPEN_SOURCE)
+TIER_LABEL = {"economy": "Economy", "balanced": "Balanced", "frontier": "Frontier", OPEN_SOURCE: "Open Source"}
 TIER_PURPOSE = {
     "economy": "Fast, low-cost models for routine questions and high volume.",
     "balanced": "Strong mid-size models; the default for analysis.",
     "frontier": "Each provider's flagship, for the hardest reasoning.",
+    OPEN_SOURCE: "The best-performing open-weight models, strongest first.",
 }
 ESTIMATE_INPUT_TOKENS = 800
 ESTIMATE_OUTPUT_TOKENS = 400
@@ -45,9 +53,13 @@ STALE_AFTER = timedelta(hours=24)
 
 VENDORS = ("anthropic", "openai", "google", "xai", "meta", "mistral", "deepseek")
 VENDOR_LABEL = {"anthropic": "Anthropic", "openai": "OpenAI", "google": "Google", "xai": "xAI", "meta": "Meta",
-                "mistral": "Mistral", "deepseek": "DeepSeek"}
+                "mistral": "Mistral", "deepseek": "DeepSeek", "moonshot": "Moonshot AI", "tencent": "Tencent",
+                "zai": "Z.ai", "thinkingmachines": "Thinking Machines", "xiaomi": "Xiaomi", "minimax": "MiniMax",
+                "stepfun": "StepFun", "qwen": "Qwen", "nvidia": "NVIDIA", "reflection": "Reflection"}
 AUTHOR = {"anthropic": "anthropic", "openai": "openai", "google": "google", "x-ai": "xai", "meta-llama": "meta",
-          "mistralai": "mistral", "deepseek": "deepseek"}
+          "meta": "meta", "mistralai": "mistral", "deepseek": "deepseek", "moonshotai": "moonshot", "tencent": "tencent",
+          "z-ai": "zai", "thinkingmachines": "thinkingmachines", "xiaomi": "xiaomi", "minimax": "minimax",
+          "stepfun": "stepfun", "qwen": "qwen", "nvidia": "nvidia", "reflection": "reflection"}
 
 # Acumane's catalog-policy.json
 POLICY = {
@@ -60,12 +72,29 @@ POLICY = {
         "xai": {"balanced": "fast", "frontier": "flagship"},
         "mistral": {"economy": "fast", "balanced": "flagship"},
         "deepseek": {"economy": "fast", "balanced": "flagship"},
-        "meta": {"economy": "flagship"},
+        "meta": {"economy": "fast", "balanced": "mid", "frontier": "flagship"},
     },
 }
 
+# The Open Source tier. Open weights are not judged from a name: a model qualifies only when OpenRouter's live
+# listing publishes its Hugging Face weights (``hugging_face_id``). Quality is the Artificial Analysis Intelligence
+# Index (open-weights leaderboard, artificialanalysis.ai/models/open-source, read 2026-12-01; each model's best
+# published effort), because OpenRouter publishes no quality signal. A model the table does not score is not placed
+# until the table is updated with the next policy id; prices, availability and the open-weights check stay live.
+OPEN_QUALITY_ASOF = "2026-12-01"
+OPEN_QUALITY = {
+    "moonshotai/kimi-k3.1-pro": 47, "tencent/hy4": 35, "deepseek/deepseek-v4.1-flash-1017": 32, "z-ai/glm-5.3": 32,
+    "thinkingmachines/inkling-2-small": 31, "xiaomi/mimo-v2.6-pro": 30, "minimax/minimax-m3.1-flash": 29,
+    "stepfun/step-5-preview": 29, "z-ai/glm-5.3-flash": 28, "xiaomi/mimo-v2.6-flash": 27, "mistralai/mistral-large-4-0": 26,
+    "meta/muse-spark-open": 25, "deepseek/deepseek-v4-pro-0813": 23, "thinkingmachines/inkling-2-mini": 20,
+    "qwen/qwen3.8-27b": 20, "minimax/minimax-m3": 19, "reflection/beam-1.0-501b-a23b": 18, "moonshotai/kimi-k3": 17,
+    "nvidia/nemotron-3.5-super-vl": 14, "thinkingmachines/inkling": 13, "nvidia/nemotron-3-ultra-550b-a55b": 12,
+}
+OPEN_SOURCE_SIZE = 6  # labs in the tier: the best model of each of the six best labs
+
+# "contributor" lines are discounted in exchange for the provider training on the prompts: never offered
 _NOISE = re.compile(r"embed|image|audio|tts|whisper|moderation|realtime|transcribe|\bsearch\b|codex|nano|gemma|"
-                    r"vision-exp|customtools|multi-agent|voxtral|codestral|devstral|ministral|mixtral")
+                    r"vision-exp|customtools|multi-agent|voxtral|codestral|devstral|ministral|mixtral|contributor|safeguard")
 
 
 def vendor_of(model_id: str) -> str | None:
@@ -90,8 +119,7 @@ def _version(raw: str) -> list[int]:
 
 
 def _label(name: str, model_id: str) -> str:
-    name = re.sub(r"^(Anthropic|OpenAI|Google|Meta|Mistral|DeepSeek|SpaceXAI|xAI|Together|Groq):\s*", "", (name or "").strip(),
-                  flags=re.I)
+    name = re.sub(r"^[^:]{1,40}:\s+", "", (name or "").strip())  # OpenRouter prefixes the vendor ("SpaceXSI: Grok 4.7")
     return re.sub(r"\s+", " ", name).strip() or model_id
 
 
@@ -99,9 +127,14 @@ def family_of(model_id: str) -> tuple[str, str, list[int], int] | None:
     """(family, role, version, date stamp), the same rules as Acumane's familyOf."""
     if is_noise(model_id):
         return None
-    if m := re.fullmatch(r"anthropic/claude-(haiku|sonnet|opus)-(\d+(?:\.\d+)?)", model_id):
-        role = {"haiku": "fast", "sonnet": "mid"}.get(m[1], "flagship")
+    if m := re.fullmatch(r"anthropic/claude-(haiku|sonnet|opus|fable)-(\d+(?:\.\d+)?)", model_id):
+        role = {"haiku": "fast", "sonnet": "mid"}.get(m[1], "flagship")  # Opus, and Fable above it, are flagships
         return f"claude-{m[1]}", role, _version(m[2]), 0
+    # GPT-6 names its lines: Luna (fast), Terra (below Sol; not placed), Sol (mid), Astra (flagship). "-pro" is the
+    # same model in a far dearer reasoning mode and is never placed.
+    if m := re.fullmatch(r"openai/gpt-(\d+(?:\.\d+)?)-(luna|terra|sol|astra)", model_id):
+        role = {"luna": "fast", "sol": "mid", "astra": "flagship"}.get(m[2], "skip")
+        return f"gpt-{m[2]}", role, _version(m[1]), 0
     if m := re.fullmatch(r"openai/gpt-(\d+(?:\.\d+)?)-mini", model_id):
         return "gpt-mini", "fast", _version(m[1]), 0
     if m := re.fullmatch(r"openai/gpt-(\d+(?:\.\d+)?)", model_id):
@@ -112,6 +145,10 @@ def family_of(model_id: str) -> tuple[str, str, list[int], int] | None:
         return "gemini-flash", "mid", _version(m[1]), 0
     if m := re.fullmatch(r"google/gemini-(\d+(?:\.\d+)?)-pro(?:-preview)?", model_id):
         return "gemini-pro", "flagship", _version(m[1]), 0
+    # Gemini 4 names its lines: Hydrogen (the workhorse) and Argon (the flagship); Neon (coding) and Carbon are not placed
+    if m := re.fullmatch(r"google/gemini-(\d+(?:\.\d+)?)-(hydrogen|argon|neon|carbon)", model_id):
+        role = {"hydrogen": "mid", "argon": "flagship"}.get(m[2], "skip")
+        return f"gemini-{m[2]}", role, _version(m[1]), 0
     if m := re.fullmatch(r"x-ai/grok-(\d+)\.(\d+)", model_id):
         value_line = int(m[2]) >= 10
         return ("grok-value" if value_line else "grok-flagship"), ("fast" if value_line else "flagship"), [int(m[1]), int(m[2])], 0
@@ -123,8 +160,11 @@ def family_of(model_id: str) -> tuple[str, str, list[int], int] | None:
         return "mistral-small", "fast", [int(m[1])], int(m[1])
     if m := re.fullmatch(r"mistralai/mistral-large-(\d+)-(\d+)", model_id):
         return "mistral-large", "flagship", [int(m[1]), int(m[2])], 0
+    if m := re.fullmatch(r"meta/muse-(ember|spark|wonder)(?:-(\d+(?:\.\d+)?))?", model_id):
+        role = {"ember": "fast", "spark": "mid"}.get(m[1], "flagship")
+        return f"muse-{m[1]}", role, _version(m[2] or "0"), 0
     if m := re.fullmatch(r"meta-llama/llama-(\d+)-maverick", model_id):
-        return "llama-maverick", "flagship", [int(m[1])], 0
+        return "llama-maverick", "fast", [int(m[1])], 0  # Meta's previous line: economy only when no Muse Ember is listed
     return None
 
 
@@ -181,6 +221,7 @@ def normalize(payload: Any, *, now: datetime | None = None) -> list[dict]:
             "deprecated": row.get("deprecated") is True or bool(expires and expires[:10] <= today),
             "family": hit[0] if hit else None, "role": hit[1] if hit else "skip",
             "version": hit[2] if hit else [], "stamp": hit[3] if hit else 0,
+            "openWeights": bool(row.get("hugging_face_id")),
         }
         cur = out.get(mid)
         if cur is None or (model["tools"], model["context"]) > (cur["tools"], cur["context"]):
@@ -214,23 +255,40 @@ def _newest_key(m: dict) -> tuple:
 
 
 TIER_FIELDS = ("modelId", "modelLabel", "vendor", "context", "inputUsdPerToken", "outputUsdPerToken",
-               "cachedInputUsdPerToken", "perRequestUsd", "reasoningInfo")
-SCHEMA = 2  # 2: models carry reasoningInfo; a stored release of an older schema is refreshed
+               "cachedInputUsdPerToken", "perRequestUsd", "reasoningInfo", "openWeights")
+SCHEMA = 3  # 2: models carry reasoningInfo; 3: the Open Source tier and openWeights. An older stored release is refreshed
+
+
+def _tier_row(m: dict) -> dict:
+    return {k: m.get(k) if k in ("reasoningInfo", "openWeights") else m.get(k, 0.0) for k in TIER_FIELDS}
+
+
+def open_source_tier(models: list[dict]) -> list[dict]:
+    """The best scored open-weight model of each lab, the best labs first (cheaper call breaking a tie)."""
+    best: dict[str, dict] = {}
+    for m in models:
+        if not (m["vendor"] and m.get("openWeights") and m["modelId"] in OPEN_QUALITY and selectable(m)):
+            continue
+        cur = best.get(m["vendor"])
+        if cur is None or (OPEN_QUALITY[m["modelId"]], -typical_call_usd(m)) > (OPEN_QUALITY[cur["modelId"]], -typical_call_usd(cur)):
+            best[m["vendor"]] = m
+    ranked = sorted(best.values(), key=lambda m: (-OPEN_QUALITY[m["modelId"]], typical_call_usd(m)))
+    return [_tier_row(m) for m in ranked[:OPEN_SOURCE_SIZE]]
 
 
 def select_tiers(models: list[dict]) -> dict[str, list[dict]]:
     pool = [m for m in models if m["vendor"] and selectable(m)]
     tiers: dict[str, list[dict]] = {t: [] for t in TIER_ORDER}
-    for tier in TIER_ORDER:
+    for tier in COST_TIERS:
         for vendor in VENDORS:
             role = POLICY["placement"].get(vendor, {}).get(tier)
             if not role:
                 continue
             candidates = [m for m in pool if m["vendor"] == vendor and m["role"] == role]
             if candidates:
-                chosen = max(candidates, key=_newest_key)
-                tiers[tier].append({k: chosen.get(k) if k == "reasoningInfo" else chosen.get(k, 0.0) for k in TIER_FIELDS})
+                tiers[tier].append(_tier_row(max(candidates, key=_newest_key)))
         tiers[tier].sort(key=lambda m: (typical_call_usd(m), -m["context"]))
+    tiers[OPEN_SOURCE] = open_source_tier(models)
     return tiers
 
 
@@ -245,8 +303,10 @@ def validate(release: dict) -> list[str]:
         if len(set(vendors)) != len(vendors):
             errors.append(f"{tier} lists a provider more than once")
         errors += [f"{m['modelId']} has a price or context outside the policy" for m in models if not price_is_sane(m)]
+        if tier == OPEN_SOURCE:
+            errors += [f"{m['modelId']} in open source does not publish its weights" for m in models if not m.get("openWeights")]
     if not errors:
-        primaries = [typical_call_usd(release["tiers"][t][0]) for t in TIER_ORDER]
+        primaries = [typical_call_usd(release["tiers"][t][0]) for t in COST_TIERS]
         if not primaries[0] < primaries[1] < primaries[2]:
             errors.append("tier primaries are not ordered economy < balanced < frontier")
     return errors
@@ -259,6 +319,7 @@ def build_release(payload: Any, *, now: datetime | None = None) -> dict:
     picker.sort(key=lambda m: (m["vendor"] is None, VENDOR_LABEL.get(m["vendor"] or "", m["modelId"].split("/")[0])))
     return {"source": "openrouter", "schema": SCHEMA, "policyId": POLICY_ID, "lastRefreshedAt": now.isoformat(),
             "modelCount": len(models), "tiers": select_tiers(models),
+            "openQualityAsOf": OPEN_QUALITY_ASOF,
             "models": [{k: m[k] for k in (*TIER_FIELDS, "structured", "reasoning", "vision", "createdAt", "expiresOn", "family", "role")}
                        for m in picker]}
 
@@ -270,7 +331,7 @@ def diff(old: dict | None, new: dict) -> list[str]:
     lines = []
     for tier in TIER_ORDER:
         before = {m["modelId"]: m for m in old.get("tiers", {}).get(tier, [])}
-        after = {m["modelId"]: m for m in new["tiers"][tier]}
+        after = {m["modelId"]: m for m in new["tiers"].get(tier, [])}
         for mid in after.keys() - before.keys():
             lines.append(f"{TIER_LABEL[tier]} added {after[mid]['modelLabel']}")
         for mid in before.keys() - after.keys():
@@ -328,7 +389,7 @@ def find(model_id: str, release: dict | None = None) -> dict | None:
 def tier_of_model(model_id: str, release: dict | None = None) -> str | None:
     rel = release or active()
     for tier in TIER_ORDER:
-        if any(m["modelId"] == model_id for m in rel["tiers"][tier]):
+        if any(m["modelId"] == model_id for m in rel["tiers"].get(tier, [])):
             return tier
     return None
 

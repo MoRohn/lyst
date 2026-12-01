@@ -383,14 +383,15 @@ OpenRouter's live catalog:
 
 | Level | Models | Use it for |
 |---|---|---|
-| **Economy** | Each provider's fast line (Claude Haiku, GPT mini, Gemini Flash Lite, …) | High volume, simple questions |
-| **Balanced** (default) | The mid lines (Claude Sonnet, Gemini Flash, Mistral Large, …) | Most work |
-| **Frontier** | The flagships (Claude Opus, the newest GPT, Gemini Pro, Grok) | Hard investigations |
+| **Economy** | Each provider's fast line (Claude Haiku, GPT Luna, Gemini Flash Lite, Muse Ember, DeepSeek Flash, …) | High volume, simple questions |
+| **Balanced** (default) | The mid lines (Claude Sonnet, GPT Sol, Gemini 4 Hydrogen, Muse Spark, Mistral Large, …) | Most work |
+| **Frontier** | The flagships (Claude Fable, GPT Astra, Gemini 4 Argon, Muse Wonder, Grok) | Hard investigations |
+| **Open Source** | The best-performing open-weight models, one per lab, strongest first (Kimi, Hy4, DeepSeek, GLM, …) | Keeping to models whose weights are published |
 
-An administrator sets the default and a ceiling, and Settings › Models & Voice shows prices, cost per call and
-30-day spend. Routing learns from Lyst's own call records, and an empty reply fails over to the next model. A local
-OpenAI-compatible server (Ollama, llama.cpp, vLLM) works instead: set `LYST_LLM_BASE_URL` and `LYST_LLM_MODEL`
-([docs/MODELS.md](docs/MODELS.md)).
+An administrator sets the default and a ceiling (Open Source is allowed while its dearest model fits under it),
+and Settings › Models & Voice shows prices, cost per call and 30-day spend. Routing learns from Lyst's own call
+records, and an empty reply fails over to the next model. A local OpenAI-compatible server (Ollama, llama.cpp,
+vLLM) works instead: set `LYST_LLM_BASE_URL` and `LYST_LLM_MODEL` ([docs/MODELS.md](docs/MODELS.md)).
 
 ## Security
 

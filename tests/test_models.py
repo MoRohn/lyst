@@ -37,6 +37,12 @@ PAYLOAD = {"data": [
     row("mistralai/mistral-large-9-0", 1.4e-6, 4.2e-6, tools=False),        # no tools: not eligible
     row("openai/gpt-9-image", 1e-6, 1e-6),                                 # image line: noise
     row("acme/frontier-x", 3e-6, 1.5e-5),                                  # unknown vendor: pickable, never tiered
+    # open weights (OpenRouter lists the Hugging Face repository), scored in catalog.OPEN_QUALITY
+    row("moonshotai/kimi-k3.1-pro", 2.5e-7, 8.8e-6, hugging_face_id="moonshotai/Kimi-K3.1-Pro"),
+    row("z-ai/glm-5.3", 7e-8, 1.4e-6, hugging_face_id="zai-org/GLM-5.3"),
+    row("z-ai/glm-5.3-flash", 3.5e-8, 8e-8, hugging_face_id="zai-org/GLM-5.3-Flash"),   # same lab, lower score
+    row("tencent/hy4", 4.2e-7, 1.25e-6),                                   # scored, but no published weights here
+    row("acme/open-unscored", 1e-7, 1e-7, hugging_face_id="acme/open"),    # open, but no quality score: not placed
 ]}
 
 
@@ -47,8 +53,11 @@ def test_release_follows_acumane_policy():
     assert ids["economy"] == ["anthropic/claude-haiku-9", "google/gemini-9-flash-lite", "openai/gpt-9-mini"]
     assert ids["balanced"] == ["x-ai/grok-9.20", "google/gemini-9-flash", "anthropic/claude-sonnet-9", "openai/gpt-8"]
     assert ids["frontier"] == ["x-ai/grok-9.7", "google/gemini-9-pro", "anthropic/claude-opus-9", "openai/gpt-9"]
-    # each tier is ordered by a typical call (800 in, 400 out), cheapest first
-    for t in catalog.TIER_ORDER:
+    # open source: the best scored open-weight model of each lab, strongest first
+    assert ids["open_source"] == ["moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3"]
+    assert all(m["openWeights"] for m in rel["tiers"]["open_source"])
+    # each cost tier is ordered by a typical call (800 in, 400 out), cheapest first
+    for t in catalog.COST_TIERS:
         costs = [catalog.typical_call_usd(m) for m in rel["tiers"][t]]
         assert costs == sorted(costs)
     haiku = rel["tiers"]["economy"][0]
@@ -57,6 +66,59 @@ def test_release_follows_acumane_policy():
     picker = {m["modelId"] for m in rel["models"]}
     assert "acme/frontier-x" in picker and "anthropic/claude-opus-9:batch" not in picker
     assert "mistralai/mistral-large-9-0" not in picker and "deepseek/deepseek-v9-flash" not in picker
+
+
+def test_current_vendor_lines_are_placed():
+    """The lines OpenRouter listed on 2026-12-01: GPT-6 Luna/Sol/Astra, Gemini 4 Hydrogen/Argon, Claude Fable above Opus,
+    and Meta's Muse Ember/Spark/Wonder replace the older names as soon as they are listed."""
+    newer = {"data": PAYLOAD["data"] + [
+        row("openai/gpt-10-luna", 1e-7, 5e-7, created=1_795_000_000),
+        row("openai/gpt-10.1-terra", 1e-6, 5e-6, created=1_795_000_000),     # below Sol: not placed
+        row("openai/gpt-10.2-sol", 2e-6, 1e-5, created=1_795_000_000),
+        row("openai/gpt-10.2-sol-pro", 2e-6, 1e-5, created=1_795_000_001),   # pro mode: never placed
+        row("openai/gpt-10.2-astra", 8e-6, 4e-5, created=1_795_000_000),
+        row("google/gemini-10-hydrogen", 1.5e-6, 7.5e-6, created=1_795_000_000),
+        row("google/gemini-10-argon", 2e-6, 1e-5, created=1_795_000_000),
+        row("google/gemini-10-carbon", 2e-6, 1e-5, created=1_795_000_001),   # not placed
+        row("anthropic/claude-fable-9.2", 8e-6, 4e-5, created=1_795_000_000),
+        row("meta/muse-ember", 1e-7, 5e-7, created=1_795_000_000),
+        row("meta/muse-spark-1.3", 1.25e-6, 4.25e-6, created=1_795_000_000),
+        row("meta/muse-spark-1.3-contributor", 1e-7, 2e-7, created=1_795_000_001),  # trains on prompts: never offered
+        row("meta/muse-wonder", 4e-6, 2e-5, created=1_795_000_000),
+        row("meta-llama/llama-4-maverick", 3.5e-7, 1e-6, created=1_743_000_000),
+        row("x-ai/grok-9.8", 2e-6, 6e-6, name="SpaceXSI: Grok 9.8", created=1_795_000_000),
+    ]}
+    rel = catalog.build_release(newer)
+    assert catalog.validate(rel) == []
+    ids = {t: {m["modelId"] for m in rel["tiers"][t]} for t in catalog.TIER_ORDER}
+    assert {"openai/gpt-10-luna", "meta/muse-ember"} <= ids["economy"]
+    assert not {"openai/gpt-9-mini", "meta-llama/llama-4-maverick"} & ids["economy"]
+    assert {"openai/gpt-10.2-sol", "google/gemini-10-hydrogen", "meta/muse-spark-1.3"} <= ids["balanced"]
+    assert {"openai/gpt-10.2-astra", "google/gemini-10-argon", "anthropic/claude-fable-9.2", "meta/muse-wonder"} <= ids["frontier"]
+    assert not {"anthropic/claude-opus-9", "openai/gpt-9", "google/gemini-9-pro"} & ids["frontier"]
+    placed = set().union(*ids.values())
+    assert not {"openai/gpt-10.1-terra", "openai/gpt-10.2-sol-pro", "google/gemini-10-carbon"} & placed
+    assert "meta/muse-spark-1.3-contributor" not in {m["modelId"] for m in rel["models"]}
+    assert catalog.find("x-ai/grok-9.8", rel)["modelLabel"] == "Grok 9.8"
+    # without Muse Ember, Meta's previous line still fills economy
+    older = catalog.build_release({"data": [r for r in newer["data"] if r["id"] != "meta/muse-ember"]})
+    assert "meta-llama/llama-4-maverick" in {m["modelId"] for m in older["tiers"]["economy"]}
+
+
+def test_open_source_tier_needs_published_weights():
+    rel = catalog.build_release(PAYLOAD)
+    bad = {**rel, "tiers": {**rel["tiers"], "open_source": [{**rel["tiers"]["open_source"][0], "openWeights": False}]}}
+    assert "does not publish its weights" in "; ".join(catalog.validate(bad))
+    empty = {**rel, "tiers": {**rel["tiers"], "open_source": []}}
+    assert "open_source has no models" in catalog.validate(empty)
+    # labs beyond the tier's size are left out; the strongest come first
+    many = catalog.build_release({"data": PAYLOAD["data"] + [
+        row(mid, 1e-7, 5e-7, hugging_face_id=mid) for mid in catalog.OPEN_QUALITY]})
+    os_ids = [m["modelId"] for m in many["tiers"]["open_source"]]
+    assert len(os_ids) == catalog.OPEN_SOURCE_SIZE and os_ids[0] == "moonshotai/kimi-k3.1-pro"
+    scores = [catalog.OPEN_QUALITY[m] for m in os_ids]
+    assert scores == sorted(scores, reverse=True)
+    assert len({catalog.vendor_of(m) for m in os_ids}) == len(os_ids)
 
 
 def test_invalid_release_is_refused_and_previous_stays(lyst):
@@ -111,6 +173,20 @@ def test_selection_order_and_ceiling():
         # a workspace choice above a later-lowered ceiling falls back to the installation's
         s = policy.resolve(workspace=("frontier", None), installation=("economy", None), ceiling="balanced")
         assert (s.tier, s.source) == ("economy", "installation")
+        # Open Source walks the open-weight models strongest first; it is allowed while its dearest model fits the
+        # ceiling's price, and a ceiling is always a step on the price ladder
+        s = policy.resolve(workspace=("open_source", None))
+        assert (s.tier, s.attempts) == ("open_source", ("moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3"))
+        assert policy.tier_of("open-source") == "open_source" and policy.ceiling_of("open_source") == "frontier"
+        assert policy.choice_allowed("open_source", None, "balanced") is None
+        assert "Open Source level costs more" in policy.choice_allowed("open_source", None, "economy")
+        s = policy.resolve(workspace=("open_source", None), installation=("economy", None), ceiling="economy")
+        assert (s.tier, s.source) == ("economy", "installation")
+        assert policy.resolve(workspace=(None, "z-ai/glm-5.3")).route_tier == "open_source"
+        # a release from before Open Source existed walks balanced instead of failing
+        rel = catalog.build_release(PAYLOAD)
+        catalog.activate({**rel, "tiers": {t: rel["tiers"][t] for t in catalog.COST_TIERS}})
+        assert policy.attempts("open_source") == policy.attempts("balanced")
     finally:
         catalog.activate(catalog.bundled())
 
@@ -131,7 +207,8 @@ def test_api_choice_options_and_usage(seeded, monkeypatch):
         with TestClient(create_app(lyst, start_workers=False)) as c:
             o = c.get("/v1/workspaces/northwind/model-options", headers=h).json()
             assert o["selection"]["tier"] == "balanced" and o["selection"]["source"] == "default"
-            assert [t["id"] for t in o["tiers"]] == ["economy", "balanced", "frontier"]
+            assert [t["id"] for t in o["tiers"]] == ["economy", "balanced", "frontier", "open_source"]
+            assert o["tiers"][3]["label"] == "Open Source" and o["tiers"][3]["primary"]["vendorLabel"] == "Moonshot AI"
             assert o["basis"] == {"observed": False, "calls": 0, "input_tokens": 800, "output_tokens": 400, "calls_per_question": None}
             eco = o["tiers"][0]
             assert eco["primary"]["modelId"] == "anthropic/claude-haiku-9"
@@ -152,7 +229,14 @@ def test_api_choice_options_and_usage(seeded, monkeypatch):
             r = c.patch("/v1/workspaces/northwind/settings", json={"llm_tier": "frontier"}, headers=h)
             assert r.status_code == 403 and "up to balanced" in r.text
             o = c.get("/v1/workspaces/northwind/model-options", headers=h).json()
-            assert [t["allowed"] for t in o["tiers"]] == [True, True, False]
+            assert [t["allowed"] for t in o["tiers"]] == [True, True, False, True]
+            # Open Source can be chosen under that ceiling and be the installation default, but is not a ceiling
+            assert c.patch("/v1/workspaces/northwind/settings", json={"llm_tier": "open_source"}, headers=h).status_code == 200
+            assert lyst.llm.models("northwind")[0] == "moonshotai/kimi-k3.1-pro"
+            c.patch("/v1/workspaces/northwind/settings", json={"llm_tier": ""}, headers=h)
+            assert c.patch("/v1/installation", json={"settings": {"LYST_LLM_TIER": "open_source"}}, headers=h).status_code == 200
+            assert c.patch("/v1/installation", json={"settings": {"LYST_LLM_MAX_TIER": "open_source"}}, headers=h).status_code >= 400
+            c.patch("/v1/installation", json={"settings": {"LYST_LLM_TIER": ""}}, headers=h)
             assert not next(m for m in o["models"] if m["modelId"] == "openai/gpt-9")["allowed"]
             # usage carries the tier calls ran under
             lyst.stores.control.execute(

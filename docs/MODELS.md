@@ -9,8 +9,8 @@ alternative; with neither, Lyst runs on rules and templates and every number sti
 | Variable | Meaning |
 |---|---|
 | OpenRouter key | Connected in **Settings › Secrets & Connections › Installation** (tested with `GET /key`, sealed, never shown again). Unattended deployments may mount `LYST_OPENROUTER_API_KEY` under `/run/secrets` as a one-time seed; never a `.env` file. Use a key of its own for Lyst |
-| `LYST_LLM_TIER` | `economy`, `balanced` (default) or `frontier`: the installation's default level (also set in Settings › Installation) |
-| `LYST_LLM_MAX_TIER` | The highest level a workspace may choose (default `frontier`); it also caps a workspace's specific model at that level's dearest model |
+| `LYST_LLM_TIER` | `economy`, `balanced` (default), `frontier` or `open_source`: the installation's default level (also set in Settings › Installation) |
+| `LYST_LLM_MAX_TIER` | The highest level a workspace may choose: `economy`, `balanced` or `frontier` (default). It also caps a workspace's specific model at that level's dearest model, and allows Open Source only while Open Source's dearest model fits under it |
 | `LYST_LLM_MODEL` | Pin one slug for every workspace; it is used alone |
 | `LYST_CATALOG_AUTO` | `0` stops the daily background refresh of OpenRouter's model list (air-gapped installations) |
 | `LYST_LLM_BASE_URL`, `LYST_LLM_MODEL` | A local server instead (Ollama `http://localhost:11434/v1`, llama.cpp, vLLM) |
@@ -22,20 +22,42 @@ An owner or admin can turn external providers off for a workspace in Settings.
 
 ## Levels, models and prices
 
-Lyst builds its three levels the way Acumane does (`catalog-policy.ts`, policy `latest-flagship-2026-10`),
-in `src/lyst/llm/catalog.py`, from OpenRouter's live `GET /api/v1/models` (public; no key is sent):
+Lyst builds its three price levels the way Acumane does (`catalog-policy.ts`), in `src/lyst/llm/catalog.py`
+(policy `latest-flagship-2026-12`), from OpenRouter's live `GET /api/v1/models` (public; no key is sent), and
+adds a fourth, Open Source:
 
-* **Economy**: each provider's fast line (Claude Haiku, GPT mini, Gemini Flash Lite, DeepSeek Flash,
-  Mistral Small, Llama Maverick). **Balanced**: the mid lines (Claude Sonnet, the previous GPT, Gemini
-  Flash, Grok's value line, DeepSeek Pro, Mistral Large). **Frontier**: the flagships (Claude Opus, the
-  newest GPT, Gemini Pro, Grok).
+* **Economy**: each provider's fast line (Claude Haiku, GPT Luna, Gemini Flash Lite, Meta Muse Ember,
+  DeepSeek Flash, Mistral Small). **Balanced**: the mid lines (Claude Sonnet, GPT Sol, Gemini 4 Hydrogen,
+  Meta Muse Spark, Grok's value line, DeepSeek Pro, Mistral Large). **Frontier**: the flagships (Claude Fable,
+  GPT Astra, Gemini 4 Argon, Meta Muse Wonder, Grok).
+* A vendor's older names stay mapped (GPT mini and plain GPT, Gemini Flash and Pro, Claude Opus, Llama
+  Maverick), and the newest model of a role wins, so a new line replaces the old one as soon as OpenRouter
+  lists it. GPT Terra, Gemini 4 Neon and Carbon, and every "-pro" reasoning mode and "contributor" line
+  (discounted in exchange for the provider training on prompts) are never placed.
 * Only models that call tools, are not deprecated or expiring, have a sane published price and at least
-  8,000 tokens of context are placed; the newest model of each line wins; one model per provider.
-* A level is ordered by the cost of a typical call (800 input and 400 output tokens), cheapest first.
+  8,000 tokens of context are placed; one model per provider.
+* A price level is ordered by the cost of a typical call (800 input and 400 output tokens), cheapest first.
   Auto uses the first and falls back down the list; a specific model is used alone.
+* **Open Source** is the best-performing open-weight models: a model qualifies only when OpenRouter's live
+  listing publishes its Hugging Face weights (`hugging_face_id`). OpenRouter publishes no quality signal, so
+  they are ranked by the Artificial Analysis Intelligence Index from its open-weights leaderboard
+  (`OPEN_QUALITY` in `catalog.py`, read 2026-12-01). The level takes the best model of each of the six best
+  labs, strongest first, so Auto starts with the strongest open model. Prices, availability and the
+  open-weights check stay live; a newly released open model is placed once the table scores it, which is
+  updated with the next policy id. Open weights does not mean every licence is OSI-approved: check a model's
+  licence on Hugging Face before relying on it outside OpenRouter.
+
+As refreshed on 2026-12-01 (the snapshot shipped with Lyst), cheapest first, Open Source strongest first:
+
+| Level | Models |
+|---|---|
+| Economy | DeepSeek V4.1 Flash 1017, GPT-6 Luna, Muse Ember, Claude Haiku 5.5, Mistral Small 4, Gemini 3.5 Flash Lite |
+| Balanced | Mistral Large 4, DeepSeek V4 Pro 0813, Grok 4.20, Muse Spark 1.3, Gemini 4 Hydrogen, GPT-6.2 Sol, Claude Sonnet 5.5 |
+| Frontier | Grok 4.7, Gemini 4 Argon, Muse Wonder, GPT-6.2 Astra, Claude Fable 5.2 |
+| Open Source | Kimi K3.1 Pro, Tencent Hy4, DeepSeek V4.1 Flash 1017, GLM 5.3, Inkling 2 Small, MiMo-V2.6-Pro |
 
 The release is validated (every level filled, one model per provider, economy < balanced < frontier
-on the first model's price) before it is stored in `model_catalog` and used; a failed refresh keeps the
+on the first model's price, every Open Source model publishing its weights) before it is stored in `model_catalog` and used; a failed refresh keeps the
 last good release, and `tiers.json` is the snapshot shipped with Lyst until the first refresh. Lyst
 refreshes when the stored release is over a day old (in the background, when Settings is opened) and
 on **Refresh models and prices from OpenRouter** in Settings › Installation, which writes the changes
@@ -53,12 +75,14 @@ endpoints, as chat does. Long answers and reasoning keep each model's default.
 stopped, is a failed attempt (`empty` in `llm_calls`). The next model in the walk is tried, and with
 none left the call fails, so the computed answer stands.
 
-**Who chooses.** An installation administrator sets the default level, an optional pinned model, and
-the highest level a workspace may choose. A workspace admin picks a level and optionally one specific
-model from the ~250 OpenRouter models Lyst can use (any provider), within that ceiling. A workspace
-whose choice is above a lowered ceiling falls back to the default.
+**Who chooses.** An installation administrator sets the default level (any of the four), an optional
+pinned model, and the highest price level a workspace may choose. A workspace admin picks a level and
+optionally one specific model from the ~250 OpenRouter models Lyst can use (any provider), within that
+ceiling. Open Source is not a step on the price ladder: it may be chosen while its dearest model costs no
+more per typical call than the ceiling's dearest model. A workspace whose choice is above a lowered ceiling
+falls back to the default.
 
-**Cost information.** Settings › Inference shows each level's first model, its fallbacks, OpenRouter's
+**Cost information.** Settings › Models & Voice shows each level's first model, its fallbacks, OpenRouter's
 per-1M-token prices, the cost per call and per 1,000 calls, the spread across the level, and every
 model's price. Estimates use the typical call until the workspace has 20 calls in 30 days, then its own
 average tokens per call (and calls per question). Model usage shows spend for the last 30 days and,
@@ -111,7 +135,8 @@ cases, busy/deferred, reserve, per-workspace limit, adaptive limit) and `tests/t
 analyst end to end on an OpenRouter-configured workspace against the stub. Live calls to the real OpenRouter
 are recorded below.
 
-`tests/test_models.py` covers the level rules on a synthetic catalog, refusal of an invalid release,
+`tests/test_models.py` covers the level rules on a synthetic catalog (including the current vendor lines and
+the Open Source rules), refusal of an invalid release,
 stored releases and change reports, the ceiling, the workspace choice through the API, and the level and
 catalog-priced cost on a recorded call. Live, 2026-11-04, against a copy of the local installation with
 its OpenRouter key: the catalog refreshed (453 models, 251 usable); an Economy call went to Claude Haiku

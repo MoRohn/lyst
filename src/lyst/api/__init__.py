@@ -159,7 +159,7 @@ class WorkspacePatch(BaseModel):
     allow_external_llm: bool | None = None
     autonomy: str | None = None
     webhook_url: str | None = None
-    llm_tier: str | None = None    # economy | balanced | frontier; "" follows the installation
+    llm_tier: str | None = None    # economy | balanced | frontier | open_source; "" follows the installation
     llm_model: str | None = None   # an OpenRouter slug used alone; "" or "auto" walks the tier
 
 
@@ -814,8 +814,10 @@ def create_app(lyst: Lyst | None = None, *, start_workers: bool = True, oidc: OI
             for k, v in body.settings.items():
                 if k not in ("LYST_LLM_TIER", "LYST_LLM_MODEL", "LYST_LLM_MAX_TIER", "LYST_EMBED_MODEL"):
                     raise ValueError(f"{k} is not an installation setting")
-                if k in ("LYST_LLM_TIER", "LYST_LLM_MAX_TIER") and v not in (None, "", "economy", "balanced", "frontier"):
-                    raise ValueError("tier must be economy, balanced or frontier")
+                if k == "LYST_LLM_TIER" and v not in (None, "", "economy", "balanced", "frontier", "open_source"):
+                    raise ValueError("tier must be economy, balanced, frontier or open_source")
+                if k == "LYST_LLM_MAX_TIER" and v not in (None, "", "economy", "balanced", "frontier"):
+                    raise ValueError("the highest tier must be economy, balanced or frontier")
                 if k == "LYST_LLM_MODEL" and v == "auto":
                     v = None
                 c.set_setting(user, k, v)
@@ -1656,8 +1658,8 @@ def create_app(lyst: Lyst | None = None, *, start_workers: bool = True, oidc: OI
             row = lyst.stores.control.query("SELECT llm_tier, llm_model FROM workspaces WHERE id = ?", [ws])[0]
             tier = row["llm_tier"] if body.llm_tier is None else (body.llm_tier or None)
             model = row["llm_model"] if body.llm_model is None else (None if body.llm_model in ("", "auto") else body.llm_model.strip())
-            if tier not in (None, "economy", "balanced", "frontier"):
-                raise ValueError("tier must be economy, balanced or frontier")
+            if tier not in (None, "economy", "balanced", "frontier", "open_source"):
+                raise ValueError("tier must be economy, balanced, frontier or open_source")
             sel = lyst.llm.selection(ws)
             reason = policy.choice_allowed(tier, model, sel.ceiling if sel else "frontier")
             if reason:
