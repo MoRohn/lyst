@@ -48,28 +48,47 @@ assumption behind it. Every number comes from a query, whether or not a model is
 
 You need [uv](https://docs.astral.sh/uv/) on macOS or Linux.
 
+**1. Install**
+
 ```bash
 git clone https://github.com/MoRohn/lyst.git && cd lyst
 uv sync --all-extras
-uv run lyst start --demo
 ```
 
-This initialises encryption (the master key goes into the OS credential store), seeds the Northwind demo
-workspace, starts the engine and the interface, and opens **http://lyst.localhost:8501**. Then ask:
-**"Why did operating margin decline last quarter?"** Lyst finds that operating margin fell from 36.0% in Q2 2026
-to 32.5% in Q3 2026, that EMEA's own margin drop (36.8% to 24.0%) explains it, and reconciles the bridge exactly.
-The story is planted in the demo data (`src/lyst/demo.py`) so the tests can check that Lyst recovers it.
+**2. Create your key and your account** (once)
 
 ```bash
-uv run lyst status          # is Lyst running here, at which address, under which PIDs (--json for scripts)
-uv run lyst stop            # stop what `lyst start` launched; never touches processes it didn't record
-uv run lyst start --check   # preflight: Python, data folder, key, database lock and ports
+uv run lyst init
+export LYST_TOKEN=$(uv run lyst token you@company.com --owner-of my_company)
 ```
 
-Run commands through `uv run` from the checkout (or `source .venv/bin/activate` first). `lyst start` is safe to
-rerun: it reuses a running Lyst, moves to the next free port when a default one is busy, and names the program
-holding the data if one is. No model is needed to try it: without one, Lyst runs on rules and templates, and adding
-one improves understanding and wording, never the numbers.
+`lyst init` stores the encryption key in your OS credential store and prints a recovery copy once: keep it
+somewhere safe and offline. `lyst token` creates your workspace with you as its owner and signs you in.
+
+**3. Start Lyst**
+
+```bash
+uv run lyst start
+```
+
+Lyst opens at **http://lyst.localhost:8501**, signed in as you. Ctrl-C stops it.
+
+**4. Add your data and ask**
+
+Home's first step is **Add a spreadsheet or connect a database**. Upload a spreadsheet, CSV, Parquet or document, or
+connect PostgreSQL, SQLite or a REST API. Lyst shows what it found before loading, studies it, and suggests
+definitions to confirm. Then ask a question about your own data, such as "Why did revenue change last quarter?"
+
+No AI model is needed to start: without one, Lyst answers with rules and templates, and adding one in
+**Settings › Models & Voice** improves understanding and wording, never the numbers.
+
+**Next time**, in a new terminal: `export LYST_TOKEN=$(uv run lyst token you@company.com)`, then `uv run lyst start`.
+
+| If you need to | Run |
+|---|---|
+| See whether Lyst is running, and where | `uv run lyst status` |
+| Stop it from another terminal | `uv run lyst stop` |
+| Check for a problem before starting | `uv run lyst start --check` |
 
 ## The interface
 
@@ -423,10 +442,9 @@ The threat model, autonomy levels and residual risks are in [docs/SECURITY.md](d
 
 | Command | What it does |
 |---|---|
-| `lyst start [--demo] [--no-browser] [--check]` | Encryption, engine and interface in one terminal; safe to rerun |
+| `lyst start [--no-browser] [--check]` | Encryption, engine and interface in one terminal; safe to rerun |
 | `lyst status [--json]` / `lyst stop` | Show or stop the Lyst that `lyst start` launched here |
 | `lyst serve` / `lyst ui` | Run the API and workers (`:8770`) or the interface (`:8501`) on their own |
-| `lyst init-demo` | Create the Northwind demo workspace and a development token |
 | `lyst token EMAIL [--owner-of WS]` | Issue an API token, optionally creating a workspace |
 | `lyst init [--recovery]` / `lyst rotate-master-key` | Initialise or restore encryption; re-key everything (engine stopped) |
 | `lyst doctor [--json] [--no-network]` | Check the installation and say how to fix each problem |
