@@ -6,7 +6,7 @@ import httpx
 
 from lyst.analyst.engine import unbacked_numbers
 from lyst.config import LLMSettings
-from lyst.llm import LLMClient
+from lyst.llm import LLMClient, policy
 
 
 def test_unbacked_numbers():
@@ -81,7 +81,7 @@ def test_openrouter_end_to_end_through_the_analyst(tmp_path, monkeypatch):
         r = app.runtime.get(owner, tid)["result"]
         assert r["answer"] == "EMEA drove the decline in operating margin."
         assert r["supporting"]["narrative_by"] == "model (numbers verified)"
-        assert bodies[0]["model"] == "anthropic/claude-haiku-5.5"  # first economy model in the catalog
+        assert bodies[0]["model"] == policy.tier_models("economy")[0]["modelId"]  # first economy model in the catalog
         rows = app.stores.control.query("SELECT workload, pool, provider, cost_usd, outcome FROM llm_calls")
         assert rows == [{"workload": "chat", "pool": "interactive", "provider": "Stub", "cost_usd": 0.00002,
                          "outcome": "ok"}]
