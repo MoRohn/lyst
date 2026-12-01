@@ -145,12 +145,13 @@ every source, check and governed query. **Brief** gives a two-line version and a
   word for everyone (approved by another admin), or your own words. The choices come from the workspace, never a
   model's guess, and every pick is re-checked and audited.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/needs-you.png" alt="An answer that needs your input, saying Margin matches more than one approved metric: COGS ratio or operating margin, then Which gross margin do you mean? with I mean COGS ratio, I mean operating margin, Always read gross margin as either one, Not needed any more and Something else"><br><b>Needs you</b>: one plain question, with choices</td>
-    <td width="50%"><img src="docs/images/verdict.png" alt="Under an answer: Keep watch, Download, Share and More, and Is this right? with Right, Partly (selected), Wrong and Undo"><br><b>Under every answer</b>: four menus and Is this right?</td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/images/verdict.png" alt="Under an answer: Keep watch, Download, Share and More, and Is this right? with Right, Partly (selected), Wrong and Undo" width="85%">
+</p>
+
+<p align="center">
+  <img src="docs/images/needs-you.png" alt="An answer that needs your input, saying Margin matches more than one approved metric: COGS ratio or operating margin, then Which gross margin do you mean? with I mean COGS ratio, I mean operating margin, Always read gross margin as either one, Not needed any more and Something else" width="70%">
+</p>
 
 Not every question needs a number. Ask what exists, how to do something or what a metric means, and Lyst replies in
 conversation from what the workspace holds, read with your permissions. A reply computes nothing, so it is never
