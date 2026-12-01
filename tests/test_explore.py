@@ -269,3 +269,29 @@ def test_a_text_column_of_mixed_date_formats_no_longer_breaks_the_catalog(lyst):
     assert ins["rows"] == 367
     t = ask(lyst, owner, "Explore support_tickets", ws=WS)
     assert t["status"] == "done" and t["result"]["status"] == "complete"
+
+
+def test_column_audit_matches_the_pandas_one_liner_and_caps_top_n():
+    df = tickets().drop(columns=["topic_truth"])
+    table, line = K.audit(df)
+    assert line == f"Shape: {df.shape} | Exact Dupes: 7"
+    assert list(table.columns) == ["dtype", "nulls", "null_pct", "unique", "sample", "top_10"]  # ids would make it 360
+    assert table.loc["tier", "unique"] == df["tier"].nunique() and table.loc["ticket_id", "sample"] == "TK00000"
+    assert table.loc["tier", "top_10"] == df["tier"].value_counts().head(10).index.tolist()
+    small, _ = K.audit(pd.DataFrame({"a": [1, 1, None], "b": ["x", "y", "x"]}))
+    assert "top_2" in small and small.loc["a", "nulls"] == 1 and small.loc["a", "null_pct"] == 33.3
+
+
+def test_exploration_leads_with_the_column_audit_and_the_script_prints_it(lyst, tmp_path):
+    owner = _open(lyst)
+    r = ask(lyst, owner, "Explore the support tickets dataset", ws=WS)["result"]
+    first = r["tables"][0]
+    assert first["title"] == "Column audit · Shape: (367, 8) | Exact Dupes: 7"
+    assert first["columns"] == ["column", "dtype", "nulls", "null_pct", "unique", "sample", "top_10"]
+    assert r["evidence"][0] == "Shape: (367, 8) | Exact Dupes: 7."
+    src = r["supporting"]["code"]["source"]
+    assert 'audit = pd.DataFrame({' in src and 'print(f"Shape: {df.shape} | Exact Dupes: {df.duplicated().sum()}")' in src
+    _held(lyst, owner, "support_tickets", tmp_path / "support_tickets.csv")
+    out = _run(src, tmp_path)
+    assert "Shape: (367, 8) | Exact Dupes: 7" in out and "top_10" in out
+

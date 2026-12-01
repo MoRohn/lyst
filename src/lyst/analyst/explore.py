@@ -146,8 +146,14 @@ def explore_dataset(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     evidence = [_evidence(total, f"{d['name']}: row count"), _evidence(r, f"{d['name']}: every column, every row read")]
     df = _typed(pd.DataFrame(r.rows, columns=cols), {c["name"]: c.get("type") for c in d.get("columns", [])})
     prof = kit.profile(df)
+    audit, shape_line = kit.audit(df)
+    top_col = audit.columns[-1]
+    audit_rows = [[str(name), str(r["dtype"]), int(r["nulls"]), float(r["null_pct"]), int(r["unique"]),
+                   None if kit.is_missing(r["sample"]) else str(r["sample"])[:80],
+                   ", ".join(str(v) for v in r[top_col])[:200]] for name, r in audit.iterrows()]
     out: dict[str, Any] = {"dataset": d["name"], "title": d.get("title") or d["name"], "rows_total": n_total,
-                           "rows_read": len(df), "profile": prof, "evidence": evidence, "mode": u.get("mode", "explore"),
+                           "rows_read": len(df), "profile": prof,
+                           "audit": {"line": shape_line, "top": top_col, "rows": audit_rows}, "evidence": evidence, "mode": u.get("mode", "explore"),
                            "types": {c["name"]: c.get("type") for c in d.get("columns", [])}}
     try:
         full = s.data.catalog(ctx.actor, ctx.workspace_id)
@@ -284,6 +290,12 @@ def result(ctx: Context) -> dict[str, Any]:
     for rel in p["relationships"][:3]:
         findings.append(f"{rel['a']} and {rel['b']} move together ({rel['measure']} {rel['value']:.2f} over "
                         f"{rel['rows']:,} rows).")
+    if au := e.get("audit"):  # the one-glance audit first: dtype, nulls, null %, distinct, a sample and the top values
+        findings.insert(0, au["line"] + ("" if e.get("rows_read", 0) >= e["rows_total"] else
+                                         f" (first {e['rows_read']:,} of {e['rows_total']:,} rows)") + ".")
+        tables.append({"title": f"Column audit · {au['line']}",
+                       "columns": ["column", "dtype", "nulls", "null_pct", "unique", "sample", au["top"]],
+                       "rows": au["rows"]})
     tables.append({"title": "Columns", "columns": ["column", "kind", "stored as", "filled", "distinct", "values"],
                    "rows": [[c["column"], c["kind"], e["types"].get(c["column"]) or c["stored_as"],
                              round(1 - c["missing_share"], 4), c["distinct"], _values(c)] for c in p["columns"]]})

@@ -112,14 +112,37 @@ def explore_script(e: dict[str, Any], question: str, ws: str | None = None) -> d
     cells = [_header(title, question, ds, e.get("version"), e["rows_total"], notes), _load_cell(ds, ws),
              _md("## Helpers", "The functions Lyst ran (pandas and NumPy only). Read them, change them, keep them."),
              _code(_module_body(eda_kit)),
-             _md("## 1. Explore", "Each column read as a person would: its kind, how full it is, its values; then every "
+             _md("## 1. Audit", "Every column at a glance: dtype, nulls, null %, distinct values, the first row's value "
+                 "and the most common values. `top_n` is the most distinct values any column has, capped at "
+                 "`TOP_N_CAP` so an id column can't make it thousands long. Nulls here are real nulls only; the "
+                 "exploration below also counts text like \"N/A\" as missing."),
+             _code('''TOP_N_CAP = 10
+
+unique = df.nunique()
+top_n = min(int(unique.max()), TOP_N_CAP)
+
+audit = pd.DataFrame({
+    "dtype": df.dtypes,
+    "nulls": df.isna().sum(),
+    "null_pct": (df.isna().mean() * 100).round(1),
+    "unique": unique,
+    "sample": df.iloc[0],
+    f"top_{top_n}": pd.Series({
+        name: col.value_counts().head(top_n).index.tolist()
+        for name, col in df.items()
+    }),
+})
+
+print(f"Shape: {df.shape} | Exact Dupes: {df.duplicated().sum()}")
+print(audit)'''),
+             _md("## 2. Explore", "Each column read as a person would: its kind, how full it is, its values; then every "
                  "problem found with its fix, and the strongest relationships between columns."),
              _code('report = profile(df)\ncolumns = pd.DataFrame(report["columns"])\nshow(columns, rows=len(columns))'),
              _code('issues = pd.DataFrame(report["issues"], columns=["column", "issue", "rows", "detail", "fix"])\n'
                    'show(issues, rows=len(issues))'),
              _code('show(pd.DataFrame(report["relationships"]))\n'
                    'show(df.describe(include="all").T, rows=len(df.columns))'),
-             _md("## 2. Clean", "The plan Lyst proposed. Edit it (remove a step, change a spelling) before applying; "
+             _md("## 3. Clean", "The plan Lyst proposed. Edit it (remove a step, change a spelling) before applying; "
                  "`clean()` returns a new frame and never drops outliers."),
              _code(f"PLAN = {_literal(p['plan'])}\n\nclean_df = clean(df, PLAN)\n"
                    "print(f\"{len(df):,} rows -> {len(clean_df):,} after cleaning\")\nshow(clean_df.dtypes.to_frame(\"type\"), "
@@ -127,14 +150,14 @@ def explore_script(e: dict[str, Any], question: str, ws: str | None = None) -> d
     if label and e.get("method") == "text":
         lfs = label.get("lfs") or {}
         cells += [
-            _md("## 3. Suggest labels",
+            _md("## 4. Suggest labels",
                 f"Topics in `{e['text_column']}`: TF-IDF, k-means (k = {label['k']}, chosen by silhouette; set `K = None` "
                 "to choose again), each group named by its most distinctive words. Rename them to what they mean."),
             _code(f'TEXT = "{e["text_column"]}"\nK = {label["k"]}\nSEED = 0\n\n'
                   "result = label_text(clean_df[TEXT], k=K, seed=SEED)\n"
                   'groups = pd.DataFrame(result["groups"])\nshow(groups[["label", "rows", "share", "words", "examples"]])\n'
                   'print("silhouette:", result["silhouette"])'),
-            _md("## 4. Weak labels from keyword rules",
+            _md("## 5. Weak labels from keyword rules",
                 "One labeling function per label: its keywords. Edit `LFS` (add words, drop clashing ones), then re-run "
                 "this cell. Coverage, overlap and conflict say how far to trust each rule."),
             _code(f"LFS = {_literal(lfs)}\n\n"
@@ -146,7 +169,7 @@ def explore_script(e: dict[str, Any], question: str, ws: str | None = None) -> d
                   'show(labeled["label"].value_counts())')]
     elif label:
         cells += [
-            _md("## 3. Suggest segments as labels",
+            _md("## 4. Suggest segments as labels",
                 f"k-means (k = {label['k']}, chosen by silhouette; set `K = None` to choose again) on standardised numbers "
                 "and one-hot categories, each group named by what sets it apart; rows with a robust z-score above 3.5 on "
                 "any number are labeled \"unusual\"."),
@@ -158,7 +181,7 @@ def explore_script(e: dict[str, Any], question: str, ws: str | None = None) -> d
                   'show(labeled["label"].value_counts())')]
     if label:
         cells += [
-            _md("## 5. What to label by hand first" if e.get("method") == "text" else "## 4. What to label by hand first",
+            _md("## 6. What to label by hand first" if e.get("method") == "text" else "## 5. What to label by hand first",
                 "Rows where the rules and topics disagree or a row sits between two groups (hardest first), and a seed "
                 "set of the most typical rows of each label to confirm the schema. Save them for your labeling tool."),
             _code('to_review = labeled.iloc[result["review"]]\nseed_set = labeled.iloc[result["seed"]]\n'
