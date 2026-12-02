@@ -42,19 +42,20 @@ adds a fourth, Open Source:
   listing publishes its Hugging Face weights (`hugging_face_id`). OpenRouter publishes no quality signal, so
   they are ranked by the Artificial Analysis Intelligence Index from its open-weights leaderboard
   (`OPEN_QUALITY` in `catalog.py`, read 2026-12-01). The level takes the best model of each of the six best
-  labs, strongest first, so Auto starts with the strongest open model. Prices, availability and the
+  labs, best value first (quality score per dollar of a typical call), so Auto starts where a call buys the most
+  quality and the strongest model is the last fallback. Prices, availability and the
   open-weights check stay live; a newly released open model is placed once the table scores it, which is
   updated with the next policy id. Open weights does not mean every licence is OSI-approved: check a model's
   licence on Hugging Face before relying on it outside OpenRouter.
 
-As refreshed on 2026-12-01 (the snapshot shipped with Lyst), cheapest first, Open Source strongest first:
+As refreshed on 2026-12-01 (the snapshot shipped with Lyst), cheapest first, Open Source best value first:
 
 | Level | Models |
 |---|---|
 | Economy | DeepSeek V4.1 Flash 1017, GPT-6 Luna, Muse Ember, Claude Haiku 5.5, Mistral Small 4, Gemini 3.5 Flash Lite |
 | Balanced | Mistral Large 4, DeepSeek V4 Pro 0813, Grok 4.20, Muse Spark 1.3, Gemini 4 Hydrogen, GPT-6.2 Sol, Claude Sonnet 5.5 |
 | Frontier | Grok 4.7, Gemini 4 Argon, Muse Wonder, GPT-6.2 Astra, Claude Fable 5.2 |
-| Open Source | Kimi K3.1 Pro, Tencent Hy4, DeepSeek V4.1 Flash 1017, GLM 5.3, Inkling 2 Small, MiMo-V2.6-Pro |
+| Open Source | DeepSeek V4.1 Flash 1017, Inkling 2 Small, GLM 5.3, MiMo-V2.6-Pro, Tencent Hy4, Kimi K3.1 Pro |
 
 The release is validated (every level filled, one model per provider, economy < balanced < frontier
 on the first model's price, every Open Source model publishing its weights) before it is stored in `model_catalog` and used; a failed refresh keeps the

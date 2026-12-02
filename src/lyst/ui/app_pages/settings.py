@@ -171,7 +171,7 @@ def model_sheet(opts: dict) -> None:
             return f"{r['vendorLabel']} · {r['modelLabel']}{tier_tag} · {price(r['input_per_m'])}/{price(r['output_per_m'])} per 1M · ≈{usd(r['per_call_usd'])}/call"
 
         model = f[1].selectbox("Model", choices, index=choices.index(cur_model), format_func=model_label,
-                               help="Auto walks the level's models in order (cheapest first; Open Source strongest first) "
+                               help="Auto walks the level's models in order (cheapest first; Open Source best value first) "
                                     "and falls back on errors, as in Acumane. "
                                     "A specific model is used alone. Models above this installation's highest allowed "
                                     "level are not listed.")
@@ -270,7 +270,8 @@ def models() -> None:
                    f"tokens × its output price (+ any per-request fee). Estimates use {basis_txt}. Prices are OpenRouter's "
                    f"published per-token prices, from {src}.\n\nEach card shows the model Lyst calls first at that level; the "
                    "others are fallbacks, used only when a call fails. Economy, Balanced and Frontier call their cheapest model "
-                   "first. Open Source calls its strongest model first, so it can cost more than the cheapest flagship. "
+                   "first. Open Source calls its best-value model first: the highest quality score per dollar among the six best "
+                   "scored open-weight labs. "
                    "What OpenRouter actually charges for each call is what Model usage records.")
         cols = st.columns(len(opts["tiers"]))
         for col, t in zip(cols, opts["tiers"], strict=True):
@@ -283,7 +284,7 @@ def models() -> None:
                     kit.chip("Not allowed", "off", head[1])
                 st.caption(t["purpose"])
                 if t["primary"]:
-                    first = "strongest" if t["id"] == "open_source" else "cheapest"
+                    first = "best-value" if t["id"] == "open_source" else "cheapest"
                     st.metric("Per call", usd(t["per_call_usd"]),
                               help=f"What one call costs on {t['primary']['modelLabel']}, the {first} model at this level and "
                               "the one Lyst calls first. Fallbacks are used only when a call fails.")

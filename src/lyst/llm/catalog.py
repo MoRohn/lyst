@@ -18,8 +18,8 @@ on demand (Settings, ``lyst models refresh``) and when the stored copy is older 
   tokens, Acumane's estimate), larger context breaking ties. Auto routing uses the first and falls back
   down the list;
 * the Open Source tier is not a price level: it lists the best-performing open-weight models (OpenRouter
-  publishes their Hugging Face weights) by an independent quality score (``OPEN_QUALITY``), one per lab,
-  strongest first.
+  publishes their Hugging Face weights) by an independent quality score (``OPEN_QUALITY``), one per lab
+  from the best-scored labs, best value first (quality score per dollar of a typical call).
 
 A release that fails validation is never stored; the last good one (or the bundled ``tiers.json``)
 stays in use. Prices shown anywhere in Lyst come from this catalog, never from constants in code.
@@ -46,7 +46,7 @@ TIER_PURPOSE = {
     "economy": "Fast, low-cost models for routine questions and high volume.",
     "balanced": "Strong mid-size models; the default for analysis.",
     "frontier": "Each provider's flagship, for the hardest reasoning.",
-    OPEN_SOURCE: "The best-performing open-weight models, strongest first.",
+    OPEN_SOURCE: "The best-performing open-weight models, best value first.",
 }
 ESTIMATE_INPUT_TOKENS = 800
 ESTIMATE_OUTPUT_TOKENS = 400
@@ -257,7 +257,7 @@ def _newest_key(m: dict) -> tuple:
 
 TIER_FIELDS = ("modelId", "modelLabel", "vendor", "context", "inputUsdPerToken", "outputUsdPerToken",
                "cachedInputUsdPerToken", "perRequestUsd", "reasoningInfo", "openWeights")
-SCHEMA = 3  # 2: models carry reasoningInfo; 3: the Open Source tier and openWeights. An older stored release is refreshed
+SCHEMA = 4  # 2: reasoningInfo; 3: the Open Source tier and openWeights; 4: Open Source best value first. An older stored release is refreshed
 
 
 def _tier_row(m: dict) -> dict:
@@ -265,7 +265,8 @@ def _tier_row(m: dict) -> dict:
 
 
 def open_source_tier(models: list[dict]) -> list[dict]:
-    """The best scored open-weight model of each lab, the best labs first (cheaper call breaking a tie)."""
+    """The best scored open-weight model of each of the best scored labs, best value first: quality score per dollar
+    of a typical call, so Auto starts where a call buys the most quality."""
     best: dict[str, dict] = {}
     for m in models:
         if not (m["vendor"] and m.get("openWeights") and m["modelId"] in OPEN_QUALITY and selectable(m)):
@@ -273,8 +274,13 @@ def open_source_tier(models: list[dict]) -> list[dict]:
         cur = best.get(m["vendor"])
         if cur is None or (OPEN_QUALITY[m["modelId"]], -typical_call_usd(m)) > (OPEN_QUALITY[cur["modelId"]], -typical_call_usd(cur)):
             best[m["vendor"]] = m
-    ranked = sorted(best.values(), key=lambda m: (-OPEN_QUALITY[m["modelId"]], typical_call_usd(m)))
-    return [_tier_row(m) for m in ranked[:OPEN_SOURCE_SIZE]]
+    top = sorted(best.values(), key=lambda m: (-OPEN_QUALITY[m["modelId"]], typical_call_usd(m)))[:OPEN_SOURCE_SIZE]
+    return [_tier_row(m) for m in sorted(top, key=lambda m: (-open_value(m), -OPEN_QUALITY[m["modelId"]]))]
+
+
+def open_value(m: dict) -> float:
+    """Quality score per dollar of a typical call: how the Open Source tier orders its models."""
+    return OPEN_QUALITY.get(m["modelId"], 0) / max(typical_call_usd(m), 1e-12)
 
 
 def select_tiers(models: list[dict]) -> dict[str, list[dict]]:
