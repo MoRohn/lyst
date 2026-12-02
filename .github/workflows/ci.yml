@@ -82,6 +82,8 @@ jobs:
       # fresh one the first questions paid start-up costs and crossed their limits (2 of 3 runs on 2026-11-17).
       - name: Evaluation suite (golden questions)
         if: matrix.shard == 1
+        env:
+          LYST_AS_OF: "2026-10-15"  # the demo data ends 2026-09-30; judge its freshness as of a fixed day
         run: uv run lyst eval --baseline docs/quality/eval-baseline.json
 
   result:

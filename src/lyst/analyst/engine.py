@@ -15,6 +15,7 @@ import hashlib
 import json
 import logging
 import math
+import os
 import re
 import statistics
 import uuid
@@ -95,6 +96,13 @@ def fmt(value: float | None, spec: MetricSpec | None = None, *, delta: bool = Fa
             return f"{s}${a / 1e3:.1f}K"
         return f"{s}${a:,.2f}"
     return f"{sign}{value:,.4g}" if abs(value) < 1000 else f"{sign}{value:,.0f}"
+
+
+def _today() -> date:
+    """Today, or the day LYST_AS_OF names: a fixed bank of static data (the demo's tests and evals) is judged as of a
+    fixed day, so its data-age warning does not start firing as the calendar moves past the data."""
+    v = os.environ.get("LYST_AS_OF")
+    return date.fromisoformat(v) if v else date.today()
 
 
 def _clean(obj: Any) -> Any:
@@ -1795,7 +1803,7 @@ def validate(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
               f"the request does not name {u['metrics'][0]}")
     c = o.get("contextualize", {})
     if c.get("period") and c["period"].get("anchor"):
-        age = (date.today() - date.fromisoformat(c["period"]["anchor"])).days
+        age = (_today() - date.fromisoformat(c["period"]["anchor"])).days
         grain_days = {"month": 31, "quarter": 92, "year": 366, "ytd": 31, "custom": 31}.get(c["period"].get("grain"), 31)
         check("source_age", age <= 2 * grain_days, f"the data ends {c['period']['anchor']}, {age} days ago", "warning")
     if c.get("period") and "current" in o:
