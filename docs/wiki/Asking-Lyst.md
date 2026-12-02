@@ -34,7 +34,7 @@ asked, names the period it used, and says plainly when it cannot answer.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/analyst-dark.png">
-  <img src="../images/analyst-light.png" alt="An answer: Verified badge, finding, why it matters, trust line, one chart and what to do" width="100%">
+  <img src="../images/analyst-light.png" alt="An answer: the finding in one sentence, the explanation under it, the trust line, a chart that states the takeaway and what to do" width="100%">
 </picture>
 
 | Part | What it holds |

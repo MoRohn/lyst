@@ -85,7 +85,7 @@ Each number above is taken from the repository's own documents: the
     </picture><br><b>A verified answer</b>: finding, trust line, one chart, what to do</td>
     <td width="50%"><picture>
       <source media="(prefers-color-scheme: dark)" srcset="../images/data-dark.png">
-      <img src="../images/data.png" alt="Data drawn as a flow from sources through datasets to approved metrics">
+      <img src="../images/data.png" alt="Data on Coverage: every dataset's rows per month, with flagged months marked">
     </picture><br><b>Data</b>: from source to the metrics it feeds</td>
   </tr>
   <tr>

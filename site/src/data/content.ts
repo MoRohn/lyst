@@ -83,14 +83,14 @@ export const capabilities: {
     icon: 'ChartNoAxesCombined',
     title: 'Analyze',
     text: 'Rigorous quantitative work, end to end. A single figure comes with its recent history, and what-ifs and forecasts read against the same last complete quarter as every other answer, never a half-loaded month.',
-    items: ['SQL', 'Sandboxed Python workbench', 'Statistics', 'Rankings by client, category or region', 'One named line per region', 'Two quarters compared, by region', 'Year over year, by member and by driver', '“Is it significant?” against its usual move', 'Headcount from the demand forecast', 'Year to date against last year’s', 'Backtested forecasts, quarter by quarter', 'What-if scenarios', 'Monte Carlo ranges', 'Fiscal quarters and years'],
+    items: ['SQL', 'Sandboxed Python workbench', 'Statistics', 'Rankings by client, category or region', 'One named line per region', 'Two quarters compared, by region', 'Year over year, region by region, read as asked', 'Size told apart from growth in “what drove it?”', '“Is it significant?” against its usual move', 'Headcount from the demand forecast', 'Year to date against last year’s', 'Backtested forecasts, quarter by quarter', 'What-if scenarios', 'Monte Carlo ranges', 'Fiscal quarters and years'],
     status: 'available',
   },
   {
     icon: 'ScanSearch',
     title: 'Investigate',
     text: 'Find what changed, and why.',
-    items: ['Data discovery', 'Data as a flow, from source to metric', 'Trends that name the month that moved', '“Why did it change?” within one segment', 'A segment the data lacks is named, not guessed', '“What should we do about EMEA?” turns its worst move into actions', '“Is our data clean?” checks every dataset you can read', 'Flagged rows reviewed in one table', 'Authoritative sources, reconciled', 'Drill-down in conversation', 'Competing hypotheses', 'Root-cause analysis'],
+    items: ['Data discovery', 'An executive summary of any dataset, with charts from every row', 'Coverage: every dataset month by month, down to the records', 'Data as a flow, from source to metric', 'Explore and start labeling messy data, with the Python that reproduces it', 'Trends that name the month that moved', '“Why did it change?” within one segment', 'A segment the data lacks is named, not guessed', '“What should we do about EMEA?” turns its worst move into actions', '“Is our data clean?” checks every dataset you can read', 'Flagged rows reviewed in one table', 'Authoritative sources, reconciled', 'Drill-down in conversation', 'Competing hypotheses', 'Root-cause analysis'],
     status: 'available',
   },
   {
@@ -104,7 +104,7 @@ export const capabilities: {
     icon: 'Workflow',
     title: 'Automate',
     text: 'Recurring work on calendar schedules that keep local time, run once after downtime, and never double up. A resumed schedule picks up from its next run rather than catching up on the ones it missed.',
-    items: ['Graph runs that plan, build, check and fix', 'Event rules, tried by dry run first', 'Approved monitors, down to one segment', 'Verified early warnings', 'Work prepared before it runs', 'Autonomy levels with daily budgets', 'Pause any schedule; resuming needs approval again'],
+    items: ['Graph runs that plan, build, check and fix', 'Event rules, tried by dry run first', 'Approved monitors, down to one segment', 'Verified early warnings', 'Work prepared before it runs', 'Autonomy levels with daily budgets', 'Pause any schedule; resuming needs approval again', 'Clear a Needs you item with ×, and undo it'],
     status: 'available',
   },
   {
@@ -118,7 +118,7 @@ export const capabilities: {
     icon: 'Sprout',
     title: 'Evolve',
     text: 'Learns from use, measurably. A person’s verdict on an answer decides what Lyst reuses, and new methods need an owner’s approval.',
-    items: ['“Is this right?” on every answer, with undo', 'A wrong answer is never reused, recalled or cited', 'A learning report counted from stored records', 'A forecast track record, checked against what arrived', 'Brain: pick anything, see its links across collections', 'Memories flagged when their data changes', 'Rules learned from repeated failures', 'Governed skills'],
+    items: ['“Is this right?” on every answer, with undo', 'A wrong answer is never reused, recalled or cited', 'A learning report counted from stored records', 'A forecast track record, checked against what arrived', 'Brain: pick anything, see its links across collections', 'Brain marks what changed since you came', 'Memories flagged when their data changes', 'Rules learned from repeated failures', 'Governed skills'],
     status: 'available',
   },
   {
@@ -153,7 +153,7 @@ export const openSource = {
     { icon: 'Code', title: 'Python-native', text: 'Analysis in the language analysts already use.' },
     { icon: 'Database', title: 'DuckDB-powered', text: 'Fast, in-process SQL on local and remote data.' },
     { icon: 'Server', title: 'Self-hostable', text: 'Deploy on a laptop, a server or your cloud.' },
-    { icon: 'Cpu', title: 'Model choice, with real costs', text: 'Economy, Balanced or Frontier levels with measured routing and automatic fallback, or a local model. Cost per call is shown.' },
+    { icon: 'Cpu', title: 'Model choice, with real costs', text: 'Economy, Balanced, Frontier or Open Source levels with measured routing and automatic fallback, or a local model. Each answer names the model that worked on it and the tokens the provider measured.' },
     { icon: 'Accessibility', title: 'Accessible by default', text: 'One design system, light and dark, phone and tablet, with every screen checked for WCAG 2.2 AA. Ids read as names and errors read as sentences.' },
     { icon: 'Puzzle', title: 'Extensible integrations', text: 'A Python SDK, MCP, an event stream and signed webhooks, plus connectors and skills as plain code. Any AI SDK client can ask Lyst and watch the work stream in.' },
     { icon: 'Unlock', title: 'No mandatory lock-in', text: 'No required proprietary AI or database service.' },
@@ -180,7 +180,7 @@ export const architecture = [
   },
   {
     layer: 'Models · your choice',
-    items: ['Economy · Balanced · Frontier', 'Local models', 'Hosted providers (optional)'],
+    items: ['Economy · Balanced · Frontier · Open Source', 'Local models', 'Hosted providers (optional)'],
     tone: 'muted',
   },
   {
@@ -280,10 +280,10 @@ export const verification = {
 export const answerLayers = {
   eyebrow: 'Calm by default',
   headline: 'The finding first. The depth when you want it.',
-  lede: 'Every answer opens on what was found, why it matters and what to do. The evidence and the method wait one click away, and four menus replace a wall of buttons.',
+  lede: 'Every answer opens on the finding in one sentence, with the why right under it and what to do. The evidence and the method wait one click away, and four menus replace a wall of buttons.',
   layers: [
-    { icon: 'Target', title: 'The finding', text: 'The result, one line on why it matters, the trust line, any caveats, one chart and what to do.' },
-    { icon: 'ListTree', title: 'Why, and the details', text: 'Evidence, tables, the explanations tested, assumptions, and the checks, data and expertise behind it.' },
+    { icon: 'Target', title: 'The finding', text: 'The answer in one sentence, the explanation under it, the trust line, any caveats, one chart that states its takeaway, and what to do.' },
+    { icon: 'ListTree', title: 'Why, and the details', text: 'The model and the tokens it used, as the provider measured them, then evidence, tables, the explanations tested, assumptions, and the checks, data and expertise behind it.' },
     { icon: 'FileSearch', title: 'Method, checks and queries', text: 'Every source, check and step of the plan, and every governed query with its SQL.' },
   ],
   verdict: {
@@ -299,9 +299,9 @@ export const surfaces = {
   lede: 'Lyst was redesigned around one idea: show the work, not the machinery. Each place opens on what matters, and everything else is one step away.',
   items: [
     { id: 'home', icon: 'Sparkles', title: 'Home', text: 'One composer. Ask, speak or pick a starter; work in flight waits in the dock.' },
-    { id: 'data', icon: 'Workflow', title: 'Data', text: 'A flow from where data comes from, through the datasets, to the metrics they feed.' },
-    { id: 'brain', icon: 'Orbit', title: 'Brain', text: 'A field of what Lyst knows. Pick anything to see what it connects to.' },
-    { id: 'settings', icon: 'Stethoscope', title: 'Settings', text: 'Seven sections in one list, and a setup that checks itself.' },
+    { id: 'data', icon: 'CalendarRange', title: 'Data', text: 'Opens on what the data covers, month by month. Pick a bar to see its records, flagged first.' },
+    { id: 'brain', icon: 'Orbit', title: 'Brain', text: 'A field of what Lyst knows that marks what changed since you came. Pick anything to see what it connects to.' },
+    { id: 'settings', icon: 'Stethoscope', title: 'Settings', text: 'Seven sections in one list, a setup that checks itself, and Start fresh without deleting data.' },
   ],
   note: 'Unedited screenshots from the private preview, on sample data, in the dark theme.',
 };
