@@ -159,7 +159,7 @@ CSS = """
 .lyst-foot-head .lyst-foot-count {color: var(--lyst-accent); font-weight: var(--lyst-weight-medium);}
 .lyst-foot-label {padding: .55rem .6rem .2rem; font-size: var(--lyst-size-xs); letter-spacing: .06em;
   text-transform: uppercase; color: var(--lyst-text-muted); font-weight: var(--lyst-weight-medium);}
-hr.lyst-foot-rule {border: 0; height: 1px; margin: .45rem .3rem; background: var(--lyst-border);}
+hr.lyst-foot-rule {border: 0 !important; height: 1px; margin: .3rem .3rem !important; background: var(--lyst-border);}
 .lyst-foot-me {display: flex; gap: .75rem; align-items: center; padding: .1rem .6rem .6rem;}
 .lyst-foot-avatar {flex: 0 0 auto; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center;
   font-weight: 650; font-size: 1.02rem; color: #fff;
