@@ -82,6 +82,7 @@ def _expected(r: dict) -> dict[str, list[str]]:
     sup, conf = r.get("supporting") or {}, r.get("confidence") or {}
     want: dict[str, list[str]] = {
         "answer": [r["answer"]],
+        "model": [av.TITLES["model"]] + av.model_lines(r),
         "evidence": [av.TITLES["evidence"]] + list(r.get("evidence") or []),
         "charts": [c["title"] for c in av.charts(r)],
         "implications": [av.TITLES["implications"]] + list(r.get("implications") or []),
@@ -136,7 +137,7 @@ def test_every_download_carries_every_element_the_answer_shows(seeded, question)
     lyst, owner = seeded
     t = ask(lyst, owner, question)
     want = _expected(t["result"])
-    assert {"answer", "checks", "queries", "rail"} <= set(want)
+    assert {"answer", "model", "checks", "queries", "rail"} <= set(want)
     texts = {k: _norm(v) for k, v in _texts(lyst, owner, t).items()}
     missing = [(fmt, element, w) for fmt, text in texts.items() for element, words in want.items()
                for w in words if w and _norm(w) not in text]

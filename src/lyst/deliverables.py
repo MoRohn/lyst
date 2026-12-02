@@ -256,6 +256,8 @@ def workbook(result: dict[str, Any], task: dict[str, Any]) -> bytes:
     r += 1
     if cav := av.caveats(result):
         items("Read first", cav, fill=PatternFill("solid", fgColor="FFF4E0"))
+    if ml := av.model_lines(result):
+        items(av.TITLES["model"], ml)
     if result.get("evidence"):
         items(av.TITLES["evidence"], result["evidence"])
     if chart_sheets:  # the chart in the flow of the finding, as on screen
@@ -357,6 +359,8 @@ def briefing(result: dict[str, Any], task: dict[str, Any]) -> str:
             out += [f"> {line}", ""]
     if cav := av.caveats(result):
         out += ["> **Read first**", ">"] + [f"> - {c}" for c in cav] + [""]
+    if ml := av.model_lines(result):
+        out += [f"## {av.TITLES['model']}", ""] + [f"- {line}" for line in ml] + [""]
     if result.get("evidence"):
         out += ["## Evidence", ""] + [f"- {i}" for i in result["evidence"]] + [""]
     for c in charts:  # every chart at full size, once, in the answer's flow
@@ -497,6 +501,8 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
         box = Table([[[Paragraph("<b>Read first</b>", base)] + bullets(cav)]], colWidths=[width])
         box.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), col("#FFF4E0")), ("BOX", (0, 0), (-1, -1), 0.5, col(WARN))]))
         story += [Spacer(1, 6), box]
+    if ml := av.model_lines(result):
+        story += section("model") + bullets(ml)
     if result.get("evidence"):
         story += section("evidence") + bullets(result["evidence"])
     for c in charts:  # every chart at full size, once, in the answer's flow
@@ -650,6 +656,8 @@ def deck(result: dict[str, Any], task: dict[str, Any]) -> bytes:
     text(sl, L + Inches(2.1), Inches(4.45), Inches(9.5), Inches(0.42), [_stamp(result, task, level=False)], 14, color=MUTED)
     if tl := av.trust_line(result):
         text(sl, L, Inches(5.1), W, Inches(0.8), [tl], 14, color=MUTED)
+    if ml := av.model_lines(result):  # what produced the answer, on the cover beside its standing
+        text(sl, L, Inches(5.85), W, Inches(1.05), [f"{av.TITLES['model']}: {ml[0]}"] + ml[1:], 11, color=MUTED)
 
     # 2. the answer
     sl = slide(av.TITLES["answer"])
