@@ -24,7 +24,7 @@ def test_a_single_figure_comes_with_the_quarters_leading_up_to_it(seeded):
     r = ask(lyst, owner, "What was revenue last quarter?")["result"]
     assert r["answer"].startswith("Revenue was $25.41M in Q3 2026")
     chart = r["charts"][0]
-    assert chart["type"] == "bar" and chart["title"] == "Revenue by quarter"
+    assert chart["type"] == "bar" and chart["title"] == "Revenue: Q3 2026 was the highest quarter of the last 8"
     assert len(chart["x"]) == 8 and chart["x"][-1] == "Q3 2026"
     q3 = _q(demo.pnl(), "2026-07-01", "2026-10-01").revenue.sum()
     assert chart["y"][-1] == pytest.approx(q3, rel=1e-9)
@@ -98,8 +98,8 @@ def test_a_split_compared_with_a_year_earlier_names_each_members_change(seeded):
     then = _q(hw, "2025-07-01", "2025-10-01").groupby("region").revenue.sum()
     change = (now - then).sort_values(ascending=False)
     assert r["confidence"]["level"] == "verified", r["answer"]  # it answers the comparison asked, so it is not flagged
-    assert r["answer"].startswith("Hardware revenue by region, Q3 2026 versus Q3 2025: " + change.index[0])
-    assert " In total " in r["answer"]
+    assert r["answer"].startswith("Hardware revenue rose in every region from Q3 2025 to Q3 2026, up ")
+    assert f"in total; {change.index[0]} added the most" in r["answer"]
     chart = r["charts"][0]
     assert chart["type"] == "bar" and chart["x"] == list(change.index)
     assert chart["y"] == pytest.approx(list(change.values), rel=1e-9)
@@ -107,7 +107,7 @@ def test_a_split_compared_with_a_year_earlier_names_each_members_change(seeded):
     assert table["columns"] == ["region", "Q3 2025", "Q3 2026", "change", "change_pct"]
     # quarter over quarter works the same way
     r = ask(lyst, owner, "Revenue by region versus the previous quarter")["result"]
-    assert "Q3 2026 versus Q2 2026" in r["answer"]
+    assert "from Q2 2026 to Q3 2026" in r["answer"]
 
 
 def test_a_data_quality_question_checks_the_data_instead_of_listing_it(seeded):
@@ -142,8 +142,7 @@ def test_year_to_date_is_compared_with_the_same_months_a_year_earlier(seeded):
     df = demo.pnl()
     now, then = _q(df, "2026-01-01", "2026-10-01").revenue.sum(), _q(df, "2025-01-01", "2025-10-01").revenue.sum()
     assert r["answer"].startswith("Revenue was ") and "in 2026 YTD" in r["answer"]
-    assert "versus 2025 YTD" in r["answer"] and "prior period" not in r["answer"]
-    assert f"({(now - then) / then:+.1%})" in r["answer"]
+    assert f"up {(now - then) / then:.1%} from 2025 YTD" in r["answer"] and "prior period" not in r["answer"]
     assert r["tables"][0]["title"] == "Revenue by product line"
 
 
@@ -232,8 +231,8 @@ def test_a_segment_ratio_investigation_verifies_and_keeps_the_acronym(seeded):
     assert not r["answer"].startswith("Not verified") and "cOGS" not in r["answer"]
     assert "COGS ratio (EMEA)" in r["answer"]
     # the history behind it is EMEA's, not the whole company's
-    quarters = next(c for c in r["charts"] if c["title"] == "COGS ratio (EMEA) by quarter")
-    assert f"was {quarters['y'][-1]:.1%} in Q3 2026" in r["answer"]
+    quarters = next(c for c in r["charts"] if c["title"].startswith("COGS ratio (EMEA)") and c.get("x", [""])[-1] == "Q3 2026")
+    assert f"to {quarters['y'][-1]:.1%} in Q3 2026" in r["answer"]
 
 
 def _studio(lyst, owner):
@@ -280,7 +279,7 @@ def test_a_why_answer_leads_with_each_members_contribution(seeded):
     lyst, owner = seeded
     r = ask(lyst, owner, "Why did operating margin decline last quarter?")["result"]
     bar = r["charts"][0]
-    assert bar["type"] == "bar" and bar["title"].startswith("What moved operating margin: each region's contribution")
+    assert bar["type"] == "bar" and bar["title"].startswith("EMEA drove all of the fall in operating margin")
     assert bar["x"][0] == "EMEA" and bar["y"][0] < 0  # the largest move first, with its sign
     table = next(t for t in r["tables"] if t["title"].startswith("Change in operating margin"))
     contribution = {row[0]: row[-1] for row in table["rows"]}
@@ -305,20 +304,20 @@ def test_next_quarters_are_forecast_quarter_by_quarter(seeded):
 def test_two_named_quarters_compare_each_member(seeded, question, earlier):
     lyst, owner = seeded
     r = ask(lyst, owner, question)["result"]
-    assert r["answer"].startswith(f"Revenue by region, Q3 2026 versus {earlier}: ")
+    assert r["answer"].startswith(f"Revenue rose in every region from {earlier} to Q3 2026, ")
     df = demo.pnl()
     q3 = _q(df, "2026-07-01", "2026-10-01").groupby("region").revenue.sum()
     start = {"Q2 2026": "2026-04-01", "Q1 2026": "2026-01-01"}[earlier]
     base = _q(df, start, pd.Timestamp(start) + pd.DateOffset(months=3)).groupby("region").revenue.sum()
-    chart = next(c for c in r["charts"] if c["title"] == f"Change in revenue by region, Q3 2026 versus {earlier}")
+    chart = next(c for c in r["charts"] if c.get("delta") and c["title"].endswith(f", {earlier} to Q3 2026"))
     assert dict(zip(chart["x"], chart["y"], strict=True)) == pytest.approx((q3 - base).to_dict())
 
 
 def test_a_year_over_year_why_explains_the_change_against_a_year_earlier(seeded):
     lyst, owner = seeded
     r = ask(lyst, owner, "What drove revenue growth year over year?")["result"]
-    assert r["answer"].startswith("Revenue was $25.41M in Q3 2026, +$2.69M (+11.8%) versus Q3 2025")
-    assert r["charts"][0]["title"].endswith("contribution, Q3 2025 to Q3 2026")
+    assert r["answer"].startswith("Revenue rose $2.69M (11.8%), from $22.72M in Q3 2025 to $25.41M in Q3 2026.")
+    assert r["charts"][0]["title"].endswith(", Q3 2025 to Q3 2026")
     assert r["confidence"]["level"] == "verified"  # the bridge closes against the year-earlier quarter
 
 
@@ -368,7 +367,7 @@ def test_what_to_do_about_a_segment_investigates_its_worst_move(seeded):
     r = ask(lyst, owner, "What should we do about EMEA?")["result"]
     assert r.get("mode") != "conversation"
     assert r["answer"].startswith("For EMEA, the figure to act on is operating margin, the one that moved most the wrong way. "
-                                  "Operating margin (EMEA) was ")
+                                  "Operating margin (EMEA) fell ")
     assert any(a.startswith("Review what changed in ") and " in EMEA in Q3 2026" in a for a in r["actions"])
     assert any(a.startswith("You asked what to do about EMEA: of the 5 approved metrics split by region")
                for a in r["supporting"]["assumptions"])

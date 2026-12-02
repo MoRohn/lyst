@@ -23,4 +23,4 @@ def test_a_wrong_premise_is_said_first(seeded):
     assert r["confidence"]["level"] == "verified"  # the numbers are still verified; only the framing is corrected
     # a true premise is answered normally
     r2 = ask(lyst, owner, "Why did operating margin decline in Q3 2026?")["result"]
-    assert r2["answer"].startswith("Operating margin was 32.5% in Q3 2026")
+    assert r2["answer"].startswith("Operating margin fell 3.5 points, from 36.0% in Q2 2026 to 32.5% in Q3 2026")

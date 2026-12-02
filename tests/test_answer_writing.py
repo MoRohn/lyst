@@ -108,7 +108,7 @@ def test_a_split_leads_with_the_largest_member_and_lists_the_rest_in_order(seede
     lyst, owner = seeded
     r = ask(lyst, owner, "What was revenue last quarter by region?")["result"]
     now = _q(demo.pnl(), "2026-07-01", "2026-10-01").groupby("region").revenue.sum().sort_values(ascending=False)
-    assert r["answer"].startswith(f"Revenue was $25.41M in Q3 2026; {now.index[0]} had the most")
+    assert r["answer"].startswith(f"Revenue was $25.41M in Q3 2026, up 1.3% from Q2 2026; {now.index[0]} had the most")
     items = r["explanation"][0]["items"]
     assert r["explanation"][0]["kind"] == "numbered" and [x.split(":")[0] for x in items] == list(now.index)
     assert r["charts"][0]["title"] == f"{now.index[0]} had the most revenue in Q3 2026"

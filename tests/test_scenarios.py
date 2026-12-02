@@ -52,10 +52,12 @@ def test_a_values_match_pandas(seeded, frame):
     for region, value in q2.groupby("region").revenue.sum().items():
         assert table[region] == pytest.approx(value, rel=1e-9)
     # the split the question asked for is in the answer itself, with each region's share of the total
-    assert "By region:" in r["answer"] and all(region in r["answer"] for region in q2.region.unique())
+    from lyst import answer_view as av
+    said = r["answer"] + " " + " ".join(av.explanation_lines(r))
+    assert all(region in said for region in q2.region.unique())
     import re
 
-    shares = [int(x) for x in re.findall(r"\((\d+)%\)", r["answer"])]
+    shares = [int(x) for x in re.findall(r"\((\d+)%\)", " ".join(av.explanation_lines(r)))]
     assert len(shares) == q2.region.nunique() and 98 <= sum(shares) <= 102
 
 

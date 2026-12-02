@@ -2305,6 +2305,7 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     # parallel findings, a numbered list for a ranking ({"kind": "paragraph"|"bullets"|"numbered", ...})
     explanation: list[dict[str, Any]] = []
     lookup, value_sentence = False, ""
+    comparisons: list[str] = []  # the figure against earlier periods, with amounts: evidence after the findings
     opens: dict[str, Any] | None = None  # the artifact this answer made or points to: viewers open it in place
 
     if pl["blockers"]:
@@ -2473,8 +2474,8 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
                 if p_ and p_["value"] is not None and cur["value"] is not None:
                     dlt = cur["value"] - p_["value"]
                     parts.append(f"{_moved(dlt, p_['value'], spec, short=True)} from {p_['period']['label']}")
-                    findings.append(f"Against {p_['period']['label']} ({fmt(p_['value'], spec)}): "
-                                    f"{_moved(dlt, p_['value'], spec)}.")
+                    comparisons.append(f"Against {p_['period']['label']} ({fmt(p_['value'], spec)}): "
+                                       f"{_moved(dlt, p_['value'], spec)}.")
             lookup = _is_lookup(u) and not o.get("breakdown")
             answer = (parts[0] + "." if lookup or len(parts) == 1 else
                       parts[0] + ", " + " and ".join(parts[1:]) + ".")
@@ -2648,6 +2649,10 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             tables.append({"title": f"{spec.title} by {bd['by'].replace('_', ' ')}", "columns": [bd["by"], "value"],
                            "rows": [[r[bd["by"]], r["value"]] for r in bd["table"]]})
             rows = [r for r in bd["table"] if r["value"] is not None]
+            if rows and u.get("rank") and not o.get("breakdown_compare"):
+                # a ranking names the members asked for; the other end of the split is evidence
+                top = max(rows, key=lambda r: r["value"])
+                findings.append(f"Highest: {top[bd['by']]} at {fmt(top['value'], spec)}.")
             # the question asked for the split, so the answer carries it: every member (up to six) with its share of an
             # additive total; rates get their values only, since shares of a ratio mean nothing
             additive = spec.format != "percent" and getattr(spec, "kind", "simple") == "simple"
@@ -2681,8 +2686,9 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
                 ordered = sorted(rows, key=lambda r: r["value"], reverse=True)
                 top = ordered[0]
                 most = "most" if additive else "highest"
-                head = (f"{_subject(spec, u.get('filters'))} {fmt(cur['value'], spec)} in {cur['period']['label']}; "
-                        if cur and cur.get("value") is not None else "")
+                # the total, against the period before (a year to date against the same months a year earlier)
+                head = (parts[0] + (f", {parts[1]}" if len(parts) > 1 else "") + "; "
+                        if cur and cur.get("value") is not None and parts else "")
                 answer = (head + f"{top[bd['by']]} had the {most}, {fmt(top['value'], spec)}"
                           + (f" ({top['value'] / total:.0%})." if additive and total else "."))
                 answer = answer[0].upper() + answer[1:]
@@ -2706,7 +2712,8 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         if o.get("anomalies", {}).get("anomalies"):
             since = str(window[0]["period"])[:10] if u.get("horizon") and window else (
                 _shift_months(c["period"]["anchor"], -12) if c.get("period") else "")
-            if u["intent"] == "explain" and prev and cur:
+            if (u["intent"] == "explain" and prev and cur and not u.get("horizon")
+                    and not re.search(r"\b(anomal|unusual|outlier|spike|over time)", u["question"], re.I)):
                 # a "why" reads the two periods it compares: an unusual month elsewhere says nothing about this change
                 since = str(prev["period"]["start"])[:10]
             recent = [a for a in o["anomalies"]["anomalies"] if str(a["period"])[:10] >= since]
@@ -2814,6 +2821,7 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
                     findings.append(f"Caution: {w}.")
                 charts.append({"type": "line", "title": f"{_named(spec, u.get('filters'))} by month", "x": [p["period"] for p in im["series"]],
                                "y": [p["value"] for p in im["series"]], "format": spec.format})
+        findings += comparisons
         if not answer and window:
             answer = _trend_headline(spec, window, u)
             if o.get("series_by") and charts and charts[-1].get("series"):
