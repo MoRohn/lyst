@@ -10,6 +10,7 @@ import streamlit as st
 
 from lyst.ui import (
     anticipate,
+    data_coverage,
     drafts,
     governance,
     integrations,
@@ -1466,6 +1467,56 @@ def header(every: list[dict]) -> None:
                 data_map_sheet(every)
 
 
+MODES = {"coverage": ":material/calendar_view_month: Coverage", "flow": ":material/account_tree: Flow"}
+
+
+def mode_switch() -> None:
+    """Coverage (what the data covers, down to the records) or Flow (where it comes from and what it feeds)."""
+    st.session_state.setdefault("data_mode", "coverage")
+    st.segmented_control("Show", list(MODES), format_func=lambda m: MODES[m], key="data_mode",
+                         label_visibility="collapsed", width="content")
+
+
+def coverage_view(every: list[dict], src: dict) -> None:
+    """Data's lead: what every dataset covers on one time axis, and under a picked bar its records (see
+    lyst.ui.data_coverage). The pick is kept in the session and the URL, so coming back finds it."""
+    pick = data_coverage.place()
+    feeds = _metrics_by_dataset()
+    q = (st.session_state.get("ds_find") or "").strip()
+    shown = [d for d in every if not q or q.lower() in (d["title"] + d["name"] + (d.get("description") or "")).lower()]
+    filters = [f"search “{q}”"] if q else []
+    cov = data_coverage.build(shown, source_of=lambda d: source_of(d, src["conns"]),
+                              source_label=lambda sid: _source_label(sid, src), health=health, feeds=feeds)
+    if pick and not pick.get("p"):  # a link to a dataset alone (Brain's "See what it covers"): its latest period
+        row = next((r for r in cov["rows"] if r["name"] == pick.get("ds")), None)
+        if row and row.get("last"):
+            data_coverage.keep(pick := {**pick, "p": row["last"]})
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key="cov_top"):
+        if cov["read"]:
+            st.html(f'<p class="lyst-cov-read">{kit._esc(cov["read"])}</p>')
+        mode_switch()
+    if not shown:
+        st.caption(f"Nothing matches “{q}”.")
+        return
+    ev = data_coverage.chart(cov, pick, filters=filters)
+    if ev:
+        if ev.get("type") == "cell":
+            data_coverage.keep({"ds": str(ev.get("ds")), "p": str(ev.get("p") or "")})
+            st.rerun()
+        elif ev.get("type") == "clear":
+            data_coverage.keep(None)
+            st.rerun()
+        elif ev.get("type") == "open":
+            _go_sheet("dataset", str(ev.get("ds")))
+    if pick:
+        d = next((x for x in every if x["name"] == pick.get("ds")), None)
+        if d is not None and d not in shown:
+            filters = [*filters, "this dataset is hidden from the chart by the search"]
+        data_coverage.evidence(d, pick, cov, filters=filters, metrics=feeds.get(pick.get("ds")) or [],
+                               open_sheet=lambda n: _go_sheet("dataset", n),
+                               to_brain=lambda n: st.switch_page("app_pages/brain.py", query_params={"sel": f"dataset:{n}"}))
+
+
 def focus(every: list[dict], src: dict) -> None:
     """Lyst's one line about the data: the dataset that most needs a look, or that everything is ready."""
     tone, sentence, flagged = read(every, src)
@@ -1497,7 +1548,7 @@ def advanced(view: str, catalog: list[dict], src: dict) -> None:
 
 
 try:
-    st.html(_CSS)
+    st.html(_CSS + data_coverage.CSS)
     catalog = api.get(f"/v1/workspaces/{ws}/datasets")
     every = enrich(catalog)
     src = sources_state()
@@ -1524,7 +1575,12 @@ try:
                 add_data()
         else:
             focus(every, src)
-            objects(every, src)
+            if (st.session_state.get("data_mode") or "coverage") == "coverage":
+                coverage_view(every, src)
+            else:
+                with st.container(horizontal=True, horizontal_alignment="right", key="cov_top"):
+                    mode_switch()
+                objects(every, src)
             then = st.session_state.pop("_data_then", None)  # a sheet's move that opens a sheet of its own
             if then == "build" and editor:
                 transforms.build()

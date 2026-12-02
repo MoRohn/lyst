@@ -172,6 +172,18 @@ def _digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
+def _iso(at: Any) -> str:
+    """A stored time as ISO 8601 in UTC (naive times are UTC already)."""
+    if isinstance(at, datetime):
+        return (at if at.tzinfo else at.replace(tzinfo=UTC)).astimezone(UTC).isoformat()
+    text = str(at).replace(" ", "T", 1)
+    try:
+        d = datetime.fromisoformat(text)
+    except ValueError:
+        return text
+    return (d if d.tzinfo else d.replace(tzinfo=UTC)).astimezone(UTC).isoformat()
+
+
 def _title(text: str, limit: int = 72) -> str:
     text = " ".join(text.split())
     return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
@@ -1097,6 +1109,27 @@ class GraphService:
 
     # -- the Brain graph -----------------------------------------------------------------------
 
+    def _version_change(self, ws: str, d: dict[str, Any]) -> str:
+        """A dataset's latest version in words: 'loaded, 396 rows', or 'v2 loaded: 396 → 408 rows'."""
+        v, rows = int(d.get("version") or 1), int(d.get("row_count") or 0)
+        if v <= 1:
+            return f"loaded, {rows:,} rows"
+        try:
+            prev = self._db(ws).query("SELECT row_count FROM dataset_versions WHERE dataset = ? AND version < ? "
+                                      "ORDER BY version DESC LIMIT 1", [d["name"], v])
+        except Exception:  # noqa: BLE001 - the change line is a courtesy; the node stands without it
+            prev = []
+        return f"v{v} loaded: {int(prev[0]['row_count'] or 0):,} → {rows:,} rows" if prev else f"v{v} loaded, {rows:,} rows"
+
+    def _defined(self, ws: str) -> dict[str, tuple[int, Any]]:
+        """Each approved metric's current version and when it was approved."""
+        try:
+            rows = self._db(ws).query("SELECT m.name, m.current_version AS v, mv.created_at FROM metrics m JOIN "
+                                      "metric_versions mv ON mv.name = m.name AND mv.version = m.current_version")
+        except Exception:  # noqa: BLE001 - as above
+            return {}
+        return {r["name"]: (int(r["v"] or 1), r["created_at"]) for r in rows}
+
     def brain(self, actor: Principal, ws: str, *, runs: bool = True, analyses: int = 60) -> dict[str, Any]:
         """Everything the Brain holds as one graph: datasets, approved metrics, business terms, documents, memory,
         business entities and their relations, analyses and artifacts, and (``runs``) graph runs, their branches
@@ -1111,6 +1144,12 @@ class GraphService:
                 nodes[nid] = {"id": nid, "kind": kind, "label": _title(label or nid.split(":", 1)[-1], 80),
                               "detail": _title(detail, 240), "status": status, **ref}
 
+        def changed(nid: str, at: Any, what: str) -> None:
+            """When a thing last changed and what the change was, from its own record (a version, a learned date)."""
+            if nid in nodes and at:
+                nodes[nid]["changed_at"] = _iso(at)
+                nodes[nid]["change"] = what
+
         def link(a: str, b: str, rel: str) -> None:
             if a != b:
                 links.append({"source": a, "target": b, "rel": rel})
@@ -1124,9 +1163,14 @@ class GraphService:
         for d in guarded(lambda: self.data.catalog(actor, ws) if self.data else []):
             node(f"dataset:{d['name']}", "dataset", d.get("title") or d["name"],
                  f"{int(d.get('row_count') or 0):,} rows · v{d.get('version')}", ref=d["name"])
+            changed(f"dataset:{d['name']}", d.get("refreshed_at"), self._version_change(ws, d))
         metrics = guarded(lambda: self.semantic.metrics(actor, ws) if self.semantic else [])
+        defined = self._defined(ws) if metrics else {}
         for m in metrics:
             node(f"metric:{m.name}", "metric", m.title, m.description or "", ref=m.name)
+            if m.name in defined:
+                v, at = defined[m.name]
+                changed(f"metric:{m.name}", at, "definition approved" if v <= 1 else f"definition revised to v{v}")
             node(f"dataset:{m.dataset}", "dataset", m.dataset, ref=m.dataset)
             link(f"metric:{m.name}", f"dataset:{m.dataset}", "reads")
         for t in guarded(lambda: self.semantic.glossary(actor, ws) if self.semantic else []):
@@ -1137,6 +1181,7 @@ class GraphService:
         for doc in guarded(lambda: self.knowledge.documents(actor, ws) if self.knowledge else []):
             nid = f"document:{doc['id']}"
             node(nid, "document", doc["title"], f"{doc.get('filename')} · {doc.get('passages')} passages", ref=doc["id"])
+            changed(nid, doc.get("added_at"), "document added")
             low = doc["title"].lower()
             for mid, words in named:
                 if any(w and w in low for w in words):
@@ -1145,6 +1190,8 @@ class GraphService:
             nid = f"memory:{mem['id']}"
             node(nid, "memory", mem["content"], f"{mem['trust']} · {mem['layer']}",
                  status="ok" if mem["trust"] in ("approved", "user_validated") else None, ref=mem["id"])
+            changed(nid, mem.get("created_at"), "taught by the team" if mem["trust"] in ("approved", "user_validated")
+                    else "learned from an answer")
             low = mem["content"].lower()
             for mid, words in named:
                 if any(w and len(w) > 2 and re.search(rf"\b{re.escape(w)}\b", low) for w in words):
@@ -1159,6 +1206,9 @@ class GraphService:
                 label = e["description"] if e["kind"] == "analysis" and e.get("description") else \
                     ((e.get("attributes") or {}).get("title") or e["name"])
                 node(f"{e['kind']}:{e['name']}", e["kind"], label, e.get("description") or "", ref=e["name"])
+                if e["kind"] in ("analysis", "artifact"):
+                    changed(f"{e['kind']}:{e['name']}", e.get("updated_at"),
+                            "answered" if e["kind"] == "analysis" else "file made")
             for r in guarded(lambda: self.knowledge.relations(actor, ws)):
                 a, b = f"{r['from_kind']}:{r['from_name']}", f"{r['to_kind']}:{r['to_name']}"
                 if a in nodes and b in nodes:

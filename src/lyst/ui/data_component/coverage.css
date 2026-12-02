@@ -1,0 +1,108 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 Rohn Springfield */
+/* Data's coverage chart. Every colour, radius, shadow and duration is a design token from the page (--lyst-*). Bars are
+   the neutral ink; only flags (bad, warn) and the pick (accent) carry colour, so what stands out is what matters. */
+:host, .cv {
+  --v-text: var(--lyst-text, #16181d); --v-muted: var(--lyst-text-muted, #5f6470); --v-raised: var(--lyst-raised, #fff);
+  --v-surface: var(--lyst-surface, #f5f6f8); --v-edge: var(--lyst-edge, transparent); --v-border: var(--lyst-border, #e3e5ea);
+  --v-accent: var(--lyst-accent, #0b6b64); --v-neutral: var(--lyst-neutral, #5b6577); --v-focus: var(--lyst-focus, #0b6b64);
+  --v-warn: var(--lyst-warn, #865a00); --v-bad: var(--lyst-bad, #b42318);
+  --v-s1: var(--lyst-shadow-1, none); --v-s2: var(--lyst-shadow-2, none);
+  --v-ease: var(--lyst-motion-ease, ease); --v-fast: var(--lyst-motion-fast, 120ms); --v-slow: var(--lyst-motion-slow, 320ms);
+  --v-pill: var(--lyst-radius-pill, 999px);
+  --name: 15rem; --end: 5.5rem; --cell-h: 2.6rem;
+}
+.cv { position: relative; color: var(--v-text); font: inherit; container-type: inline-size; padding: 1.1rem 1.2rem .9rem;
+      border-radius: 26px; background: var(--v-raised); border: 1px solid var(--v-edge); box-shadow: var(--v-s1); }
+.cv *, .cv *::before, .cv *::after { box-sizing: border-box; }
+.cv button { font: inherit; color: inherit; }
+.cv :focus-visible { outline: 2px solid var(--v-focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* what the marks mean */
+.cv-key { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 .8rem; font-size: var(--lyst-size-xs, .72rem); color: var(--v-muted); }
+.cv-key span { display: inline-flex; align-items: center; gap: .35rem; }
+.cv-key i { display: inline-block; width: .45rem; height: .45rem; border-radius: 50%; }
+.cv-key .k-dup i { background: var(--v-bad); }
+.cv-key .k-miss i { background: var(--v-warn); }
+.cv-key .k-gap i { width: .8rem; height: 0; border-radius: 0; border-top: 2px dashed var(--v-muted); }
+
+/* the grid: a name, the bars, the latest period */
+.cv-scroll { overflow-x: auto; scrollbar-width: thin; }
+.cv-grid { display: grid; gap: .15rem; min-width: 100%; }
+.cv-row { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--end); align-items: end; gap: .9rem;
+          border-radius: 14px; padding: .15rem .3rem; transition: background var(--v-fast) var(--v-ease); }
+.cv-row:not(.cv-axis):hover, .cv-row.on { background: color-mix(in srgb, var(--v-surface) 70%, transparent); }
+.cv-axis { align-items: center; padding-bottom: .1rem; }
+.cv-axis .cv-name, .cv-axis .cv-end { font-size: var(--lyst-size-xs, .72rem); color: var(--v-muted); text-transform: uppercase;
+          letter-spacing: var(--lyst-tracking-label, .06em); font-weight: 600; padding: 0; }
+.cv-ticks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); font-size: var(--lyst-size-xs, .72rem);
+            color: var(--v-muted); font-variant-numeric: tabular-nums; }
+.cv-ticks span { white-space: nowrap; border-left: 1px solid var(--v-border); padding-left: .3rem; line-height: 1.1; }
+/* a quiet line where each year begins, down the bars */
+.cv-c.yr { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--v-border) 70%, transparent); }
+
+.cv-name { display: grid; text-align: left; border: 0; background: none; cursor: pointer; padding: .3rem .2rem; border-radius: 10px;
+           min-width: 0; align-self: center; }
+.cv-name b { font-weight: var(--lyst-weight-medium, 560); font-size: var(--lyst-size-sm, .88rem); white-space: nowrap; overflow: hidden;
+             text-overflow: ellipsis; }
+.cv-name small { font-size: var(--lyst-size-xs, .72rem); color: var(--v-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-name em { font-style: normal; font-size: .68rem; font-weight: 600; color: var(--v-bad); }
+.t-warn .cv-name em { color: var(--v-warn); }
+.cv-name:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--v-border); }
+.cv-end { font-size: var(--lyst-size-xs, .72rem); color: var(--v-muted); font-variant-numeric: tabular-nums; align-self: center; white-space: nowrap; }
+
+.cv-cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: var(--cell-h); }
+.cv-c { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 100%; padding: 0 1px;
+        border: 0; background: none; cursor: pointer; border-radius: 4px; }
+.cv-c i { display: block; width: 62%; max-width: .62rem; min-width: 3px; height: calc(var(--h) * 86% + 2%); border-radius: 999px 999px 2px 2px;
+          background: color-mix(in srgb, var(--v-neutral) 42%, var(--v-surface)); transform-origin: bottom;
+          transition: background var(--v-fast) var(--v-ease), height var(--v-slow) var(--v-ease); }
+.cv.drawn .cv-c i { animation: cv-grow var(--v-slow) var(--v-ease); }
+@keyframes cv-grow { from { transform: scaleY(0); } }
+.cv-c.out i { background: transparent; }
+.cv-c.gap i { height: 0; }
+.cv-c.gap::after { content: ""; position: absolute; left: 15%; right: 15%; bottom: 0; border-top: 2px dashed var(--v-muted); }
+.cv-c.dup::before, .cv-c.miss::before { content: ""; position: absolute; top: 0; left: 50%; width: 7px; height: 7px; margin-left: -3.5px;
+          border-radius: 50%; background: var(--v-bad); box-shadow: 0 0 0 2px var(--v-raised); }
+.cv-c.miss::before { background: var(--v-warn); }
+.cv-c.dup i { background: color-mix(in srgb, var(--v-bad) 55%, var(--v-surface)); }
+.cv-c.miss i { background: color-mix(in srgb, var(--v-warn) 55%, var(--v-surface)); }
+.cv-c:hover i { background: var(--v-neutral); }
+.cv-c.dup:hover i { background: var(--v-bad); }
+.cv-c.miss:hover i { background: var(--v-warn); }
+/* the picked period, down every row, and the picked bar itself */
+.cv-c.col { background: color-mix(in srgb, var(--v-accent) 8%, transparent); }
+.cv-c[aria-selected="true"] { background: color-mix(in srgb, var(--v-accent) 16%, transparent); box-shadow: inset 0 0 0 2px var(--v-accent); }
+.cv-c[aria-selected="true"] i { background: var(--v-accent); }
+.cv.has-sel .cv-c i { opacity: .55; }
+.cv.has-sel .cv-row.on .cv-c i, .cv.has-sel .cv-c.col i { opacity: 1; }
+
+.cv-tip { position: absolute; z-index: 5; pointer-events: none; padding: .35rem .6rem; border-radius: 10px; background: var(--v-text);
+          color: var(--v-raised); font-size: var(--lyst-size-xs, .72rem); white-space: nowrap; box-shadow: var(--v-s2); }
+.cv-none p { margin: .7rem .3rem 0; font-size: var(--lyst-size-xs, .72rem); color: var(--v-muted); display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.cv-none button { border: 1px solid var(--v-border); background: var(--v-raised); border-radius: var(--v-pill); padding: .2rem .65rem; cursor: pointer;
+                  font-size: var(--lyst-size-xs, .72rem); }
+.cv-none button span { color: var(--v-muted); margin-left: .2rem; }
+
+/* narrow: each dataset's name sits over its bars, held at the left while the bars scroll sideways under it, and the
+   bars stay wide enough to pick with a finger; the chart opens on the latest periods */
+@container (max-width: 640px) {
+  .cv { padding: .9rem .6rem .7rem; border-radius: 20px; }
+  .cv-grid { min-width: calc(var(--n) * 1.45rem); gap: .35rem; }
+  .cv-row { grid-template-columns: minmax(0, 1fr); gap: .1rem; padding: .25rem 0; }
+  .cv-axis .cv-name, .cv-end { display: none; }
+  .cv-name { position: sticky; left: 0; justify-self: start; width: max-content; max-width: 78vw; padding: .1rem .2rem; }
+  .cv-name small { display: none; }
+  .cv-name { display: flex; gap: .5rem; align-items: baseline; }
+  .cv-cells { --cell-h: 2.75rem; }
+  .cv-key { gap: .3rem .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv *, .cv *::before, .cv *::after { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .cv-c i { forced-color-adjust: none; background: CanvasText; }
+  .cv-c[aria-selected="true"] { outline: 3px solid Highlight; }
+  .cv-c.dup::before, .cv-c.miss::before { background: Highlight; }
+}

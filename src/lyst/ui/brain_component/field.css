@@ -12,6 +12,8 @@
   --k-s1: var(--lyst-shadow-1, none); --k-s2: var(--lyst-shadow-2, none);
   --k-ease: var(--lyst-motion-ease, ease); --k-fast: var(--lyst-motion-fast, 120ms); --k-base: var(--lyst-motion-base, 200ms);
   --k-slow: var(--lyst-motion-slow, 320ms); --k-pill: var(--lyst-radius-pill, 999px);
+  /* change has its own colour: never a kind's, never health's */
+  --k-change: var(--lyst-info, #0b5cad);
 }
 .k { color: var(--k-text); font: inherit; container-type: inline-size; }
 .k *, .k *::before, .k *::after { box-sizing: border-box; }
@@ -44,6 +46,9 @@
 .k-col.on { background: var(--k-raised); box-shadow: var(--k-s2); color: var(--k-text); font-weight: var(--lyst-weight-medium, 560); }
 .k-col span { font-variant-numeric: tabular-nums; color: var(--k-muted); font-weight: 400; }
 .k-col .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--c, var(--k-muted)); }
+.k-col em { font-style: normal; font-size: .68rem; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--k-raised);
+             background: var(--k-change); border-radius: var(--k-pill); min-width: 1.05rem; height: 1.05rem; padding: 0 .3rem;
+             display: inline-grid; place-items: center; margin-left: -.1rem; }
 .k-col[data-col="all"] .dot { background: conic-gradient(var(--k-accent) 0 33%, var(--k-neutral) 0 66%, var(--k-floor-b) 0); }
 
 /* the field: a soft lit ground, no grid lines, no chrome */
@@ -68,6 +73,15 @@
 .k-hint { position: absolute; left: 0; right: 0; bottom: .8rem; margin: 0; text-align: center; pointer-events: none;
           font-size: var(--lyst-size-xs, .72rem); color: var(--k-muted); transition: opacity var(--k-base); }
 .k.has-sel .k-hint { opacity: 0; }
+/* what the marks mean, always in view: size, the change mark, health */
+.k-key { margin: .6rem .4rem 0; display: flex; gap: .4rem 1.1rem; flex-wrap: wrap; min-height: 1rem;
+         font-size: var(--lyst-size-xs, .72rem); color: var(--k-muted); }
+.k-key span { display: inline-flex; align-items: center; gap: .35rem; }
+.k-key i { width: .55rem; height: .55rem; border-radius: 50%; display: inline-block; flex: none; }
+.k-key-size i { background: var(--k-neutral); width: .4rem; height: .4rem; box-shadow: .55rem 0 0 .15rem var(--k-neutral); margin-right: .55rem; }
+.k-key-change i { background: var(--k-change); box-shadow: 0 0 0 2px var(--k-raised); }
+.k-key-health i { outline: 2px solid var(--k-warn); outline-offset: 1px; background: transparent; width: .45rem; height: .45rem; }
+.k-key-gone i { border: 1.5px dashed var(--k-muted); background: transparent; }
 
 /* a thing: its mark, and its name beside it when it matters */
 .k-n { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .45rem;
@@ -106,17 +120,42 @@
 /* searching: matches light up */
 .k.has-q:not(.has-sel) .k-n:not(.hit) { opacity: .3; }
 .k-n.hit i { box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 25%, transparent); }
+/* changed in the chosen window: a small blue mark on the thing, like an unread mark */
+.k-n i { position: relative; }
+.k-n.chg i::after { content: ""; position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; border-radius: 50%;
+                    background: var(--k-change); box-shadow: 0 0 0 2px var(--k-raised); }
+.k-term.chg i::after { top: -5px; right: auto; left: -5px; }
+/* it changed while you were looking: one ripple as it arrives */
+.k-n.pulse i::before { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--k-change);
+                       animation: k-ripple 1.2s var(--k-ease) 2; pointer-events: none; }
+@keyframes k-ripple { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+.k-n.pulse span { opacity: 1; background: color-mix(in srgb, var(--k-change) 12%, var(--k-raised)); box-shadow: var(--k-s1); }
+/* gone since you came: its slot drawn as an outline until it is put down */
+.k-n.gone i { background: transparent !important; box-shadow: none !important; border: 1.5px dashed var(--k-muted); }
+.k-n.gone span { color: var(--k-muted); text-decoration: line-through; }
+.k-n.gone:not([aria-pressed="true"]) { opacity: .55; }
 /* health only as a small ring, never as a kind */
 .k-n.s-warn i { outline: 2px solid var(--k-warn); outline-offset: 2px; }
 .k-n.s-bad i { outline: 2px solid var(--k-bad); outline-offset: 2px; }
 
+.k-picked { display: none; }
 @container (max-width: 560px) {
-  .k-field { height: 30rem; border-radius: 20px; }
+  .k-field { height: 30rem; border-radius: 20px; transition: height var(--k-slow) var(--k-ease); }
+  .k.has-sel .k-field { height: 24rem; }
+  .k.has-sel .k-picked { display: flex; position: absolute; left: .6rem; right: .6rem; bottom: .6rem; margin: 0; z-index: 6;
+    flex-wrap: wrap; align-items: baseline; gap: .1rem .4rem; padding: .5rem .75rem; border-radius: 14px;
+    background: color-mix(in srgb, var(--k-raised) 94%, transparent); box-shadow: var(--k-s2); font-size: var(--lyst-size-sm, .84rem);
+    pointer-events: none; }
+  .k-picked span { margin-left: auto; font-size: var(--lyst-size-xs, .72rem); color: var(--k-muted); }
+  .k-picked span::after { content: " ↓"; }
   .k-n span { max-width: 9rem; font-size: var(--lyst-size-xs, .72rem); }
+  .k-key { gap: .3rem .8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .k *, .k *::before, .k *::after { animation: none !important; transition: none !important; }
   .k-links path { stroke-dashoffset: 0; }
+  /* no ripple: the arrival is still marked (the blue mark and the named label) and announced */
+  .k-n.pulse i::before { display: none; }
 }
 @media (forced-colors: active) {
   .k-n i { forced-color-adjust: none; background: CanvasText; }
