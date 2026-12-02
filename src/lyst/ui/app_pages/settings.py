@@ -4,7 +4,6 @@
 Voice, Privacy & Security, Preferences, Advanced), Lyst's own check of the setup above them, and every technical control
 (catalogs, model pins, installation policy, the full audit trail) one step further, in a sheet."""
 
-import math
 
 import pandas as pd
 import streamlit as st
@@ -127,19 +126,7 @@ def credential_panel(scope_kind: str, scope_id: str | None, *, title: str, intro
                     _reauth(e)
 
 
-def usd(v: float | None, *, per: int = 1) -> str:
-    """Dollar amounts too small for cents keep two significant digits, never scientific notation:
-    $0.000096, $0.0014, $0.40, $1.40, $1,204."""
-    if v is None:
-        return "n/a"
-    v *= per
-    if v >= 100:
-        return f"${v:,.0f}"
-    if v >= 1:
-        return f"${v:,.2f}"
-    if v <= 0:
-        return "$0"
-    return f"${v:.{max(2, 1 - math.floor(math.log10(v)))}f}"
+usd = model_key.usd  # one money format for Settings and Home's key sheet
 
 
 def price(v: float) -> str:

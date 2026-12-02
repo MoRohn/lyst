@@ -25,6 +25,13 @@ def test_who_is_asked_and_where_the_key_goes():
     assert model_key.scope(member) is None and model_key.scope(None) is None
 
 
+def test_money_never_uses_scientific_notation():
+    assert model_key.usd(9.6e-05) == "$0.000096" and model_key.usd(0.0014) == "$0.0014" and model_key.usd(None) == "n/a"
+    t = {"label": "Balanced", "per_call_usd": 0.0014, "purpose": "Strong mid-size models.", "primary": {"modelLabel": "M"}}
+    assert model_key.level_label(t) == "**Balanced** · about $0.0014 per call"
+    assert model_key.level_caption(t) == "Strong mid-size models. M first, with fallbacks."
+
+
 def test_home_first_line_is_the_key_then_data():
     k = home._focus([], [], False, key=True)
     assert k["key"] is True and "OpenRouter" in k["title"] and k["kicker"] == "First"
@@ -58,6 +65,9 @@ def test_fresh_install_opens_the_key_sheet_once(fresh):
     assert not at.exception, [e.value for e in at.exception]
     body = _texts(at)
     assert "through **OpenRouter**" in body and "openrouter.ai/settings/keys" in body
+    level = next(r for r in at.radio if r.label == "Model level")  # the four levels of Settings › Models & Voice
+    assert [o.split("**")[1] for o in level.options] == ["Open Source", "Economy", "Balanced", "Frontier"]
+    assert level.value == "balanced" and all("per call" in o and "e-" not in o for o in level.options)
     field = next(t for t in at.text_input if t.label == "OpenRouter API key")
     assert field.proto.type == field.proto.PASSWORD
     assert _bar_of(at)["hero"]["focus"]["kicker"] == "Needs you"  # the seeded question waiting on the person outranks it
@@ -111,6 +121,7 @@ def test_once_the_key_is_set_nothing_asks_again(fresh, monkeypatch):
     at = AppTest.from_file("../src/lyst/ui/app.py", default_timeout=30)
     at.run()
     next(t for t in at.text_input if t.label == "OpenRouter API key").input("sk-or-v1-abc")
+    next(r for r in at.radio if r.label == "Model level").set_value("open_source")
     real = client_mod.Client.get  # from now on the engine reports a connected model
     monkeypatch.setattr(client_mod.Client, "get", lambda self, path, **kw: (
         {**real(self, path, **kw), "model": {"name": "m", "provider": "openrouter"}} if path.endswith("/settings") else real(self, path, **kw)))
@@ -118,5 +129,7 @@ def test_once_the_key_is_set_nothing_asks_again(fresh, monkeypatch):
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     assert sent == {"key": "sk-or-v1-abc", "where": ("installation", None)}
+    row = fresh.stores.control.query("SELECT llm_tier, llm_model FROM workspaces WHERE id = 'northwind'")[0]
+    assert row == {"llm_tier": "open_source", "llm_model": None}  # the level chosen in the sheet, walked automatically
     assert "through **OpenRouter**" not in _texts(at) and "sk-or-v1-abc" not in _texts(at)
     assert not (_bar_of(at)["hero"]["focus"] or {}).get("key")
