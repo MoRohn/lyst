@@ -53,8 +53,8 @@ def test_release_follows_acumane_policy():
     assert ids["economy"] == ["anthropic/claude-haiku-9", "google/gemini-9-flash-lite", "openai/gpt-9-mini"]
     assert ids["balanced"] == ["x-ai/grok-9.20", "google/gemini-9-flash", "anthropic/claude-sonnet-9", "openai/gpt-8"]
     assert ids["frontier"] == ["x-ai/grok-9.7", "google/gemini-9-pro", "anthropic/claude-opus-9", "openai/gpt-9"]
-    # open source: the best scored open-weight model of each lab, strongest first
-    assert ids["open_source"] == ["moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3"]
+    # open source: the best scored open-weight model of each lab, best value (score per dollar of a call) first
+    assert ids["open_source"] == ["z-ai/glm-5.3", "moonshotai/kimi-k3.1-pro"]
     assert all(m["openWeights"] for m in rel["tiers"]["open_source"])
     # each cost tier is ordered by a typical call (800 in, 400 out), cheapest first
     for t in catalog.COST_TIERS:
@@ -111,13 +111,14 @@ def test_open_source_tier_needs_published_weights():
     assert "does not publish its weights" in "; ".join(catalog.validate(bad))
     empty = {**rel, "tiers": {**rel["tiers"], "open_source": []}}
     assert "open_source has no models" in catalog.validate(empty)
-    # labs beyond the tier's size are left out; the strongest come first
+    # labs beyond the tier's size are left out; the six best scored labs are ordered by value
     many = catalog.build_release({"data": PAYLOAD["data"] + [
         row(mid, 1e-7, 5e-7, hugging_face_id=mid) for mid in catalog.OPEN_QUALITY]})
     os_ids = [m["modelId"] for m in many["tiers"]["open_source"]]
-    assert len(os_ids) == catalog.OPEN_SOURCE_SIZE and os_ids[0] == "moonshotai/kimi-k3.1-pro"
-    scores = [catalog.OPEN_QUALITY[m] for m in os_ids]
-    assert scores == sorted(scores, reverse=True)
+    assert len(os_ids) == catalog.OPEN_SOURCE_SIZE and "moonshotai/kimi-k3.1-pro" in os_ids
+    assert os_ids[0] == "deepseek/deepseek-v4.1-flash-1017" and os_ids[-1] == "moonshotai/kimi-k3.1-pro"
+    values = [catalog.open_value(m) for m in many["tiers"]["open_source"]]
+    assert values == sorted(values, reverse=True)
     assert len({catalog.vendor_of(m) for m in os_ids}) == len(os_ids)
 
 
@@ -176,7 +177,7 @@ def test_selection_order_and_ceiling():
         # Open Source walks the open-weight models strongest first; it is allowed while its dearest model fits the
         # ceiling's price, and a ceiling is always a step on the price ladder
         s = policy.resolve(workspace=("open_source", None))
-        assert (s.tier, s.attempts) == ("open_source", ("moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3"))
+        assert (s.tier, s.attempts) == ("open_source", ("z-ai/glm-5.3", "moonshotai/kimi-k3.1-pro"))
         assert policy.tier_of("open-source") == "open_source" and policy.ceiling_of("open_source") == "frontier"
         assert policy.choice_allowed("open_source", None, "balanced") is None
         assert "Open Source level costs more" in policy.choice_allowed("open_source", None, "economy")
@@ -207,10 +208,10 @@ def test_api_choice_options_and_usage(seeded, monkeypatch):
         with TestClient(create_app(lyst, start_workers=False)) as c:
             o = c.get("/v1/workspaces/northwind/model-options", headers=h).json()
             assert o["selection"]["tier"] == "balanced" and o["selection"]["source"] == "default"
-            assert [t["id"] for t in o["tiers"]] == ["economy", "balanced", "frontier", "open_source"]
-            assert o["tiers"][3]["label"] == "Open Source" and o["tiers"][3]["primary"]["vendorLabel"] == "Moonshot AI"
+            assert [t["id"] for t in o["tiers"]] == ["open_source", "economy", "balanced", "frontier"]
+            assert o["tiers"][0]["label"] == "Open Source" and o["tiers"][0]["primary"]["vendorLabel"] == "Z.ai"
             assert o["basis"] == {"observed": False, "calls": 0, "input_tokens": 800, "output_tokens": 400, "calls_per_question": None}
-            eco = o["tiers"][0]
+            eco = o["tiers"][1]
             assert eco["primary"]["modelId"] == "anthropic/claude-haiku-9"
             assert eco["primary"]["input_per_m"] == pytest.approx(0.1) and eco["primary"]["output_per_m"] == pytest.approx(0.5)
             assert eco["per_call_usd"] == pytest.approx(0.00028)
@@ -229,10 +230,10 @@ def test_api_choice_options_and_usage(seeded, monkeypatch):
             r = c.patch("/v1/workspaces/northwind/settings", json={"llm_tier": "frontier"}, headers=h)
             assert r.status_code == 403 and "up to balanced" in r.text
             o = c.get("/v1/workspaces/northwind/model-options", headers=h).json()
-            assert [t["allowed"] for t in o["tiers"]] == [True, True, False, True]
+            assert [t["allowed"] for t in o["tiers"]] == [True, True, True, False]
             # Open Source can be chosen under that ceiling and be the installation default, but is not a ceiling
             assert c.patch("/v1/workspaces/northwind/settings", json={"llm_tier": "open_source"}, headers=h).status_code == 200
-            assert lyst.llm.models("northwind")[0] == "moonshotai/kimi-k3.1-pro"
+            assert lyst.llm.models("northwind")[0] == "z-ai/glm-5.3"
             c.patch("/v1/workspaces/northwind/settings", json={"llm_tier": ""}, headers=h)
             assert c.patch("/v1/installation", json={"settings": {"LYST_LLM_TIER": "open_source"}}, headers=h).status_code == 200
             assert c.patch("/v1/installation", json={"settings": {"LYST_LLM_MAX_TIER": "open_source"}}, headers=h).status_code >= 400

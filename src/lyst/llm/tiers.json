@@ -1,6 +1,6 @@
 {
  "source": "bundled",
- "schema": 3,
+ "schema": 4,
  "policyId": "latest-flagship-2026-12",
  "lastRefreshedAt": "2026-12-01T12:40:00+00:00",
  "modelCount": 472,
@@ -395,47 +395,6 @@
   ],
   "open_source": [
    {
-    "modelId": "moonshotai/kimi-k3.1-pro",
-    "modelLabel": "Kimi K3.1 Pro",
-    "vendor": "moonshot",
-    "context": 1048576,
-    "inputUsdPerToken": 2.53e-07,
-    "outputUsdPerToken": 8.8e-06,
-    "cachedInputUsdPerToken": 1.8e-07,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": false,
-     "defaultOn": true,
-     "efforts": [
-      "max",
-      "high",
-      "low",
-      "none"
-     ]
-    },
-    "openWeights": true
-   },
-   {
-    "modelId": "tencent/hy4",
-    "modelLabel": "Hy4",
-    "vendor": "tencent",
-    "context": 1048576,
-    "inputUsdPerToken": 4.17e-07,
-    "outputUsdPerToken": 1.2505e-06,
-    "cachedInputUsdPerToken": 2.1e-08,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": false,
-     "defaultOn": true,
-     "efforts": [
-      "high",
-      "low",
-      "none"
-     ]
-    },
-    "openWeights": true
-   },
-   {
     "modelId": "deepseek/deepseek-v4.1-flash-1017",
     "modelLabel": "DeepSeek V4.1 Flash 1017",
     "vendor": "deepseek",
@@ -452,26 +411,6 @@
       "high",
       "low",
       "none"
-     ]
-    },
-    "openWeights": true
-   },
-   {
-    "modelId": "z-ai/glm-5.3",
-    "modelLabel": "GLM 5.3",
-    "vendor": "zai",
-    "context": 1048576,
-    "inputUsdPerToken": 6.99e-08,
-    "outputUsdPerToken": 1.4e-06,
-    "cachedInputUsdPerToken": 6.89e-08,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": true,
-     "defaultOn": true,
-     "efforts": [
-      "max",
-      "high",
-      "low"
      ]
     },
     "openWeights": true
@@ -499,6 +438,26 @@
     "openWeights": true
    },
    {
+    "modelId": "z-ai/glm-5.3",
+    "modelLabel": "GLM 5.3",
+    "vendor": "zai",
+    "context": 1048576,
+    "inputUsdPerToken": 6.99e-08,
+    "outputUsdPerToken": 1.4e-06,
+    "cachedInputUsdPerToken": 6.89e-08,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": true,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "high",
+      "low"
+     ]
+    },
+    "openWeights": true
+   },
+   {
     "modelId": "xiaomi/mimo-v2.6-pro",
     "modelLabel": "MiMo-V2.6-Pro",
     "vendor": "xiaomi",
@@ -511,6 +470,47 @@
      "mandatory": false,
      "defaultOn": false,
      "efforts": []
+    },
+    "openWeights": true
+   },
+   {
+    "modelId": "tencent/hy4",
+    "modelLabel": "Hy4",
+    "vendor": "tencent",
+    "context": 1048576,
+    "inputUsdPerToken": 4.17e-07,
+    "outputUsdPerToken": 1.2505e-06,
+    "cachedInputUsdPerToken": 2.1e-08,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": false,
+     "defaultOn": true,
+     "efforts": [
+      "high",
+      "low",
+      "none"
+     ]
+    },
+    "openWeights": true
+   },
+   {
+    "modelId": "moonshotai/kimi-k3.1-pro",
+    "modelLabel": "Kimi K3.1 Pro",
+    "vendor": "moonshot",
+    "context": 1048576,
+    "inputUsdPerToken": 2.53e-07,
+    "outputUsdPerToken": 8.8e-06,
+    "cachedInputUsdPerToken": 1.8e-07,
+    "perRequestUsd": 0.0,
+    "reasoningInfo": {
+     "mandatory": false,
+     "defaultOn": true,
+     "efforts": [
+      "max",
+      "high",
+      "low",
+      "none"
+     ]
     },
     "openWeights": true
    }

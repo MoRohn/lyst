@@ -4,6 +4,8 @@
 Voice, Privacy & Security, Preferences, Advanced), Lyst's own check of the setup above them, and every technical control
 (catalogs, model pins, installation policy, the full audit trail) one step further, in a sheet."""
 
+import math
+
 import pandas as pd
 import streamlit as st
 
@@ -114,7 +116,8 @@ def credential_panel(scope_kind: str, scope_id: str | None, *, title: str, intro
 
 
 def usd(v: float | None, *, per: int = 1) -> str:
-    """Dollar amounts too small for cents keep their significant digits: $0.00028, $1.40, $1,204."""
+    """Dollar amounts too small for cents keep two significant digits, never scientific notation:
+    $0.000096, $0.0014, $0.40, $1.40, $1,204."""
     if v is None:
         return "n/a"
     v *= per
@@ -122,7 +125,9 @@ def usd(v: float | None, *, per: int = 1) -> str:
         return f"${v:,.0f}"
     if v >= 1:
         return f"${v:,.2f}"
-    return f"${v:.2g}" if v >= 0.0001 else f"${v:.1e}"
+    if v <= 0:
+        return "$0"
+    return f"${v:.{max(2, 1 - math.floor(math.log10(v)))}f}"
 
 
 def price(v: float) -> str:
@@ -166,7 +171,7 @@ def model_sheet(opts: dict) -> None:
             return f"{r['vendorLabel']} · {r['modelLabel']}{tier_tag} · {price(r['input_per_m'])}/{price(r['output_per_m'])} per 1M · ≈{usd(r['per_call_usd'])}/call"
 
         model = f[1].selectbox("Model", choices, index=choices.index(cur_model), format_func=model_label,
-                               help="Auto walks the level's models in order (cheapest first; Open Source strongest first) "
+                               help="Auto walks the level's models in order (cheapest first; Open Source best value first) "
                                     "and falls back on errors, as in Acumane. "
                                     "A specific model is used alone. Models above this installation's highest allowed "
                                     "level are not listed.")
@@ -261,9 +266,13 @@ def models() -> None:
                else f"the snapshot shipped with Lyst ({fetched}); it is replaced by OpenRouter's live catalog on the next refresh")
         basis_txt = (f"this workspace's average call over 30 days ({b['input_tokens']:,} tokens in, {b['output_tokens']:,} out)"
                      if b["observed"] else "a typical call of 800 tokens in and 400 out")
-        st.caption("Estimated cost per call at each level.", help=f"Prices are OpenRouter's published per-token prices, "
-                   f"from {src}. Estimates use {basis_txt}; the cost OpenRouter reports for each call is what Model usage "
-                   "records.")
+        st.caption("Estimated cost per call at each level.", help=f"Per call = input tokens × the model's input price + output "
+                   f"tokens × its output price (+ any per-request fee). Estimates use {basis_txt}. Prices are OpenRouter's "
+                   f"published per-token prices, from {src}.\n\nEach card shows the model Lyst calls first at that level; the "
+                   "others are fallbacks, used only when a call fails. Economy, Balanced and Frontier call their cheapest model "
+                   "first. Open Source calls its best-value model first: the highest quality score per dollar among the six best "
+                   "scored open-weight labs. "
+                   "What OpenRouter actually charges for each call is what Model usage records.")
         cols = st.columns(len(opts["tiers"]))
         for col, t in zip(cols, opts["tiers"], strict=True):
             with col.container(border=True):
@@ -275,9 +284,13 @@ def models() -> None:
                     kit.chip("Not allowed", "off", head[1])
                 st.caption(t["purpose"])
                 if t["primary"]:
-                    st.metric("Per call", usd(t["per_call_usd"]), help="On the tier's first model, with the token counts above.")
+                    first = "best-value" if t["id"] == "open_source" else "cheapest"
+                    st.metric("Per call", usd(t["per_call_usd"]),
+                              help=f"What one call costs on {t['primary']['modelLabel']}, the {first} model at this level and "
+                              "the one Lyst calls first. Fallbacks are used only when a call fails.")
                     lo, hi = t["range_usd"]
-                    st.caption(md(f"{usd(t['per_call_usd'], per=1000)} per 1,000 calls · {usd(lo)} to {usd(hi)} across the tier"
+                    st.caption(md(f"{usd(t['per_call_usd'], per=1000)} per 1,000 calls · {usd(lo)} to {usd(hi)} across its "
+                                  f"{len(t['models'])} models"
                                   + (f" · about {usd(t['primary']['per_question_usd'])} per question" if t["primary"].get("per_question_usd") else "")))
                     st.markdown(md(f"{t['primary']['modelLabel']} first, then {len(t['models']) - 1} fallbacks"))
                     st.caption(md(per_m(t["primary"])))

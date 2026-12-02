@@ -462,7 +462,7 @@ OpenRouter's live catalog:
 | **Economy** | Each provider's fast line (Claude Haiku, GPT Luna, Gemini Flash Lite, Muse Ember, DeepSeek Flash, …) | High volume, simple questions |
 | **Balanced** (default) | The mid lines (Claude Sonnet, GPT Sol, Gemini 4 Hydrogen, Muse Spark, Mistral Large, …) | Most work |
 | **Frontier** | The flagships (Claude Fable, GPT Astra, Gemini 4 Argon, Muse Wonder, Grok) | Hard investigations |
-| **Open Source** | The best-performing open-weight models, one per lab, strongest first (Kimi, Hy4, DeepSeek, GLM, …) | Keeping to models whose weights are published |
+| **Open Source** | The best-performing open-weight models, one per lab, best value first (DeepSeek, Inkling, GLM, MiMo, Hy4, Kimi) | Keeping to models whose weights are published |
 
 An administrator sets the default and a ceiling (Open Source is allowed while its dearest model fits under it),
 and Settings › Models & Voice shows prices, cost per call and 30-day spend. Routing learns from Lyst's own call
