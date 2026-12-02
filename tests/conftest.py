@@ -15,6 +15,8 @@ def _isolated_secrets(tmp_path, monkeypatch):
     monkeypatch.setenv("LYST_KEYRING", "0")
     monkeypatch.setenv("LYST_SECRETS_DIR", str(tmp_path / "no-secrets"))
     monkeypatch.setenv("LYST_CATALOG_AUTO", "0")  # never fetch OpenRouter's model list in the background during tests
+    # the demo data ends 2026-09-30: its answers are judged as of a fixed day, not the day the suite runs
+    monkeypatch.setenv("LYST_AS_OF", "2026-10-15")
     for k in ("LYST_OPENROUTER_API_KEY", "LYST_OPENBAO_URL", "LYST_OIDC_ISSUER", "LYST_DEV_INSECURE_KEYFILE"):
         monkeypatch.delenv(k, raising=False)
     yield

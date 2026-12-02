@@ -267,7 +267,7 @@ def test_an_empty_model_reply_never_replaces_the_computed_answer(seeded):
     # the gateway now treats an empty reply as a failed attempt (every model is tried first); the engine's own guard
     # still covers a reply that has text but no words
     by = r["supporting"]["narrative_by"]
-    assert r["answer"].startswith("Operating margin was 32.5%") and by.startswith("template (") and ("empty reply" in by or "no wording" in by), by
+    assert r["answer"].startswith("Operating margin fell 3.5 points") and by.startswith("template (") and ("empty reply" in by or "no wording" in by), by
 
 
 def test_colliding_headers_policies_on_normalised_names_and_private_query_history(seeded):

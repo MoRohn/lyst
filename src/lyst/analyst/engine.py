@@ -15,6 +15,7 @@ import hashlib
 import json
 import logging
 import math
+import os
 import re
 import statistics
 import uuid
@@ -97,6 +98,13 @@ def fmt(value: float | None, spec: MetricSpec | None = None, *, delta: bool = Fa
     return f"{sign}{value:,.4g}" if abs(value) < 1000 else f"{sign}{value:,.0f}"
 
 
+def _today() -> date:
+    """Today, or the day LYST_AS_OF names: a fixed bank of static data (the demo's tests and evals) is judged as of a
+    fixed day, so its data-age warning does not start firing as the calendar moves past the data."""
+    v = os.environ.get("LYST_AS_OF")
+    return date.fromisoformat(v) if v else date.today()
+
+
 def _clean(obj: Any) -> Any:
     """JSON-safe copy (numpy scalars, timestamps, NaN)."""
     if isinstance(obj, dict):
@@ -156,7 +164,9 @@ INTENT_RULES: list[tuple[str, re.Pattern]] = [
 _QUALITY_ASK = re.compile(r"\b(issues?|problems?|errors?|wrong|bad|dirty|clean|duplicat\w*|nulls?|missing|"
                           r"inconsisten\w*|gaps?|outliers?|reliable|trust)\b", re.I)
 _VS_YEAR = re.compile(r"\b(year[- ]over[- ]year|yoy|y/y|(vs\.?|versus|against|compared (to|with)) (the same \w+ )?"
-                      r"(last|a|the previous|the prior) year|a year (ago|earlier)|year[- ]on[- ]year)\b", re.I)
+                      r"(last|a|the previous|the prior) year|a year (ago|earlier)|year[- ]on[- ]year|"
+                      # "compare revenue by region last quarter with the same quarter last year"
+                      r"(with|to) the same (quarter|month|period|week) (of |in )?(last|a|the previous|the prior) year)\b", re.I)
 _VS_PRIOR = re.compile(r"\b((quarter|month)[- ](over|on)[- ](quarter|month)|qoq|q/q|mom|(vs\.?|versus|against|compared "
                        r"(to|with)) (the )?(previous|prior|last) (quarter|month))\b", re.I)
 # "Q2 and Q3 2026", "Q1 2026 vs Q3 2026": two quarters named together, the earlier one's year optional
@@ -1003,9 +1013,11 @@ def _trend_headline(spec: MetricSpec, pts: list[dict[str, Any]], u: dict[str, An
 
 
 def _compare_members(spec: MetricSpec, now: dict[str, Any], then: dict[str, Any], now_label: str,
-                     then_label: str, rank: dict[str, Any] | None = None) -> tuple[str, dict[str, Any], dict[str, Any]]:
-    """Each member of a split against an earlier period: the headline names every member's change (largest first),
-    a bar chart draws the changes, and the table holds both periods."""
+                     then_label: str, rank: dict[str, Any] | None = None
+                     ) -> tuple[str, dict[str, Any], dict[str, Any], list[dict[str, Any]]]:
+    """Each member of a split against an earlier period. The lead says which way the members moved, the total and
+    who moved most; a numbered list gives every member's two values and its change, largest first; a ranked bar
+    chart draws the changes under a title that states the takeaway, and the table holds both periods."""
     by = now["by"]
     before = {str(r[by]): r["value"] for r in then["table"]}
     rows = []
@@ -1016,11 +1028,11 @@ def _compare_members(spec: MetricSpec, now: dict[str, Any], then: dict[str, Any]
         rows.append((str(r[by]), prior, r["value"], dlt, rel))
     rows.sort(key=lambda x: (x[3] is None, -(x[3] or 0)))
     dim = by.replace("_", " ")
-
-    def said(x):
-        return f"{x[0]} {fmt(x[3], spec, delta=True)}" + (f" ({x[4]:+.1%})" if x[4] is not None else "")
-
+    dims = _plural(dim)
+    additive = spec.format != "percent" and getattr(spec, "kind", "simple") == "simple"
     moved = [x for x in rows if x[3] is not None]
+    explanation: list[dict[str, Any]] = []
+    title = f"Change in {spec.title.lower()} by {dim}, {then_label} to {now_label}"
     if rank:
         # "which region grew fastest": ordered by growth rate (points for a ratio), the members asked for first
         rate = (lambda x: x[4]) if spec.format != "percent" and all(x[4] is not None for x in moved) else (lambda x: x[3])
@@ -1036,19 +1048,54 @@ def _compare_members(spec: MetricSpec, now: dict[str, Any], then: dict[str, Any]
         answer = head + ", ".join(grew(x) for x in moved[:n])
         others = moved[n:]
         answer += (f"; then {', '.join(grew(x) for x in others[:5])}." if others else ".")
+        if additive and moved:
+            t_now, t_then = sum(x[2] for x in moved), sum(x[1] for x in moved)
+            answer += f" In total {fmt(t_now - t_then, spec, delta=True)}" + (
+                f" ({(t_now - t_then) / abs(t_then):+.1%})." if t_then else ".")
+    elif moved:
+        ups, downs = [x for x in moved if x[3] > 0], [x for x in moved if x[3] < 0]
+        span = f"from {then_label} to {now_label}"
+        if len(ups) == len(moved):
+            lead = f"{spec.title} rose in {'both' if len(moved) == 2 else 'every'} {dim if len(moved) > 2 else dims} {span}"
+        elif len(downs) == len(moved):
+            lead = f"{spec.title} fell in {'both' if len(moved) == 2 else 'every'} {dim if len(moved) > 2 else dims} {span}"
+        else:
+            lead = f"{spec.title} rose in {len(ups)} of {len(moved)} {dims} {span}"
+        if additive:
+            t_now, t_then = sum(x[2] for x in moved), sum(x[1] for x in moved)
+            lead += f", {_moved(t_now - t_then, t_then, spec)} in total"
+        lead_member = moved[0] if ups else moved[-1]
+        if additive:
+            lead += (f"; {lead_member[0]} {'added' if lead_member[3] > 0 else 'lost'} the most, "
+                     f"{_amount(lead_member[3], lead_member[1], spec)}.")
+            title = (f"{lead_member[0]} {'added' if lead_member[3] > 0 else 'lost'} the most {_lower_first(spec.title)}, "
+                     f"{then_label} to {now_label}")
+        else:
+            lead += (f"; it {'rose' if lead_member[3] > 0 else 'fell'} most in {lead_member[0]}, "
+                     f"{_amount(lead_member[3], lead_member[1], spec)}.")
+            title = (f"{spec.title} {'rose' if lead_member[3] > 0 else 'fell'} most in {lead_member[0]}, "
+                     f"{then_label} to {now_label}")
+        answer = lead
+        growth = [x for x in moved if x[4] is not None]
+        fast = max(growth, key=lambda x: x[4] if ups else -x[4], default=None)
+        if additive and fast and fast[0] != lead_member[0] and abs(fast[4]) > abs(lead_member[4] or 0):
+            # the largest member is not always the fastest mover: say so, so size is not read as momentum
+            explanation.append({"kind": "paragraph", "text": (
+                f"{lead_member[0]} {'added' if lead_member[3] > 0 else 'lost'} the most because it is the largest; "
+                f"{fast[0]} {'grew' if fast[3] > 0 else 'fell'} fastest, {abs(fast[4]):.1%}.")
+                if max(moved, key=lambda x: x[2])[0] == lead_member[0] else
+                f"{fast[0]} {'grew' if fast[3] > 0 else 'fell'} fastest, {abs(fast[4]):.1%}."})
+        explanation.append({"kind": "numbered", "items": [
+            f"{x[0]}: {fmt(x[1], spec)} to {fmt(x[2], spec)}, {_moved(x[3], x[1], spec)}" for x in moved[:12]]
+            + ([f"{len(moved) - 12} more in the table below"] if len(moved) > 12 else [])})
     else:
-        answer = f"{spec.title} by {dim}, {now_label} versus {then_label}: " + ", ".join(said(x) for x in moved[:6])
-        answer += (f", and {len(moved) - 6} more." if len(moved) > 6 else ".")
-    additive = spec.format != "percent" and getattr(spec, "kind", "simple") == "simple"
-    if additive and moved:
-        t_now, t_then = sum(x[2] for x in moved), sum(x[1] for x in moved)
-        answer += f" In total {fmt(t_now - t_then, spec, delta=True)}" + (
-            f" ({(t_now - t_then) / abs(t_then):+.1%})." if t_then else ".")
-    chart = {"type": "bar", "title": f"Change in {spec.title.lower()} by {dim}, {now_label} versus {then_label}",
-             "x": [x[0] for x in moved], "y": [x[3] for x in moved], "format": spec.format}
+        answer = f"{spec.title} by {dim} could not be compared between {then_label} and {now_label}: no member has both values."
+    chart = {"type": "bar", "title": title, "x": [x[0] for x in moved], "y": [x[3] for x in moved],
+             "format": spec.format, "delta": True, "y_label": f"Change in {_lower_first(spec.title)}",
+             **({"highlight": lead_member[0]} if moved and not rank else {})}
     table = {"title": f"{spec.title} by {dim}, {now_label} versus {then_label}",
              "columns": [by, then_label, now_label, "change", "change_pct"], "rows": [list(x) for x in rows]}
-    return answer, chart, table
+    return answer, chart, table, explanation
 
 
 def _forecast_basis(spec: MetricSpec, fp: dict[str, Any]) -> str:
@@ -1159,6 +1206,144 @@ _DOWN = re.compile(r"\b(declin\w*|fall(s|en|ing)?|fell|drop(s|ped|ping)?|decreas
                    r"deteriorat\w*|(go|went|gone) down|slump\w*|weaken\w*)\b", re.I)
 _UP = re.compile(r"\b(rise|rises|rising|risen|rose|increas\w*|gr[eo]w(s|n|ing)?|improv\w*|(go|went|gone) up|"
                  r"jump(s|ed|ing)?|climb\w*|strengthen\w*)\b", re.I)
+
+
+# "What was revenue last quarter?": a lookup gets the value, its unit and its period, and stops. "How did revenue do",
+# "compare", "why", "change" or "trend" ask for more than the figure
+_LOOKUP = re.compile(r"^\s*(what(?:'s| is| was| were| are)?|how (?:much|many)|show(?: me)?|tell me|give me)\b", re.I)
+_NOT_LOOKUP = re.compile(r"\b(how did|how is|how are|doing|perform\w*|compar\w*|change\w*|chang\w*|why|drove|driv\w*|"
+                         r"trend\w*|versus|vs\.?|against|grow\w*|grew|rise|rose|fall|fell|declin\w*|increas\w*|"
+                         r"decreas\w*|up|down|improv\w*|worse\w*|better)\b", re.I)
+
+
+def _is_lookup(u: dict[str, Any]) -> bool:
+    q = str(u.get("question") or "")
+    return (u.get("intent") == "value" and not u.get("rank") and not u.get("advice") and not u.get("significance")
+            and not u.get("compare") and bool(_LOOKUP.search(q)) and not _NOT_LOOKUP.search(q))
+
+
+def _amount(dlt: float, base: float | None, spec: MetricSpec) -> str:
+    """The size of a move in words a reader repeats: "3.5 points" for a rate, "$316.0K (1.3%)" for an amount."""
+    if spec.format == "percent":
+        return f"{abs(dlt) * 100:.1f} points"
+    rel = f" ({abs(dlt / base):.1%})" if base else ""
+    return f"{fmt(abs(dlt), spec)}{rel}"
+
+
+def _moved(dlt: float | None, base: float | None, spec: MetricSpec, *, short: bool = False) -> str:
+    """"up 1.3%", "down 3.5 points", "unchanged": a change as a direction and a size, never a bare signed number."""
+    if dlt is None:
+        return "not comparable"
+    if fmt(dlt, spec, delta=True).lstrip("+-") in ("0.0 pts", "0", "$0.00") or dlt == 0:
+        return "unchanged"
+    word = "up" if dlt > 0 else "down"
+    if spec.format == "percent":
+        return f"{word} {abs(dlt) * 100:.1f} points"
+    if short and base:
+        return f"{word} {abs(dlt / base):.1%}"
+    return f"{word} {_amount(dlt, base, spec)}"
+
+
+def _verb(dlt: float) -> str:
+    return "rose" if dlt > 0 else ("fell" if dlt < 0 else "held")
+
+
+def _join_words(items: list[str]) -> str:
+    items = [i for i in items if i]
+    return items[0] if len(items) == 1 else (", ".join(items[:-1]) + " and " + items[-1] if items else "")
+
+
+def _explanation_text(blocks: list[dict[str, Any]]) -> list[str]:
+    return [str(x) for b in blocks for x in ([b.get("text")] if b.get("text") else []) + list(b.get("items") or [])]
+
+
+def _driver_story(spec: MetricSpec, d: dict[str, Any], cur: dict[str, Any], prev: dict[str, Any],
+                  filters: list[dict[str, Any]] | None) -> dict[str, Any]:
+    """A "why did it change" answer, led by the finding: how far the metric moved and which member moved it, then
+    the paragraph that separates the largest member from the largest contributor to the change, and any offset.
+    Every figure comes from the driver table computed for the same two periods."""
+    b = d["best"]
+    dim = b["dimension"]
+    dims = _plural(dim.replace("_", " "))
+    t = d["by_dimension"][dim]["table"]
+    total = cur["value"] - prev["value"]
+    named = _named(spec, filters)
+    share = b["share"]
+    who = str(b["member"])
+    if abs(total) < 1e-12:
+        lead = f"{named} held at {fmt(cur['value'], spec)} in {cur['period']['label']}, unchanged from {prev['period']['label']}."
+        return {"lead": lead, "paragraphs": [], "title": None}
+    move = "rise" if total > 0 else "fall"
+    # both periods are named in the lead, so the reader never has to find the comparison in a chart title
+    lead = (f"{named} {_verb(total)} {_amount(total, prev['value'], spec)}, from {fmt(prev['value'], spec)} in "
+            f"{prev['period']['label']} to {fmt(cur['value'], spec)} in {cur['period']['label']}")
+    if share >= 1.05:
+        lead += f", and {who} accounts for more than all of the {move}."
+        title = f"{who} drove all of the {move} in {_lower_first(named)}"
+    elif share >= 0.9:
+        lead += f", and {who} accounts for almost all of the {move}."
+        title = f"{who} drove almost all of the {move} in {_lower_first(named)}"
+    elif share >= 0.5:
+        lead += f", and {who} accounts for {share:.0%} of the {move}."
+        title = f"{who} drove most of the {move} in {_lower_first(named)}"
+    elif share > 0:
+        lead += f". The {move} was spread out: the largest contributor, {who}, accounts for {share:.0%}."
+        title = f"No single {dim.replace('_', ' ')} drove the {move} in {_lower_first(named)}"
+    else:
+        lead += "."
+        title = None
+    paras: list[str] = []
+    others = [r for r in t if str(r[dim]) != who and r[dim] != "(unattributed)"]
+    if d["kind"] == "rate":
+        row = next(r for r in t if str(r[dim]) == who)
+        own = row["current_rate"] - row["prior_rate"]
+        lead += (f" {who}'s own {_lower_first(spec.title)} {_verb(own)} from {fmt(row['prior_rate'], spec)} to "
+                 f"{fmt(row['current_rate'], spec)}.")
+        largest = max((r for r in t if r.get("current_weight") is not None), key=lambda r: r["current_weight"], default=row)
+        moves = [abs(r["current_rate"] - r["prior_rate"]) for r in others
+                 if r.get("current_rate") is not None and r.get("prior_rate") is not None]
+        size = (f"{who} is also the largest {dim.replace('_', ' ')}, so its weight adds to its effect."
+                if str(largest[dim]) == who else
+                f"{who} is not the largest {dim.replace('_', ' ')} ({largest[dim]} is); it leads the change because "
+                f"its own {_lower_first(spec.title)} moved {abs(own) * 100:.1f} points.")
+        if moves:
+            size += f" In the other {dims}, {_lower_first(spec.title)} moved {max(moves) * 100:.1f} points or less."
+        mix = sum(r.get("mix_effect") or 0 for r in t)
+        size += (f" Shifts in the mix between {dims} played almost no part."
+                 if abs(mix) < 0.1 * abs(total) else
+                 f" Shifts in the mix between {dims} contributed {fmt(mix, spec, delta=True)} of the change.")
+        paras.append(size)
+        rest = sum(r["contribution"] or 0 for r in t if str(r[dim]) != who)
+    else:
+        rows = [r for r in t if r.get("current") is not None]
+        largest = max(rows, key=lambda r: r["current"])
+        whole = sum(r["current"] for r in rows) or None
+        rate = {str(r[dim]): (r["change"] / abs(r["prior"]) if r.get("prior") else None) for r in rows}
+        mine = rate.get(who)
+        others_rates = [(str(r[dim]), rate[str(r[dim])]) for r in rows if str(r[dim]) != who and rate[str(r[dim])] is not None]
+        fastest = max(others_rates, key=lambda x: x[1] * (1 if total > 0 else -1), default=None)
+        if str(largest[dim]) == who and whole:
+            size = (f"{who} is also the largest {dim.replace('_', ' ')} ({largest['current'] / whole:.0%} of "
+                    f"{_lower_first(spec.title)} in {cur['period']['label']}), so part of its lead comes from its size")
+            rest_rates = _join_words([f"{abs(r_):.1%} for {n_}" for n_, r_ in others_rates[:4]])
+            if mine is not None and fastest and abs(mine) >= abs(fastest[1]) and (mine > 0) == (total > 0):
+                size += (f", but not only: it also {'grew' if total > 0 else 'fell'} fastest, {abs(mine):.1%}, against "
+                         f"{rest_rates}.")
+            elif mine is not None and fastest:
+                size += (f". It {'grew' if mine > 0 else 'fell'} {abs(mine):.1%}, while {fastest[0]} "
+                         f"{'grew' if fastest[1] > 0 else 'fell'} fastest, {abs(fastest[1]):.1%}.")
+            else:
+                size += "."
+        else:
+            mrow = next((r for r in rows if str(r[dim]) == who), None)
+            size = (f"{who} is not the largest {dim.replace('_', ' ')} ({largest[dim]} is, at {fmt(largest['current'], spec)}),"
+                    f" but it moved most" + (f": {_moved(mrow['change'], mrow.get('prior'), spec)}." if mrow else "."))
+        paras.append(size)
+        rest = total - b["change"]
+    if share >= 1.05 and abs(rest) > 0:
+        paras.append(f"The other {dims} together moved it {_moved(rest, None, spec)}, which is why "
+                     f"{who} alone accounts for more than the whole {move}.")
+    return {"lead": lead, "paragraphs": paras, "title": title}
 
 
 def _significance(spec: MetricSpec, series: dict[str, Any]) -> dict[str, str] | None:
@@ -1618,7 +1803,7 @@ def validate(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
               f"the request does not name {u['metrics'][0]}")
     c = o.get("contextualize", {})
     if c.get("period") and c["period"].get("anchor"):
-        age = (date.today() - date.fromisoformat(c["period"]["anchor"])).days
+        age = (_today() - date.fromisoformat(c["period"]["anchor"])).days
         grain_days = {"month": 31, "quarter": 92, "year": 366, "ytd": 31, "custom": 31}.get(c["period"].get("grain"), 31)
         check("source_age", age <= 2 * grain_days, f"the data ends {c['period']['anchor']}, {age} days ago", "warning")
     if c.get("period") and "current" in o:
@@ -1865,8 +2050,9 @@ def _same_figures(prior: str, template: str, final: str) -> bool | None:
     the numbers may not. None when either states no figures, so they cannot be compared."""
     if prior in (template, final):
         return True
-    a = {round(x, 6) for x in _numbers(prior)}
-    b = {round(x, 6) for x in _numbers(template)}
+    # sizes, not signs: "-3.5 pts" and "down 3.5 points" state the same figure
+    a = {round(abs(x), 6) for x in _numbers(prior)}
+    b = {round(abs(x), 6) for x in _numbers(template)}
     if not a or not b:
         return None
     return a <= b or b <= a
@@ -2045,6 +2231,16 @@ def converse(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     return _clean(reply)
 
 
+# The model writes only the opening of a computed answer; the explanation under it, the evidence and the charts stay
+# as computed, and every number it uses is checked against the computed results before its wording is shown.
+NARRATIVE_PROMPT = (
+    "You write the opening of an analytical answer for a busy business reader. Rewrite `answer` as one or two plain "
+    "sentences that lead with the finding: for a change, say which way it moved, by how much, and what drove it; for "
+    "a comparison, say who leads and by how much. Keep the period names. Use only numbers that appear in the input, "
+    "written as they appear there; add none. Do not repeat the explanation. No greeting, no preamble such as \"Based "
+    "on the data\", no closing offer, no Markdown.")
+
+
 @capability(REGISTRY, "deliver", agent="communications", phase="deliver", permission="analyst.ask",
             description="Write the answer: Answer, Evidence, Business implications, Recommended actions, "
                         "Supporting work.")
@@ -2113,6 +2309,11 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         assumptions.append(f"Lyst read \"{u['model_phrase']}\" in the request as {spec.title.lower()}. If you meant something "
                            "else, name the metric and ask again.")
     answer, findings, implications, actions, charts, tables = "", [], [], [], [], []
+    # the supporting text under the lead, shown with it: short paragraphs for a connected explanation, a list for
+    # parallel findings, a numbered list for a ranking ({"kind": "paragraph"|"bullets"|"numbered", ...})
+    explanation: list[dict[str, Any]] = []
+    lookup, value_sentence = False, ""
+    comparisons: list[str] = []  # the figure against earlier periods, with amounts: evidence after the findings
     opens: dict[str, Any] | None = None  # the artifact this answer made or points to: viewers open it in place
 
     if pl["blockers"]:
@@ -2274,14 +2475,19 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             implications.append("Ask for a period inside the data's range, or load the missing period.")
             cur = None
         if cur:
+            # the figure, its unit and its period lead; a lookup stops there, an analytical question adds the
+            # comparisons in words ("up 1.3% from Q2 2026"), and the exact amounts go to the evidence
             parts.append(f"{_subject(spec, u.get('filters'))} {fmt(cur['value'], spec)} in {cur['period']['label']}")
-            if prev and prev["value"] is not None and cur["value"] is not None:
-                dlt = cur["value"] - prev["value"]
-                rel = f" ({dlt / abs(prev['value']):+.1%})" if prev["value"] and spec.format != "percent" else ""
-                parts.append(f"{fmt(dlt, spec, delta=True)}{rel} versus {prev['period']['label']} ({fmt(prev['value'], spec)})")
-            if ya and ya["value"] is not None and cur["value"] is not None:
-                parts.append(f"and {fmt(cur['value'] - ya['value'], spec, delta=True)} versus {ya['period']['label']}")
-            answer = parts[0] + (", " + ", ".join(parts[1:]) if len(parts) > 1 else "") + "."
+            for p_ in (prev, ya):
+                if p_ and p_["value"] is not None and cur["value"] is not None:
+                    dlt = cur["value"] - p_["value"]
+                    parts.append(f"{_moved(dlt, p_['value'], spec, short=True)} from {p_['period']['label']}")
+                    comparisons.append(f"Against {p_['period']['label']} ({fmt(p_['value'], spec)}): "
+                                       f"{_moved(dlt, p_['value'], spec)}.")
+            lookup = _is_lookup(u) and not o.get("breakdown")
+            answer = (parts[0] + "." if lookup or len(parts) == 1 else
+                      parts[0] + ", " + " and ".join(parts[1:]) + ".")
+            value_sentence = answer
             premise = _premise(u["question"])
             if premise and prev and prev["value"] is not None and cur["value"] is not None:
                 dlt = cur["value"] - prev["value"]
@@ -2313,7 +2519,8 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             if d["kind"] == "rate":
                 findings.append(f"The largest driver is {b['dimension'].replace('_', ' ')} {b['member']}: its own rate change moved "
                                 f"{spec.title.lower()} by {fmt(b['effect'], spec, delta=True)}, "
-                                f"{b['share']:.0%} of the total change.")
+                                + (f"more than the whole change ({b['share']:.0%}), because the other members moved it the "
+                                   "other way." if b["share"] > 1.05 else f"{b['share']:.0%} of the total change."))
                 t = d["by_dimension"][b["dimension"]]["table"]
                 row = next(r for r in t if str(r[b["dimension"]]) == str(b["member"]))
                 findings.append(f"{b['member']}'s {spec.title.lower()} went from {fmt(row['prior_rate'], spec)} to "
@@ -2325,7 +2532,8 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
                                          r["mix_effect"], r["contribution"]] for r in t]})
             else:
                 findings.append(f"The largest driver is {b['dimension'].replace('_', ' ')} {b['member']}, which changed by "
-                                f"{fmt(b['change'], spec, delta=True)} ({b['share']:.0%} of the total change).")
+                                f"{fmt(b['change'], spec, delta=True)} ({b['share']:.0%} of the total change"
+                                + ("; the other members moved the other way)." if b["share"] > 1.05 else ")."))
                 t = d["by_dimension"][b["dimension"]]["table"]
                 tables.append({"title": f"Change in {spec.title.lower()} by {b['dimension'].replace('_', ' ')}",
                                "columns": [b["dimension"], "prior", "current", "change", "share_of_change"],
@@ -2333,18 +2541,31 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             # the "why" at a glance: each member's share of the move, largest first, ahead of the history line
             key = "contribution" if d["kind"] == "rate" else "change"
             moved = sorted((r for r in t if r.get(key) is not None), key=lambda r: abs(r[key]), reverse=True)[:12]
+            story = None
+            if cur and prev and cur["value"] is not None and prev["value"] is not None:
+                # "why did it change" is answered in the lead: how far it moved and what moved it
+                story = _driver_story(spec, d, cur, prev, u.get("filters"))
+                # the value sentence becomes the finding; a wrong premise, advice or significance reading stays around it
+                answer = answer.replace(value_sentence, story["lead"], 1) if value_sentence in answer else story["lead"]
+                explanation += [{"kind": "paragraph", "text": x} for x in story["paragraphs"]]
             if len(moved) >= 2 and cur and prev:
                 dim_words = b["dimension"].replace("_", " ")
-                charts.insert(0, {"type": "bar", "title": f"What moved {_lower_first(_named(spec, u.get('filters')))}: "
-                                  f"each {dim_words}'s contribution, {prev['period']['label']} to {cur['period']['label']}",
+                span = f"{prev['period']['label']} to {cur['period']['label']}"
+                charts.insert(0, {"type": "bar", "title": (f"{story['title']}, {span}" if story and story.get("title") else
+                                  f"What moved {_lower_first(_named(spec, u.get('filters')))}: "
+                                  f"each {dim_words}'s contribution, {span}"),
                                   "x": [str(r[b["dimension"]]) for r in moved], "y": [r[key] for r in moved],
-                                  "format": spec.format, "delta": True})
+                                  "format": spec.format, "delta": True, "highlight": str(b["member"]),
+                                  "y_label": f"Contribution to the change in {_lower_first(spec.title)}"})
             worse = (cur and prev and cur["value"] is not None and prev["value"] is not None
                      and ((cur["value"] < prev["value"]) == spec.higher_is_better))
             if worse:
                 move = "rise" if cur["value"] > prev["value"] else "decline"
                 implications.append(f"The {move} is concentrated in {b['dimension'].replace('_', ' ')} {b['member']}, so a "
-                                    "company-wide response would treat the wrong problem.")
+                                    "company-wide response would treat the wrong problem."
+                                    if b["share"] >= 0.5 else
+                                    f"The {move} is spread across {_plural(b['dimension'].replace('_', ' '))}, so look for a "
+                                    "shared cause rather than one segment.")
                 within = "".join(f" in {f['value']}" for f in u.get("filters") or [])  # "Hardware in EMEA", not all Hardware
                 actions.append(f"Review what changed in {b['member']}{within} in {cur['period']['label']} with its owner.")
                 actions.append(f"Set a monitor on {spec.title.lower()} for {b['member']}{within} so the next move is caught early.")
@@ -2372,8 +2593,18 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
                                "the change is within the range of normal variation.")
         if o.get("horizon"):
             hz = o["horizon"]
-            charts.insert(0, {"type": "bar", "title": f"{_named(spec, u.get('filters'))} by {hz['grain']}", "x": [p["label"] for p in hz["points"]],
-                              "y": [p["value"] for p in hz["points"]], "format": spec.format})
+            known = [p for p in hz["points"] if p["value"] is not None]
+            title = f"{_named(spec, u.get('filters'))} by {hz['grain']}"
+            if cur and len(known) >= 3 and known[-1]["label"] == cur["period"]["label"]:
+                # the takeaway, when the history supports one: the period asked about against the ones before it
+                top = known[-1]["value"] == max(p["value"] for p in known)
+                bottom = known[-1]["value"] == min(p["value"] for p in known)
+                title = (f"{_named(spec, u.get('filters'))}: {cur['period']['label']} was the "
+                         f"{'highest' if top else 'lowest'} {hz['grain']} of the last {len(known)}" if top or bottom else
+                         f"{title}, {known[0]['label']} to {known[-1]['label']}")
+            charts.insert(0, {"type": "bar", "title": title, "x": [p["label"] for p in hz["points"]],
+                              "y": [p["value"] for p in hz["points"]], "format": spec.format,
+                              **({"highlight": cur["period"]["label"]} if cur else {})})
             rank = u.get("rank") or {}
             pts = [p for p in hz["points"] if p["value"] is not None]
             if rank.get("grain") == hz["grain"] and pts and cur:
@@ -2426,7 +2657,8 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             tables.append({"title": f"{spec.title} by {bd['by'].replace('_', ' ')}", "columns": [bd["by"], "value"],
                            "rows": [[r[bd["by"]], r["value"]] for r in bd["table"]]})
             rows = [r for r in bd["table"] if r["value"] is not None]
-            if rows:  # the table runs best first, which for a lower-is-better metric is the smallest value
+            if rows and u.get("rank") and not o.get("breakdown_compare"):
+                # a ranking names the members asked for; the other end of the split is evidence
                 top = max(rows, key=lambda r: r["value"])
                 findings.append(f"Highest: {top[bd['by']]} at {fmt(top['value'], spec)}.")
             # the question asked for the split, so the answer carries it: every member (up to six) with its share of an
@@ -2440,10 +2672,12 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             rank = u.get("rank")
             then = o.get("breakdown_compare")
             if then and rows and cur:
-                answer, chart, table = _compare_members(spec, bd, then, cur["period"]["label"], then["period"]["label"],
-                                                        rank if rank and rank.get("growth") else None)
+                answer, chart, table, more_text = _compare_members(spec, bd, then, cur["period"]["label"],
+                                                                   then["period"]["label"],
+                                                                   rank if rank and rank.get("growth") else None)
                 charts.append(chart)
                 tables.insert(0, table)
+                explanation += more_text
             elif rank and rows and cur:
                 # "top 3 regions by operating income": the ranking is the answer, led by the members asked for
                 ordered = sorted(rows, key=lambda r: r["value"], reverse=rank["order"] == "top")
@@ -2454,11 +2688,26 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
                 answer = (f"{head} by {spec.title.lower()} in {cur['period']['label']}: "
                           + ", ".join(member(r) for r in ordered[:n])
                           + (f", of {fmt(total, spec)} in total." if additive and total else "."))
-            else:
-                members = ", ".join(member(r) for r in rows[:6])
-                more = f", and {len(rows) - 6} more" if len(rows) > 6 else ""
-                if members:
-                    answer = (answer.rstrip(".") + ". " if answer else "") + f"By {bd['by'].replace('_', ' ')}: {members}{more}."
+            elif rows:
+                # the split asked for: the total and the member with the most lead; every member follows as a
+                # ranked list, and a ranked bar chart titled with the takeaway draws the same values
+                ordered = sorted(rows, key=lambda r: r["value"], reverse=True)
+                top = ordered[0]
+                most = "most" if additive else "highest"
+                # the total, against the period before (a year to date against the same months a year earlier)
+                head = (parts[0] + (f", {parts[1]}" if len(parts) > 1 else "") + "; "
+                        if cur and cur.get("value") is not None and parts else "")
+                answer = (head + f"{top[bd['by']]} had the {most}, {fmt(top['value'], spec)}"
+                          + (f" ({top['value'] / total:.0%})." if additive and total else "."))
+                answer = answer[0].upper() + answer[1:]
+                explanation.append({"kind": "numbered", "items": [
+                    f"{r[bd['by']]}: {fmt(r['value'], spec)}" + (f" ({r['value'] / total:.0%})" if additive and total else "")
+                    for r in ordered[:12]] + ([f"{len(ordered) - 12} more in the table below"] if len(ordered) > 12 else [])})
+                if len(ordered) >= 2:
+                    period_words = f" in {cur['period']['label']}" if cur else ""
+                    charts.append({"type": "bar", "title": f"{top[bd['by']]} had the {most} {_lower_first(spec.title)}{period_words}",
+                                   "x": [str(r[bd["by"]]) for r in ordered], "y": [r["value"] for r in ordered],
+                                   "format": spec.format, "highlight": str(top[bd["by"]])})
         window = _trend_window(o["series"]["points"], u) if o.get("series") else []
         if o.get("series") and not o.get("forecast"):
             chart = {"type": "line", "title": f"{_named(spec, u.get('filters'))} by month",
@@ -2471,10 +2720,21 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         if o.get("anomalies", {}).get("anomalies"):
             since = str(window[0]["period"])[:10] if u.get("horizon") and window else (
                 _shift_months(c["period"]["anchor"], -12) if c.get("period") else "")
+            if (u["intent"] == "explain" and prev and cur and not u.get("horizon")
+                    and not re.search(r"\b(anomal|unusual|outlier|spike|over time)", u["question"], re.I)):
+                # a "why" reads the two periods it compares: an unusual month elsewhere says nothing about this change
+                since = str(prev["period"]["start"])[:10]
             recent = [a for a in o["anomalies"]["anomalies"] if str(a["period"])[:10] >= since]
             for a in recent[-3:]:
                 findings.append(f"{_month_label(a['period'])} is an anomaly ({a['direction']}): {fmt(a['value'], spec)} "
                                 f"against an expected {fmt(a['expected'], spec)}.")
+            inside = [a for a in recent if cur and str(cur["period"].get("start", ""))[:10] <= str(a["period"])[:10]]
+            if u["intent"] == "explain" and inside and explanation:
+                # the uncertainty sits beside the claim it qualifies
+                a = inside[-1]
+                explanation.append({"kind": "paragraph", "text": (
+                    f"{_month_label(a['period'])} was unusual: {fmt(a['value'], spec)} against an expected "
+                    f"{fmt(a['expected'], spec)}, so part of this change may not repeat.")})
         if o.get("forecast"):
             f = o["forecast"]
             last = f["table"][-1]
@@ -2569,6 +2829,7 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
                     findings.append(f"Caution: {w}.")
                 charts.append({"type": "line", "title": f"{_named(spec, u.get('filters'))} by month", "x": [p["period"] for p in im["series"]],
                                "y": [p["value"] for p in im["series"]], "format": spec.format})
+        findings += comparisons
         if not answer and window:
             answer = _trend_headline(spec, window, u)
             if o.get("series_by") and charts and charts[-1].get("series"):
@@ -2603,13 +2864,14 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             "AND starts_with(evidence->>'$.narrative_by', 'model') ORDER BY created_at DESC LIMIT 1", [narrative_key])
     if reused and not unbacked_numbers(reused[0]["text"], allowed):
         answer, narrative_by = reused[0]["text"], "model (numbers verified; reused for identical findings)"
-    elif status == "complete" and ctx.services.llm.allowed_for(ctx.workspace_id) and findings:
+    elif status == "complete" and ctx.services.llm.allowed_for(ctx.workspace_id) and findings and not lookup:
+        # a lookup's template (value, unit, period) is already the whole answer: no model rewrites it
         guard = _draft_guard(ctx, allowed)
         try:
             text = ctx.services.llm.chat(ctx.workspace_id, [
-                {"role": "system", "content": "Rewrite the answer and findings as two short executive sentences. "
-                 "Use only numbers given. Do not add numbers."},
-                {"role": "user", "content": json.dumps({"answer": answer, "findings": findings})},
+                {"role": "system", "content": NARRATIVE_PROMPT},
+                {"role": "user", "content": json.dumps({"question": u["question"], "answer": answer, "findings": findings,
+                                                        "explanation": explanation}, default=str)},
             ], purpose="deliver", task_id=ctx.task_id, max_tokens=600, workload="chat", on_delta=guard)
             text = (text or "").strip()
             bad = unbacked_numbers(text, allowed)
@@ -2649,7 +2911,10 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             continue
         same_sources = {(x["dataset"], x["version"]) for x in pa.get("sources", [])}
         consistency = {"analysis_id": pa["analysis_id"], "at": pa["at"], "answer": pa["answer"],
-                       "same_data": None, "agrees": _same_figures(pa["answer"], template_answer, answer)}
+                       # every figure this answer states (lead, explanation, evidence) counts, so a reworded lead that
+                       # moved a comparison into the evidence is not read as a different answer
+                       "same_data": None, "agrees": _same_figures(pa["answer"], " ".join(
+                           [template_answer, *map(str, findings), *_explanation_text(explanation)]), answer)}
         break
     sources = []
     for m in c.get("metrics", []):
@@ -2682,6 +2947,7 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         "brief": brief,
         "question": u["question"],
         "answer": answer,
+        "explanation": explanation,
         "hypotheses": o.get("tests", {}).get("verdicts", []),
         "evidence": findings,
         "implications": implications,
@@ -2701,6 +2967,7 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             "assumptions": assumptions,
             "plan": [{"capability": s["capability"], "agent": s["agent"]} for s in pl["steps"]],
             "narrative_by": narrative_by,
+            **({"charts_inline": 0} if lookup else {}),  # a lookup is one sentence; its history chart waits in the details
             "expertise": expertise,
             "narrative_key": narrative_key,
             "workflow": {"used": u.get("workflow"), "strategy": pl.get("strategy", "planned"), "compiled": None},

@@ -46,8 +46,10 @@ COMPILABLE = {"value", "explain", "breakdown", "trend", "forecast", "correlate",
 # needs an approval, runs generated code or proposes new capabilities
 _NOT_COMPILABLE_CAPS = {"run_skill", "propose_capability", "design_dashboard", "build_dashboard",
                         "refresh_dashboard", "sync_connection", "run_sql"}
+# "compare" and "rank" are part of what was asked: "revenue by region against a year earlier" and "top 3 regions" are
+# not the same workflow as "revenue by region", and a rerun must keep the comparison or the ranking it was compiled for
 _UNDERSTANDING_KEYS = ("intent", "metrics", "matched", "by", "dataset", "filters", "depth", "horizon", "scenarios",
-                       "next_period", "second_metric", "audience")
+                       "next_period", "second_metric", "audience", "compare", "rank")
 # (pattern, the typed slot it becomes). The slot keeps the grain, so a quarterly workflow never runs for a year.
 _PERIOD_PATTERNS = [
     (r"\b(?:in|for|during|over)?\s*q[1-4]\s*(?:fy)?\s*'?\d{2,4}\b", "{quarter}"),

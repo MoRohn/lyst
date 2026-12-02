@@ -8,6 +8,7 @@ chart, headings) mirrors ``lyst.answer_view``, which the downloads use; test_del
 from __future__ import annotations
 
 import re
+from html import escape
 from typing import Any
 
 import pandas as pd
@@ -34,6 +35,51 @@ def md(text: object) -> str:
 def bullets(items: list) -> str:
     return "\n".join(f"- {md(e)}" for e in items)
 
+
+def explanation_markdown(r: dict[str, Any]) -> str:
+    """The text under an answer's lead as Markdown: a paragraph per idea, a bulleted list for parallel findings, a
+    numbered list for a ranking, each block apart so it keeps its line breaks on any width. Mirrors
+    ``answer_view.explanation_markdown`` (the downloads)."""
+    out = []
+    for b in r.get("explanation") or []:
+        if not isinstance(b, dict):
+            continue
+        head = f"**{md(b['heading'])}**\n\n" if b.get("heading") else ""
+        if b.get("kind") in ("bullets", "numbered") and b.get("items"):
+            mark = (lambda i: f"{i}.") if b["kind"] == "numbered" else (lambda i: "-")
+            out.append(head + "\n".join(f"{mark(i)} {md(x)}" for i, x in enumerate(b["items"], 1)))
+        elif b.get("text"):
+            out.append(head + md(b["text"]))
+    return "\n\n".join(out)
+
+
+def lead_and_rest(text: object) -> tuple[str, str]:
+    """An answer's first paragraph (the finding, shown large) and anything after it (shown as body text), so a
+    wording with line breaks never turns into one long heading."""
+    parts = [x.strip() for x in str(text or "").replace("\r", "").split("\n\n") if x.strip()]
+    if not parts:
+        return "", ""
+    return " ".join(parts[0].split("\n")), "\n\n".join(parts[1:])
+
+
+# The answer box: the lead reads as the finding at every width (smaller on a phone, so a two-sentence lead is not
+# ten lines of heading), the text under it keeps paragraph and list spacing, and a chart's title states its takeaway.
+CSS = """
+[class*="st-key-lyst_answer_"] h4 {font-size: clamp(1.12rem, .98rem + .55vw, 1.38rem); line-height: 1.38;
+  font-weight: 650; letter-spacing: -.005em; margin: .15rem 0 .6rem; padding: 0; text-wrap: pretty; max-width: 60ch;}
+[class*="st-key-lyst_answer_"] [data-testid="stMarkdownContainer"] p {line-height: 1.55; max-width: 72ch;}
+[class*="st-key-lyst_answer_"] [data-testid="stMarkdownContainer"] ol,
+[class*="st-key-lyst_answer_"] [data-testid="stMarkdownContainer"] ul {margin: .1rem 0 .6rem; padding-left: 1.4rem;
+  max-width: 72ch;}
+[class*="st-key-lyst_answer_"] [data-testid="stMarkdownContainer"] li {margin: .12rem 0; line-height: 1.5;
+  padding-left: .15rem; font-variant-numeric: tabular-nums;}
+.lyst-chart-title {font-weight: 600; font-size: .95rem; line-height: 1.4; color: var(--lyst-text, inherit);
+  margin: .5rem 0 0;}
+@media (max-width: 640px) {
+  [class*="st-key-lyst_answer_"] h4 {font-size: 1.08rem;}
+  .lyst-chart-title {font-size: .9rem;}
+}
+"""
 
 OUTCOME = {
     "needs_input": ("Needs your input", "orange", ":material/help:"),
@@ -97,7 +143,18 @@ def chart(c: dict[str, Any]) -> None:
         fig.add_scatter(x=c["x"], y=c["y"], mode="lines", line={"dash": "dot", "color": accent, "width": 2},
                         name="Forecast")
     elif c["type"] == "bar":
-        fig.add_bar(x=c["x"], y=c["y"], name=c["title"], marker={"color": accent})
+        ys = c["y"]
+        if c.get("delta") and c.get("format") == "percent":  # a change in a rate is in points, not percent
+            ys = [None if v is None else v * 100 for v in ys]
+        colour: Any = accent
+        if c.get("highlight") is not None and str(c["highlight"]) in map(str, c["x"]):
+            # the bar the title's takeaway names is in the accent; the rest stay quiet, for comparison
+            h = col["text-muted"].lstrip("#")
+            quiet = f"rgba({int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)},.42)"
+            colour = [accent if str(x) == str(c["highlight"]) else quiet for x in c["x"]]
+        fig.add_bar(x=c["x"], y=ys, name=c["title"], marker={"color": colour},
+                    hovertemplate="%{x}: %{y:+.1f} pts<extra></extra>" if c.get("delta") and c.get("format") == "percent"
+                    else None)
     elif lines := [x for x in c.get("series") or [] if isinstance(x, dict) and x.get("y")]:
         # one line per series on the shared x (a trend by region, two metrics indexed to 100), in the categorical
         # colours in order, named in the legend; no latest-point marker, which would mean nothing among several
@@ -111,9 +168,18 @@ def chart(c: dict[str, Any]) -> None:
             fig.add_scatter(x=[c["x"][-1]], y=[c["y"][-1]], mode="markers", showlegend=False, hoverinfo="skip",
                             marker={"size": 7, "color": accent, "line": {"color": col["bg"], "width": 2}})
     multi = c["type"] == "line" and len(c.get("series") or []) > 1
-    fig.update_layout(**tokens.plotly_layout(mode, fmt=c.get("format", "number")), height=300 if multi else 280,
-                      showlegend=c["type"] == "forecast" or multi, hovermode="x unified")
-    st.caption(c["title"])
+    points = c["type"] == "bar" and c.get("delta") and c.get("format") == "percent"
+    fig.update_layout(**tokens.plotly_layout(mode, fmt="number" if points else c.get("format", "number")),
+                      height=300 if multi else 280, showlegend=c["type"] == "forecast" or multi,
+                      hovermode="closest" if c["type"] == "bar" else "x unified")
+    if points:
+        fig.update_yaxes(ticksuffix=" pts", tickformat=".1f")
+    if c.get("delta"):
+        fig.update_yaxes(zeroline=True, zerolinecolor=col["text-muted"], zerolinewidth=1)
+    if c.get("y_label"):
+        fig.update_yaxes(title={"text": c["y_label"], "font": {"size": 11, "color": col["text-muted"]}})
+    # the title states the takeaway, so it reads as a title rather than a caption
+    st.html(f'<div class="lyst-chart-title">{escape(str(c["title"]))}</div>')
     st.plotly_chart(fig, width="stretch", theme=None, config={"displayModeBar": False}, alt=_alt(c))
 
 
@@ -212,7 +278,6 @@ RULE_TONE = {"passed": "good", "enforced": "good", "failed": "bad", "not_automat
 def evidence_rail(r: dict[str, Any]) -> None:
     """What stands behind the answer, beside it: the checks, the data it came from, the expertise applied and the
     assumptions made. Everything here is the engine's record for this result; nothing is inferred by the UI."""
-    from html import escape  # noqa: PLC0415
 
     from lyst.ui import visuals  # noqa: PLC0415
 
@@ -406,7 +471,11 @@ def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
         if top[1].button("Brief", icon=":material/summarize:", type="tertiary", key=f"brief_{key}", width="content",
                          help="The two-line version, with what to do and a PDF to forward"):
             brief(r, pdf, key)
-        st.markdown("#### " + md(r["brief"] if exec_ else r["answer"]))
+        lead, rest = lead_and_rest(r["brief"] if exec_ else r["answer"])
+        st.markdown("#### " + md(lead))  # the finding, first; the answer box's CSS sizes it for the width
+        body = "\n\n".join(x for x in (md(rest) if rest else "", "" if exec_ else explanation_markdown(r)) if x)
+        if body:  # the supporting text: short paragraphs, or a list when the findings are parallel or ranked
+            st.markdown(body)
         if not exec_ and r.get("implications"):  # why it matters, in one line
             st.markdown(md(r["implications"][0]))
         if tl := trust_line(r):
@@ -420,7 +489,8 @@ def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
         # description of it; otherwise one chart in the flow of the finding. Every chart is also an artifact under
         # the details, to open on its own
         if not open_inline(r, key):
-            shown = r.get("charts", [])[:max(1, min(4, int(sup.get("charts_inline") or 1)))]
+            inline = sup.get("charts_inline")  # 0: one sentence says it all, the chart waits in the details
+            shown = r.get("charts", [])[:min(4, 1 if inline is None else int(inline))]
             if len(shown) > 1:  # a summary of a dataset shows what it holds as a small grid of charts
                 cols = st.columns(2)
                 for i, c in enumerate(shown):
@@ -428,7 +498,7 @@ def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
                         chart(c)
             elif shown:
                 chart(shown[0])
-            if not r.get("charts") and (bc := breakdown_chart(r)):
+            if not r.get("charts") and inline != 0 and (bc := breakdown_chart(r)):
                 chart(bc)
         if r.get("actions"):
             st.markdown("**What to do**")

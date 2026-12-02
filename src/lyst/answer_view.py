@@ -15,12 +15,12 @@ from datetime import date
 from typing import Any
 
 # The on-screen answer, top to bottom. Every download carries each of these that the result has (tests hold it).
-ELEMENTS = ("answer", "evidence", "charts", "implications", "actions", "tables", "hypotheses", "made_here",
+ELEMENTS = ("answer", "explanation", "evidence", "charts", "implications", "actions", "tables", "hypotheses", "made_here",
             "rail", "assumptions", "sources", "citations", "checks", "plan", "queries", "reproduce")
 
 # Section titles, shared by every format so a reader finds the same words in each.
 TITLES = {
-    "answer": "Answer", "evidence": "Evidence", "charts": "Chart", "implications": "What it means",
+    "answer": "Answer", "explanation": "Explanation", "evidence": "Evidence", "charts": "Chart", "implications": "What it means",
     "actions": "What to do", "tables": "Tables", "hypotheses": "Hypotheses tested", "made_here": "Made in this answer",
     "rail": "Behind the answer", "assumptions": "Assumptions", "sources": "Sources",
     "citations": "Documents consulted", "checks": "Checks", "plan": "Plan", "queries": "Queries",
@@ -122,6 +122,38 @@ def cell(v: Any, kind: str = "number") -> str:
 
         return json.dumps(v, default=str)
     return str(v)
+
+
+def explanation_lines(r: dict[str, Any]) -> list[str]:
+    """The text under the lead, one line per paragraph or list item ("1. ..." for a ranking, "• ..." for parallel
+    findings), for formats that lay text out line by line (PDF, deck, workbook)."""
+    out: list[str] = []
+    for b in r.get("explanation") or []:
+        if not isinstance(b, dict):
+            continue
+        if b.get("heading"):
+            out.append(str(b["heading"]))
+        if b.get("kind") in ("bullets", "numbered") and b.get("items"):
+            out += [(f"{i}. " if b["kind"] == "numbered" else "• ") + str(x) for i, x in enumerate(b["items"], 1)]
+        elif b.get("text"):
+            out.append(str(b["text"]))
+    return out
+
+
+def explanation_markdown(r: dict[str, Any]) -> str:
+    """The text under the lead as Markdown, block by block (the answer page renders the same, escaped for its
+    Markdown, in ``lyst.ui.components.explanation_markdown``)."""
+    out = []
+    for b in r.get("explanation") or []:
+        if not isinstance(b, dict):
+            continue
+        head = f"**{b['heading']}**\n\n" if b.get("heading") else ""
+        if b.get("kind") in ("bullets", "numbered") and b.get("items"):
+            mark = (lambda i: f"{i}.") if b["kind"] == "numbered" else (lambda i: "-")
+            out.append(head + "\n".join(f"{mark(i)} {x}" for i, x in enumerate(b["items"], 1)))
+        elif b.get("text"):
+            out.append(head + str(b["text"]))
+    return "\n\n".join(out)
 
 
 def trust_line(r: dict[str, Any]) -> str | None:
@@ -317,6 +349,8 @@ def present(r: dict[str, Any]) -> set[str]:
     sup = r.get("supporting") or {}
     conf = r.get("confidence") or {}
     have = {"answer"} if r.get("answer") else set()
+    if explanation_lines(r):
+        have.add("explanation")
     have |= {k for k in ("evidence", "implications", "actions", "tables", "hypotheses") if r.get(k)}
     if charts(r):
         have.add("charts")

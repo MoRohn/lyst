@@ -245,6 +245,8 @@ def workbook(result: dict[str, Any], task: dict[str, Any]) -> bytes:
             put(k, v, font=Font(bold=True, size=13, color=TEXT.lstrip("#")))
         else:
             put(k, v)
+    for i, line in enumerate(av.explanation_lines(result)):
+        put(av.TITLES["explanation"] if i == 0 else None, line)
     if result.get("brief") and result["brief"] != result.get("answer"):
         put("Brief", result["brief"])
     if tl := av.trust_line(result):
@@ -346,6 +348,8 @@ def briefing(result: dict[str, Any], task: dict[str, Any]) -> str:
     charts = av.charts(result)
     out = [f"# {result.get('question', 'Analysis')}", "", f"*{_stamp(result, task)}*", "", "## Answer", "",
            f"**{result.get('answer', '')}**", ""]
+    if ex := av.explanation_markdown(result):
+        out += [ex, ""]
     if result.get("brief") and result["brief"] != result.get("answer"):
         out += [result["brief"], ""]
     for line in (av.trust_line(result), av.workflow_note(result)):
@@ -483,6 +487,7 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
     badge.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), col(tone)), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                                ("LEFTPADDING", (1, 0), (1, 0), 8)]))
     story += [badge, Spacer(1, 6), Paragraph(av.TITLES["answer"].upper(), kicker), Paragraph(e(result.get("answer", "")), headline)]
+    story += [Paragraph(e(line), base) for line in av.explanation_lines(result)]
     if result.get("brief") and result["brief"] != result.get("answer"):
         story.append(Paragraph(e(result["brief"]), base))
     for line in (av.trust_line(result), av.workflow_note(result)):
@@ -651,6 +656,9 @@ def deck(result: dict[str, Any], task: dict[str, Any]) -> bytes:
     lines = [result.get("answer", "")]
     text(sl, L, Inches(1.5), W, Inches(2.2), lines, fit(lines, 26, 18, 260), bold=True)
     y = Inches(3.8)
+    if ex := av.explanation_lines(result):
+        text(sl, L, y, W, Inches(1.6), ex, fit(ex, 16, 11, 600))
+        y += Inches(1.7)
     if result.get("brief") and result["brief"] != result.get("answer"):
         text(sl, L, y, W, Inches(0.9), [result["brief"]], 16)
         y += Inches(1.0)
