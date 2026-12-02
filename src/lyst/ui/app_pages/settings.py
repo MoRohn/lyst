@@ -269,16 +269,19 @@ def models() -> None:
                    "in order, best first. Open Source calls its best-value model first: the highest quality score per dollar among the six best "
                    "scored open-weight labs. "
                    "What OpenRouter actually charges for each call is what Model usage records.")
-        cols = st.columns(len(opts["tiers"]))
+        # four cards of one height: the name and purpose on top (room for three lines, so the prices line up), the
+        # cost in the middle, the first model and its token prices held to the bottom edge
+        cols = st.container(key="set_levels").columns(len(opts["tiers"]))
         for col, t in zip(cols, opts["tiers"], strict=True):
-            with col.container(border=True):
-                head = st.columns([3, 2], vertical_alignment="center")
-                head[0].markdown(f"**{t['label']}**")
-                if sel["mode"] == "auto" and sel["tier"] == t["id"]:
-                    kit.chip("In use", "ok", head[1])
-                elif not t["allowed"]:
-                    kit.chip("Not allowed", "off", head[1])
-                st.caption(t["purpose"])
+            with col.container(border=True, key=f"set_level_{t['id']}"):
+                with st.container(key=f"set_level_top_{t['id']}", gap="small"):
+                    head = st.columns([3, 2], vertical_alignment="center")
+                    head[0].markdown(f"**{t['label']}**")
+                    if sel["mode"] == "auto" and sel["tier"] == t["id"]:
+                        kit.chip("In use", "ok", head[1])
+                    elif not t["allowed"]:
+                        kit.chip("Not allowed", "off", head[1])
+                    st.caption(t["purpose"])
                 if t["primary"]:
                     first = "best-value" if t["id"] == "open_source" else "first-choice"
                     st.metric("Per call", usd(t["per_call_usd"]),
@@ -288,8 +291,9 @@ def models() -> None:
                     st.caption(md(f"{usd(t['per_call_usd'], per=1000)} per 1,000 calls · {usd(lo)} to {usd(hi)} across its "
                                   f"{len(t['models'])} models"
                                   + (f" · about {usd(t['primary']['per_question_usd'])} per question" if t["primary"].get("per_question_usd") else "")))
-                    st.markdown(md(f"{t['primary']['modelLabel']} first, then {len(t['models']) - 1} fallbacks"))
-                    st.caption(md(per_m(t["primary"])))
+                    with st.container(key=f"set_level_foot_{t['id']}", gap="small"):
+                        st.markdown(md(f"{t['primary']['modelLabel']} first, then {len(t['models']) - 1} fallbacks"))
+                        st.caption(md(per_m(t["primary"])))
         if sel["mode"] == "pinned":
             st.info(md(f"Pinned to **{sel['model_label'] or sel['model']}** (used alone, about {usd(sel['per_call_usd'])} per call)."),
                     icon=":material/push_pin:")
@@ -861,10 +865,24 @@ hr.lyst-set-rule {border: 0; border-top: 1px solid var(--lyst-border); margin: 1
 .lyst-set-avatar {width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; font-weight: 650;
   font-size: 1.25rem; color: var(--lyst-raised); background: linear-gradient(135deg, var(--lyst-mark-floor-a), var(--lyst-mark-stem-a));}
 div.st-key-set_model_moves button {border-radius: var(--lyst-radius-pill) !important;}
+/* Models & Voice: the level cards share one height; prices line up and the first model sits on the bottom edge */
+div.st-key-set_levels div[data-testid="stHorizontalBlock"] {align-items: stretch;}
+div.st-key-set_levels div[data-testid="stColumn"] {align-self: stretch;}
+div.st-key-set_levels div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] {height: 100%;}
+div.st-key-set_levels div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] > div[data-testid="stLayoutWrapper"] {flex: 1 1 auto;}
+div[class*="st-key-set_level_"]:not([class*="st-key-set_level_top_"]):not([class*="st-key-set_level_foot_"]) {height: 100%;}
+div[class*="st-key-set_level_top_"] {min-height: 7.6rem;}
+div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-set_level_foot_"]) {margin-top: auto;}
+/* a hairline drawn as a shadow: a 1px border would make kit mark the footer as a card of its own */
+div[class*="st-key-set_level_foot_"] {min-height: 7.8rem; padding-top: .7rem; box-shadow: inset 0 1px 0 var(--lyst-border);}
 @media (max-width: 640px) {
   .block-container:has(.lyst-set) {padding-top: 4rem;}
   h1.lyst-set-title {font-size: 2rem;}
   div.st-key-set_check {justify-content: flex-start;}
+  div[class*="st-key-set_level_top_"], div[class*="st-key-set_level_foot_"] {min-height: 0;}
+  /* the level's name and its chip stay on one line */
+  div[class*="st-key-set_level_top_"] div[data-testid="stHorizontalBlock"] {flex-wrap: nowrap;}
+  div[class*="st-key-set_level_top_"] div[data-testid="stColumn"] {min-width: 0 !important; width: auto !important;}
   div.st-key-set_nav {position: static; border-radius: 16px;}
   div[data-testid="stHorizontalBlock"]:has(div.st-key-set_nav) {flex-wrap: wrap; gap: 1rem;}
   div[data-testid="stHorizontalBlock"]:has(div.st-key-set_nav) > div[data-testid="stColumn"] {flex: 1 1 100% !important;
