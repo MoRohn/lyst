@@ -223,6 +223,11 @@ time, horizontal overflow, Streamlit exceptions, console errors and axe-core WCA
 `report.json`, and exits non-zero on anything not allowed. It needs Node with `playwright` and
 `@axe-core/playwright` on `NODE_PATH`; it is not part of `pytest` because the test machine has no browser.
 
+`scripts/ui/brain_data_check.js` drives Brain's field and Data's coverage chart: alone in a page (things keep their
+place across updates, a change ripples and is announced, a pick survives an update, keyboard and focus on the chart,
+sparse and dense data, reduced motion, update timing), and with `BASE` and `LYST_HOME` set, on the running demo (a new
+P&L version lands on Brain unasked; a picked bar on Data reconciles to its records), saving Playwright traces.
+
 ## Improvement register
 
 Found by rendering the demo (13 surfaces, light and dark, 1440, 820 and 390 px) on 2026-11-04. Status: Fixed (in this

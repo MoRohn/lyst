@@ -31,6 +31,9 @@ def objects_of(at) -> dict:
 
 
 def _open_data(**state) -> AppTest:
+    """Data with the Flow showing (these tests are about the flow and its sheets; Coverage, the default, has its own
+    in test_ui_data_coverage.py)."""
+    state.setdefault("data_mode", "flow")
     at = AppTest.from_file("../src/lyst/ui/app.py", default_timeout=30)
     at.run()
     at.switch_page("app_pages/data.py")

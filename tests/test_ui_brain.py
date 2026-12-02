@@ -120,3 +120,58 @@ def test_following_a_link_out_of_a_collection_opens_its_collection(ui):  # noqa:
     assert not at.exception, [e.value for e in at.exception]
     f = field_of(at)
     assert f["selected"] == "dataset:pnl" and f["collection"] == "dataset"
+
+
+def test_a_things_size_is_its_count_of_connections_as_the_panel_lists_them(ui):  # noqa: F811
+    at = _open_brain(brain_sel="dataset:pnl")
+    node = next(n for n in field_of(at)["nodes"] if n["id"] == "dataset:pnl")
+    text = _texts(at)
+    assert f"Connected to · {node['degree']}" in text and f"connected to {node['degree']} things" in text
+
+
+def test_brain_rests_quiet_and_says_since_when_and_the_latest_change(ui):  # noqa: F811
+    at = _open_brain()
+    f = field_of(at)
+    assert not any(n.get("changed") for n in f["nodes"]) and not any(n.get("gone") for n in f["nodes"])
+    text = _texts(at)
+    assert "Quiet" in text and "has changed since you came at" in text and "Latest on record" in text
+    assert {k["mark"] for k in f["key"]} == {"size"}  # the key names only the marks on the map
+
+
+def test_what_changed_since_you_came_is_marked_listed_and_explained(ui):  # noqa: F811
+    at = AppTest.from_file("../src/lyst/ui/app.py", default_timeout=30)
+    at.run()
+    at.switch_page("app_pages/brain.py")
+    at.run()
+    base = dict(at.session_state["brain_base"])
+    # as if Brain was first opened before the demo was loaded, when Revenue was not yet known and an old memory was
+    at.session_state["brain_since"] = "2000-01-01T00:00:00+00:00"
+    base.pop("metric:revenue")
+    base["memory:old"] = {"id": "memory:old", "kind": "memory", "label": "Q3 was a good quarter", "detail": "observed"}
+    at.session_state["brain_base"] = base
+    at.session_state["brain_sel"] = "dataset:pnl"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    f = field_of(at)
+    nodes = {n["id"]: n for n in f["nodes"]}
+    assert nodes["dataset:pnl"]["changed"] and nodes["dataset:pnl"]["change"].startswith("loaded")
+    assert nodes["memory:old"]["gone"]  # what was known then and is not now keeps its place, outlined
+    assert next(c for c in f["collections"] if c["id"] == "all")["changed"] >= 2
+    assert {"size", "change", "gone"} <= {k["mark"] for k in f["key"]}
+    assert "Changed since you came" in _texts(at)  # the picked thing's panel names its change
+    at.session_state["brain_sel"] = "memory:old"
+    at.run()
+    text = _texts(at)
+    assert "No longer in what Lyst knows" in text and "Q3 was a good quarter" in text
+    assert field_of(at)["selected"] == "memory:old"
+
+
+def test_a_link_from_data_picks_the_same_dataset_on_brain(ui):  # noqa: F811
+    at = AppTest.from_file("../src/lyst/ui/app.py", default_timeout=30)
+    at.run()
+    at.switch_page("app_pages/brain.py")
+    at.query_params["sel"] = "dataset:pnl_ledger"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert field_of(at)["selected"] == "dataset:pnl_ledger" and at.session_state["brain_sel"] == "dataset:pnl_ledger"
+    assert any(b.key == "brain_cover" for b in at.button)  # and back: "See what it covers" opens it in Data

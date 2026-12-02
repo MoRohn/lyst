@@ -151,6 +151,7 @@ def test_sources_show_health_and_the_action_to_take(seeded, ui, tmp_path, monkey
     from .test_ui_data import objects_of  # noqa: PLC0415
 
     at.query_params.clear()
+    at.session_state["data_mode"] = "flow"  # Data opens on Coverage; sources are objects in the Flow
     at.run()
     crm = next(x for x in objects_of(at)["sources"] if x["label"] == "CRM export")  # a source, as an object on Data
     assert crm["count"] == 1 and "Healthy" in crm["hint"]

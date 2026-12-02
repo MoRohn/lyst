@@ -314,3 +314,28 @@ def test_a_spent_budget_stops_the_run_and_wakes_a_person(seeded):
     harness = lyst.graphs.harness(owner, "northwind")
     assert {p["action"] for p in harness["policy"]} == {"retry", "skip", "repair", "escalate", "stop"}
     assert set(harness["contracts"]) == {"planner", "builder", "checker", "router", "merge"}
+
+
+def test_each_brain_node_says_when_it_last_changed_and_how(seeded):
+    """Brain marks change from one signal: each thing's own record (a dataset's version, a definition's approval, a
+    memory learned). A new version of a dataset names its row counts before and after."""
+    import io
+
+    import pandas as pd
+
+    lyst, owner = seeded
+    g = lyst.graphs.brain(owner, "northwind", runs=False)
+    by = {n["id"]: n for n in g["nodes"]}
+    assert by["dataset:pnl"]["change"].startswith("loaded, ") and by["dataset:pnl"]["changed_at"]
+    assert by["metric:revenue"]["change"] == "definition approved" and by["metric:revenue"]["changed_at"]
+    rows = lyst.data.query(owner, "northwind", 'SELECT * FROM "pnl"', max_rows=10_000)
+    frame = pd.DataFrame(rows.rows, columns=rows.columns)
+    more = frame[frame["month"].astype(str).str.startswith(str(frame["month"].max())[:7])].copy()
+    more["month"] = "2026-10-01"
+    buf = io.StringIO()
+    pd.concat([frame, more]).to_csv(buf, index=False)
+    lyst.data.ingest(owner, "northwind", "pnl", buf.getvalue().encode(), filename="pnl.csv")
+    after = {n["id"]: n for n in lyst.graphs.brain(owner, "northwind", runs=False)["nodes"]}
+    assert after["dataset:pnl"]["change"] == f"v2 loaded: {len(frame):,} → {len(frame) + len(more):,} rows"
+    assert after["dataset:pnl"]["changed_at"] > by["dataset:pnl"]["changed_at"]
+    assert after["metric:revenue"]["changed_at"] == by["metric:revenue"]["changed_at"]  # nothing else is called a change
