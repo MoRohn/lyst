@@ -30,6 +30,9 @@ def test_home_first_line_is_the_key_then_data():
     assert k["key"] is True and "OpenRouter" in k["title"] and k["kicker"] == "First"
     d = home._focus([], [], False, key=False)
     assert "spreadsheet" in d["title"] and "key" not in d
+    waiting = [{"id": "t1", "title": "What is our margin?", "outcome": "needs_input"}]
+    assert home._focus(waiting, [], True, key=True)["kicker"] == "Needs you"  # work waiting on the person comes first
+    assert home._focus([], [], True, key=True) | {} == {**k, "kicker": "Next"}
 
 
 @pytest.fixture
@@ -57,13 +60,12 @@ def test_fresh_install_opens_the_key_sheet_once(fresh):
     assert "through **OpenRouter**" in body and "openrouter.ai/settings/keys" in body
     field = next(t for t in at.text_input if t.label == "OpenRouter API key")
     assert field.proto.type == field.proto.PASSWORD
-    assert (_bar_of(at)["hero"]["focus"] or {}).get("key") is True
+    assert _bar_of(at)["hero"]["focus"]["kicker"] == "Needs you"  # the seeded question waiting on the person outranks it
     at.run()  # while it is up, a rerun keeps it up (a click in it is never lost)
     assert "through **OpenRouter**" in _texts(at)
     at.session_state[model_key.OPEN] = None  # closed with × (on_dismiss)
     at.run()  # opened by itself once a session: closing it does not bring it back
     assert "through **OpenRouter**" not in _texts(at)
-    assert (_bar_of(at)["hero"]["focus"] or {}).get("key") is True  # Home's first line still points at the key
 
 
 def test_not_now_hands_home_back_to_data(fresh):

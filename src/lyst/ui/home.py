@@ -111,9 +111,11 @@ def needs_key(settings: dict | None) -> bool:
 
 def _focus(tasks: list[dict], blocked: list[dict], has_data: bool, *, key: bool = False) -> dict | None:
     """The one thing Lyst most wants the person to see, or nothing. Never a list. On a fresh install the model key
-    comes first (it opens the key sheet), then data; "Not now" on the sheet hands the line back to data."""
-    if key:
-        return {"kicker": "First", "title": "Connect AI models with an OpenRouter key", "tone": "", "key": True}
+    comes first (it opens the key sheet), then data; "Not now" on the sheet hands the line back to data. Once there is
+    work, anything waiting on the person outranks the key."""
+    line = {"kicker": "First", "title": "Connect AI models with an OpenRouter key", "tone": "", "key": True}
+    if key and not has_data:
+        return line
     if not has_data:
         return {"kicker": "First", "title": "Add a spreadsheet or connect a database", "tone": "",
                 "go": {"page": "app_pages/data.py", "params": {"add": "1"}}}
@@ -127,7 +129,7 @@ def _focus(tasks: list[dict], blocked: list[dict], has_data: bool, *, key: bool 
         a = blocked[0]
         return {"kicker": "Blocked", "title": a.get("objective") or "An upcoming run", "tone": "warn",
                 "go": {"page": "app_pages/brain.py", "params": {"view": "work", "work": "needs you"}}}
-    return None
+    return dict(line, kicker="Next") if key else None  # work that waits on the person comes before the key
 
 
 def _recent(tasks: list[dict], pins: list[dict]) -> list[dict]:
