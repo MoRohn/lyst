@@ -79,6 +79,15 @@ def test_the_metrics_read_from_a_month_reconcile_to_its_records(ui):  # noqa: F8
     assert fmt(float(hw), "currency") in text  # a metric's own filter applies
 
 
+def test_the_charts_figures_are_written_as_answers_write_them():
+    from lyst.answer_view import fmt
+    from lyst.ui.data_coverage import fmt as cov_fmt
+
+    for v in (None, True, "x", 0, 7, 1234, -0.5, 0.1234, 999.5, 1234.5, 2_500.0, -3_400_000.0, 7e9, float("nan")):
+        for kind in ("number", "percent", "currency"):
+            assert cov_fmt(v, kind) == fmt(v, kind), (v, kind)
+
+
 def test_next_and_previous_move_the_pick_and_coming_back_keeps_it(ui):  # noqa: F811
     at = _open(data_cov={"ds": "pnl", "p": "2026-03-01", "n": None})
     next(b for b in at.button if b.key == "cov_next").click()

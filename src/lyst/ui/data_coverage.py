@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import math
 import threading
 from pathlib import Path
 from typing import Any
@@ -358,7 +359,6 @@ def metric_values(d: dict, prof: dict, p: str, grain: str, metrics: list[dict]) 
     """What each approved metric reading this dataset makes of the period: (title, value with its unit, formula),
     computed with the metric's own definition (its filters included) over exactly this period."""
     api, ws = _ctx()
-    from lyst.answer_view import fmt  # noqa: PLC0415
     from lyst.semantic import MetricSpec, compile_metric  # noqa: PLC0415
 
     lo = _d(p)
@@ -379,6 +379,26 @@ def metric_values(d: dict, prof: dict, p: str, grain: str, metrics: list[dict]) 
             text += f" {unit}"
         out.append((m.get("title") or m["name"], text, _formula(m)))
     return out
+
+
+def fmt(v: Any, kind: str = "number") -> str:
+    """A figure as answers write it (mirrors ``lyst.answer_view.fmt``, which the UI may not import; the coverage
+    tests hold the two equal): 32.0%, $1.25M, 1,234."""
+    if v is None or isinstance(v, bool) or not isinstance(v, int | float):
+        return "" if v is None else str(v)
+    if isinstance(v, float) and not math.isfinite(v):
+        return "n/a"
+    if kind == "percent":
+        return f"{v * 100:.1f}%"
+    if kind == "currency":
+        a, s = abs(v), "-" if v < 0 else ""
+        for div, unit in ((1e9, "B"), (1e6, "M")):
+            if a >= div:
+                return f"{s}${a / div:.2f}{unit}"
+        return f"{s}${a / 1e3:.1f}K" if a >= 1e3 else f"{s}${a:,.2f}"
+    if isinstance(v, int):
+        return f"{v:,}"
+    return f"{v:,.4g}" if abs(v) < 1000 else f"{v:,.0f}"
 
 
 def _formula(m: dict) -> str:
