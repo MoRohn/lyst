@@ -52,6 +52,8 @@ class RunWorkflow(BaseModel):
 class Ask(BaseModel):
     question: str
     autonomy: str | None = None
+    # datasets attached to this question (Home's composer): answers read these first when the question names none
+    datasets: list[str] | None = None
 
 
 class SQL(BaseModel):
@@ -1222,6 +1224,8 @@ def create_app(lyst: Lyst | None = None, *, start_workers: bool = True, oidc: OI
         # as written, through the same pipeline and checks as if they had typed it
         if took := converse_mod.follow_up(lyst.runtime.db, user, ws, body.question):
             question, extra = took["question"], {"in_reply_to": took["task_id"], "said": body.question[:200]}
+        if body.datasets:
+            extra = (extra or {}) | {"attached": [str(d)[:120] for d in body.datasets[:10] if str(d).strip()]}
         return {"task_id": lyst.runtime.submit(user, ws, question, autonomy=body.autonomy, extra=extra,
                                                idempotency_key=request.headers.get("idempotency-key"))}
 

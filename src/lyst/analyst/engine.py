@@ -264,9 +264,9 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         # "Explore the tickets dataset" / "Suggest labels for the tickets" explores a messy dataset and starts its
         # annotation, with the Python that reproduces it (explore.py)
         meta = annotations_mod.metadata(ctx)
-        picked = explore_mod.pick(meta, text, explore_mode)
+        picked = explore_mod.pick(meta, text, explore_mode, _attached(ctx))
         return explore_mod.understanding(text, explore_mode, picked["name"] if picked else None, [d["name"] for d in meta],
-                                         latest=explore_mod.picked_latest(meta, text, explore_mode, picked))
+                                         latest=explore_mod.picked_latest(meta, text, explore_mode, picked, _attached(ctx)))
     if not resolved["ambiguous"] and not ctx.request.get("workflow") and (
             brief_mod.asks_for_brief(text) if not resolved["metrics"]
             else brief_mod.asks_for_metric_brief(text) and rule_intent(text) == "value"):
@@ -283,8 +283,9 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             # "are there any data quality issues in pnl?" asks Lyst to check the data, not what exists: it runs the
             # profile and quality scan (and asks which dataset when none is named)
             talk = None
-        if talk and talk["kind"] == "discussion" and not resolved["metrics"]:
-            # "Tell me about our data" / "What do you think of this dataset?" is answered by reading the data
+        if talk and (talk["kind"] == "discussion" or _attached(ctx)) and not resolved["metrics"]:
+            # "Tell me about our data" / "What do you think of this dataset?" is answered by reading the data, and so
+            # is any question asked with a file attached on Home
             summary = _data_summary(ctx, text)
             if summary:
                 return summary
@@ -301,6 +302,8 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         names = [d["name"] for d in s.data.catalog(ctx.actor, ctx.workspace_id)]
         hits = [n for n in names if re.search(rf"\b({n}|{n.replace('_', ' ')})\b", text.lower())]
         dataset = max(hits, key=len) if hits else None
+        if not dataset:  # "check this for quality problems" with a file attached: that file
+            dataset = next((n for n in _attached(ctx) if n in names), None)
         if not dataset and resolved["metrics"]:
             dataset = metrics[resolved["metrics"][0]].dataset
         if not dataset and len(names) > 1 and not ctx.request.get("workflow"):
@@ -344,6 +347,13 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
                 intent = choice["intent"]
         except LLMUnavailable:
             pass
+    if _attached(ctx) and not resolved["metrics"] and not resolved["ambiguous"] and intent not in ("sql", "profile") \
+            and not ctx.request.get("workflow"):
+        # a question asked with a file attached on Home that no approved metric answers yet: Lyst reads that file
+        # (its summary, highlights and charts) instead of saying it has no metric for it
+        summary = _data_summary(ctx, text)
+        if summary:
+            return summary
     # the split is read after the model may have chosen the metric, so a model-resolved breakdown keeps its split
     if resolved["metrics"]:
         dims = set(metrics[resolved["metrics"][0]].dimensions)
@@ -594,11 +604,18 @@ def _data_summary(ctx: Context, text: str) -> dict[str, Any] | None:
     conversational reply: Lyst reads the dataset and answers with what it holds, its highlights and charts."""
     meta = annotations_mod.metadata(ctx)
     names = [d["name"] for d in meta]
-    if not meta or not explore_mod.about_data(text, names + [d.get("title") or "" for d in meta]):
+    attached = [n for n in _attached(ctx) if n in names]
+    if not meta or not (attached or explore_mod.about_data(text, names + [d.get("title") or "" for d in meta])):
         return None
-    picked = explore_mod.pick(meta, text, "summary")
+    picked = explore_mod.pick(meta, text, "summary", attached)
     return explore_mod.understanding(text, "summary", picked["name"] if picked else None, names,
-                                     latest=explore_mod.picked_latest(meta, text, "summary", picked))
+                                     latest=explore_mod.picked_latest(meta, text, "summary", picked, attached))
+
+
+def _attached(ctx: Context) -> list[str]:
+    """The datasets attached to the question in Home's composer (``attached`` in the request), in the order attached."""
+    got = ctx.request.get("attached") if isinstance(ctx.request, dict) else None
+    return [str(n) for n in got if n] if isinstance(got, list) else []
 
 
 def _conversation(text: str, talk: dict[str, str], resolved: dict[str, Any], *, method: str) -> dict[str, Any]:

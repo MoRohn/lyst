@@ -259,7 +259,7 @@
    On Home with nothing open the bar is the page: Lyst's mark, one line, one composer, at most three starters, one
    thing that matters, and a dock. Everything else is one gesture away. Motion follows real state only: the mark is
    still while Lyst is idle, catches light while it works or after a question is sent, and ripples while listening. */
-.h-top[hidden], .h-below[hidden], .h-dock[hidden], .h-tools[hidden], .h-sheet[hidden], .b-chev[hidden] { display: none; }
+.h-top[hidden], .h-below[hidden], .h-dock[hidden], .h-tools[hidden], .h-files[hidden], .h-attach[hidden], .h-sheet[hidden], .b-chev[hidden] { display: none; }
 .b.hero { --h-stem-a: var(--lyst-mark-stem-a); --h-stem-b: var(--lyst-mark-stem-b); --h-floor-a: var(--lyst-mark-floor-a);
           --h-floor-b: var(--lyst-mark-floor-b);
           min-height: calc(100dvh - 8.4rem); display: flex; flex-direction: column; align-items: center;
@@ -309,7 +309,30 @@
 .b.hero .b-list { left: -.6rem; right: -3rem; }
 .h-tools { order: 10; flex: 1 0 100%; display: flex; align-items: center; gap: .5rem; max-height: 0; opacity: 0;
            overflow: hidden; margin-left: -.55rem; transition: max-height var(--b-slow) var(--b-ease), opacity var(--b-base) var(--b-ease); }
-.b.hero .b-bar:focus-within .h-tools, .b.hero.typed .h-tools { max-height: 2.6rem; opacity: 1; }
+.b.hero .b-bar:focus-within .h-tools, .b.hero.typed .h-tools, .b.hero.has-files .h-tools { max-height: 2.6rem; opacity: 1; }
+
+/* files attached in the composer: one chip each, above the field, like a chat attachment */
+.h-files { order: -1; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: .45rem; padding: .15rem 0 .35rem; margin-left: -.55rem;
+           animation: h-rise var(--b-slow) var(--b-ease) both; }
+.h-fchip { display: inline-flex; align-items: center; gap: .55rem; max-width: min(100%, 20rem); min-height: 2.9rem;
+           padding: .35rem .4rem .35rem .4rem; border-radius: var(--b-r-lg); border: 1px solid var(--b-edge);
+           background: var(--b-surface); }
+.h-fchip-i { display: grid; place-items: center; flex: none; width: 2.1rem; height: 2.1rem; border-radius: 9px;
+             color: var(--b-accent); background: color-mix(in srgb, var(--b-accent) 12%, var(--b-raised)); }
+.h-fchip-i svg { width: 1rem; height: 1rem; }
+.h-fchip.bad .h-fchip-i { color: var(--b-bad); background: color-mix(in srgb, var(--b-bad) 10%, var(--b-raised)); }
+.h-fchip-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.h-fchip-t b { font-size: var(--b-sm); font-weight: var(--b-medium); color: var(--b-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-fchip-t small { font-size: var(--b-xs); color: var(--b-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-fchip.bad .h-fchip-t small { color: var(--b-bad); }
+.h-file-x { display: grid; place-items: center; flex: none; width: 1.7rem; height: 1.7rem; margin-left: .1rem; border: 0;
+            border-radius: 50%; background: transparent; color: var(--b-muted); cursor: pointer; }
+.h-file-x:hover { background: var(--b-raised); color: var(--b-text); }
+.h-file-x svg { width: .8rem; height: .8rem; }
+.h-fwait { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--b-xs); color: var(--b-muted); padding: 0 .3rem; }
+.h-fwait svg { width: .85rem; height: .85rem; }
+.b.hero.drag .b-bar { border-color: var(--b-accent); border-style: dashed;
+                      background: color-mix(in srgb, var(--b-accent) 6%, var(--b-raised)); }
 .h-tool { display: inline-flex; align-items: center; gap: .4rem; height: 2rem; padding: 0 .7rem; border: 0;
           border-radius: var(--b-pill); background: transparent; color: var(--b-muted); font-size: var(--b-sm); cursor: pointer; }
 .h-tool:hover { background: var(--b-surface); color: var(--b-text); }
@@ -331,6 +354,11 @@
 .h-chip:hover { color: var(--b-text); transform: translateY(-1px); box-shadow: var(--b-s2); }
 .h-chip.lead { color: var(--b-link); border-color: color-mix(in srgb, var(--b-accent) 25%, var(--b-edge)); }
 .h-chip svg { width: .9rem; height: .9rem; }
+.h-focus-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1rem .2rem; max-width: 100%; }
+.h-focus-alt { display: inline-flex; align-items: center; gap: .3rem; border: 0; background: none; padding: .35rem .5rem;
+               border-radius: var(--b-pill); font-size: var(--b-sm); color: var(--b-muted); cursor: pointer; }
+.h-focus-alt:hover { color: var(--b-text); background: color-mix(in srgb, var(--b-surface) 70%, transparent); }
+.h-focus-alt svg { width: .8rem; height: .8rem; }
 .h-focus-line { display: inline-flex; align-items: center; gap: .55rem; max-width: 100%; border: 0; background: none;
                 padding: .35rem .6rem; border-radius: var(--b-pill); font-size: var(--b-sm); color: var(--b-text); cursor: pointer; }
 .h-focus-line:hover { background: color-mix(in srgb, var(--b-surface) 70%, transparent); }

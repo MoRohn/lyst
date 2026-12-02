@@ -108,9 +108,10 @@ def about_data(text: str, names: list[str]) -> bool:
     return any(re.search(rf"\b({re.escape(n.lower())}|{re.escape(n.lower().replace('_', ' '))})\b", t) for n in names if n)
 
 
-def pick(datasets: list[dict[str, Any]], question: str, mode: str) -> dict[str, Any] | None:
-    """The dataset the question names (name, name with spaces, or title), else the only one, else, for labeling, the
-    only one with free text."""
+def pick(datasets: list[dict[str, Any]], question: str, mode: str,
+         attached: list[str] | None = None) -> dict[str, Any] | None:
+    """The dataset the question names (name, name with spaces, or title), else the one attached to the question (Home's
+    composer), else the only one, else, for labeling, the only one with free text."""
     q = question.lower()
 
     def named(d: dict[str, Any]) -> bool:
@@ -121,6 +122,9 @@ def pick(datasets: list[dict[str, Any]], question: str, mode: str) -> dict[str, 
     hits = [d for d in datasets if named(d)]
     if hits:
         return max(hits, key=lambda d: len(d["name"]))
+    for name in attached or []:  # attached with the question: the person means this one
+        if found := next((d for d in datasets if d["name"] == name), None):
+            return found
     if len(datasets) == 1:
         return datasets[0]
     if mode == "summary" and datasets:  # "the data" with several: the one added or refreshed last, named in the answer
@@ -137,9 +141,11 @@ def understanding(text: str, mode: str, dataset: str | None, datasets: list[str]
             "candidates": datasets, "latest": latest}
 
 
-def picked_latest(datasets: list[dict[str, Any]], question: str, mode: str, picked: dict[str, Any] | None) -> bool:
-    """Whether a summary's dataset was chosen as the latest of several rather than named."""
-    return bool(picked) and mode == "summary" and len(datasets) > 1 and pick(datasets, question, "explore") is None
+def picked_latest(datasets: list[dict[str, Any]], question: str, mode: str, picked: dict[str, Any] | None,
+                  attached: list[str] | None = None) -> bool:
+    """Whether a summary's dataset was chosen as the latest of several rather than named or attached."""
+    return bool(picked) and mode == "summary" and len(datasets) > 1 \
+        and pick(datasets, question, "explore", attached) is None
 
 
 def _typed(df: pd.DataFrame, types: dict[str, str]) -> pd.DataFrame:
@@ -208,6 +214,8 @@ def explore_dataset(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     out["sample"] = sample_rows(cols, r.rows, n_total)
     if out["mode"] != "label":
         out["visuals"] = visuals(df, prof, out["title"])
+        if out["mode"] == "summary":
+            out["ranked"] = ranked(df, prof, u["question"])
         return out
     cleaned = kit.clean(df, prof["plan"])
     out["rows_cleaned"] = len(cleaned)
@@ -438,13 +446,24 @@ def result(ctx: Context) -> dict[str, Any]:
         about, highlights = summary_lines(e, name)
         answer = " ".join([about] + highlights[:2])
         findings = [*highlights, *findings]
+        if rk := e.get("ranked"):  # the question named a number and a category: its answer leads
+            lead = ranked_line(rk)
+            answer = f"{lead} {about}"
+            findings = [lead, *findings]
+            tables.insert(0, {"title": f"{rk['measure'].capitalize()} by {rk['by']} in {name}", "columns": [rk["by"], rk["measure"], "share"],
+                              "rows": rk["rows"][:50]})
+            charts.insert(0, {"type": "bar", "title": f"{rk['measure'].capitalize()} by {rk['by']} in {name}",
+                              "x": [r[0] for r in rk["rows"][:TOP_BARS]], "y": [r[1] for r in rk["rows"][:TOP_BARS]],
+                              "format": "number", "lead": True})
         if u.get("latest"):
             others = [c for c in u.get("candidates") or [] if c != ds]
             latest_note.append(f"No dataset was named, so Lyst assumed {name}, the one added or refreshed most recently; "
                                f"ask about {_join(others, 4)} by name for theirs.")
     else:
         answer = explore_line
-    charts = [*(e.get("visuals") or []), *charts]
+    lead_charts = [c for c in charts if c.get("lead")]
+    charts = [*({k: v for k, v in c.items() if k != "lead"} for c in lead_charts), *(e.get("visuals") or []),
+              *(c for c in charts if not c.get("lead"))]
     checks = [{"name": "numbers_backed", "passed": True, "severity": "error",
                "detail": f"every figure comes from the recorded queries of {ds}"},
               {"name": "rows_read", "passed": e.get("rows_read", 0) >= e["rows_total"], "severity": "warning",
@@ -536,6 +555,44 @@ def visuals(df: pd.DataFrame, prof: dict[str, Any], name: str) -> list[dict[str,
                     "x": [f"{_num(float(edges[i]))}–{_num(float(edges[i + 1]))}" for i in range(len(hist))],
                     "y": [int(h) for h in hist], "format": "number"})
     return out
+
+
+_RANK_WORDS = re.compile(r"\b(most|highest|top|largest|biggest|best|greatest|lowest|least|smallest|worst|fewest)\b", re.I)
+_LOW_WORDS = re.compile(r"\b(lowest|least|smallest|worst|fewest)\b", re.I)
+
+
+def _named_col(columns: list[dict[str, Any]], q: str) -> dict[str, Any] | None:
+    hits = [c for c in columns if re.search(rf"\b({re.escape(c['column'].lower())}|{re.escape(c['column'].lower().replace('_', ' '))})s?\b", q)]
+    return max(hits, key=lambda c: len(c["column"])) if hits else None
+
+
+def ranked(df: pd.DataFrame, prof: dict[str, Any], question: str) -> dict[str, Any] | None:
+    """A question about a dataset that names one of its numbers and one of its categories ("Which region brought in the
+    most revenue?", "revenue by product") is answered directly: the number summed for each value of the category, from
+    every row read, largest first (smallest first when it asks for the lowest)."""
+    q = (question or "").lower()
+    cols = prof["columns"]
+    num = _named_col([c for c in cols if c["kind"] == "number"], q)
+    cat = _named_col([c for c in cols if c["kind"] in ("category", "boolean") and 2 <= c["distinct"] <= 200], q)
+    if not num or not cat or not (_RANK_WORDS.search(q) or re.search(rf"\b(by|per|across|each)\s+{re.escape(cat['column'].lower().replace('_', ' '))}", q)):
+        return None
+    keys = kit.read_column(df[cat["column"]])["parsed"].astype("string")
+    vals = pd.to_numeric(kit.read_column(df[num["column"]])["parsed"], errors="coerce")
+    sums = pd.DataFrame({"k": keys, "v": vals}).dropna().groupby("k")["v"].sum()
+    if len(sums) < 2:
+        return None
+    low = bool(_LOW_WORDS.search(q))
+    sums = sums.sort_values(ascending=low)
+    total = float(sums.sum())
+    return {"measure": num["column"], "by": cat["column"], "low": low, "total": total,
+            "rows": [[str(k), round(float(v), 4), round(float(v) / total, 4) if total else None] for k, v in sums.items()]}
+
+
+def ranked_line(r: dict[str, Any]) -> str:
+    (k, v, share), (k2, v2, _) = r["rows"][0], r["rows"][1]
+    word = "least" if r["low"] else "most"
+    return (f"{k} has the {word} {r['measure']}: {_num(v)}" + (f" ({share:.0%} of {_num(r['total'])})" if share is not None else "")
+            + f", {'below' if r['low'] else 'ahead of'} {k2} at {_num(v2)}.")
 
 
 def summary_lines(e: dict[str, Any], name: str) -> tuple[str, list[str]]:

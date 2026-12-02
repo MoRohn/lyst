@@ -14,11 +14,17 @@
 //   {type: "clear"}                     clear the conversation
 //   {type: "setup"}                     Home: open Get started
 //   {type: "key"}                       Home: open the OpenRouter key sheet
+//   {type: "attach", ref, name, data}   Home: a file attached in the composer (base64), loaded in place, no page change
+//   {type: "detach", ref}               Home: take an attached file off the question (it stays in Data)
 //
 // On Home with nothing open (data.hero), the same bar becomes Home itself: Lyst's presence (its mark, which moves
 // only while Lyst works, listens or waits on the person), one composer that grows as the person writes, at most
 // three starters, the one thing Lyst most wants the person to see, and a quiet dock for work in flight and recent
 // work. Nothing here is a second ask box: it is the one bar, composed differently.
+//
+// Add data on Home works like a chat attachment: the file is picked (or dropped on the composer), shows as a chip in
+// the composer while Lyst loads it into Data in the background, and the next question is asked about it. Home never
+// leaves for the Data page. A question sent while a file is still loading waits for it, then goes.
 //
 // Voice rules (docs/VOICE.md): the microphone starts only on a press of the mic button (or Alt+M, also a press) and
 // stops when the person stops or pauses. Recognition runs in the browser; no audio leaves it or is kept. Speech
@@ -42,6 +48,8 @@ const PATHS = {
   doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   pin: '<path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v7"/>',
+  sheet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
 };
 // Lyst's mark, drawn so its two planes can catch light: the stem and the floor of the logo, nothing added.
 const MARK = `<svg class="h-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs>
@@ -93,6 +101,8 @@ class Bar {
           <kbd class="b-kbd" aria-hidden="true">/</kbd>
           <ul id="b-list" class="b-list" role="listbox" aria-label="Suggestions" hidden></ul>
         </div>
+        <div class="h-files" role="list" aria-label="Attached" hidden></div>
+        <input type="file" class="h-file" tabindex="-1" aria-hidden="true" hidden />
         <div class="h-tools" hidden>
           <button type="button" class="h-tool h-attach">${svg("clip")}<span>Add data</span></button>
           <span class="h-hint" aria-hidden="true"><kbd>↵</kbd> ask <kbd>⇧↵</kbd> new line</span>
@@ -135,6 +145,9 @@ class Bar {
     this.top = $(".h-top"); this.titleEl = $(".h-title"); this.presence = $(".h-presence"); this.tools = $(".h-tools");
     this.below = $(".h-below"); this.starters = $(".h-starters"); this.focusEl = $(".h-focus");
     this.dock = $(".h-dock"); this.dockBar = $(".h-dock-bar"); this.sheet = $(".h-sheet");
+    this.filesEl = $(".h-files"); this.fileIn = $(".h-file"); this.attachBtn = $(".h-attach");
+    this.pending = [];   // files picked here and not yet loaded: [{ref, name, state: "waiting" | "reading"}]
+    this.queued = null;  // a question sent while a file was still loading: it goes once the file is in
     this.q.value = store.get("lyst.bar.draft") || "";
     this.wire();
   }
@@ -162,13 +175,32 @@ class Bar {
     this.send.addEventListener("click", () => this.submit());
     this.mic.addEventListener("click", () => (this.listening ? this.stopMic() : this.startMic()));
     this.chev.addEventListener("click", () => this.toggle());
-    this.el.querySelector(".h-attach").addEventListener("click", () =>
-      this.emit({ type: "go", go: { page: "app_pages/data.py", params: { add: "1" } } }));
+    this.attachBtn.addEventListener("click", () => this.pickFile());
+    this.fileIn.addEventListener("change", () => { [...(this.fileIn.files || [])].forEach((f) => this.addFile(f)); this.fileIn.value = ""; });
+    const bar = this.el.querySelector(".b-bar");
+    bar.addEventListener("dragover", (e) => {
+      if (!this.canAttach() || ![...(e.dataTransfer?.types || [])].includes("Files")) return;
+      e.preventDefault(); this.el.classList.add("drag");
+    });
+    bar.addEventListener("dragleave", (e) => { if (!bar.contains(e.relatedTarget)) this.el.classList.remove("drag"); });
+    bar.addEventListener("drop", (e) => {
+      this.el.classList.remove("drag");
+      if (!this.canAttach() || !e.dataTransfer?.files?.length) return;
+      e.preventDefault(); [...e.dataTransfer.files].forEach((f) => this.addFile(f));
+    });
     this.followEl.addEventListener("change", () => this.emit({ type: "follow", on: this.followEl.checked }));
     this.el.querySelector(".b-clear").addEventListener("click", () => this.emit({ type: "clear" }));
     this.el.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-go],[data-open],[data-heard],[data-watch],[data-need],[data-ask],[data-sheet],[data-setup],[data-key]");
+      const b = e.target.closest("[data-go],[data-open],[data-heard],[data-watch],[data-need],[data-ask],[data-sheet],[data-setup],[data-key],[data-attach],[data-detach],[data-drop]");
       if (!b) return;
+      if (b.dataset.attach !== undefined) return this.pickFile();
+      if (b.dataset.detach) { this.q.focus(); return this.emit({ type: "detach", ref: b.dataset.detach }); }
+      if (b.dataset.drop) {  // a file that never left this page: forget it here
+        const p = this.pending.find((x) => x.ref === b.dataset.drop);
+        if (p) p.state = "gone";
+        this.q.focus();
+        return this.paintFiles(this.data.hero);
+      }
       if (b.dataset.key !== undefined) return this.emit({ type: "key" });
       if (b.dataset.sheet !== undefined) return this.toggleSheet();
       if (b.dataset.setup !== undefined) return this.emit({ type: "setup" });
@@ -263,7 +295,15 @@ class Bar {
 
   submit() {
     const text = this.q.value.trim();
-    if (!text) return;
+    if (this.hero && this.pending.length) {  // a file is still loading: the question waits for it, then goes
+      if (!text && !this.queued) return;
+      this.queued = text || this.queued || "";
+      this.clearField();
+      this.paintFiles(this.data.hero);
+      this.say("Lyst asks once the file is in");
+      return;
+    }
+    if (!text && !(this.hero && this.readyFiles().length)) return;  // files alone: Lyst summarizes them
     this.clearField();
     this.thinking();
     this.el.classList.add("sent");
@@ -281,7 +321,80 @@ class Bar {
     this.q.style.height = `${Math.min(this.q.scrollHeight, max)}px`;
     this.q.style.overflowY = this.q.scrollHeight > max ? "auto" : "hidden";
     this.el.classList.toggle("typed", !!this.q.value.trim());
-    if (this.hero) this.send.disabled = !this.q.value.trim();
+    if (this.hero) this.send.disabled = !this.q.value.trim() && !this.readyFiles().length && !this.pending.length;
+  }
+
+  // ------------------------------------------------------------------------------------- files (Home)
+  canAttach() { return !!(this.hero && this.data && this.data.hero && this.data.hero.attach); }
+
+  readyFiles() { return ((this.data && this.data.hero && this.data.hero.files) || []).filter((f) => f.state === "ready"); }
+
+  pickFile() {
+    if (!this.canAttach()) return this.emit({ type: "go", go: { page: "app_pages/data.py", params: { add: "1" } } });
+    const acc = this.data.hero.accept || [];
+    if (acc.length) this.fileIn.setAttribute("accept", acc.join(",")); else this.fileIn.removeAttribute("accept");
+    this.fileIn.click();
+  }
+
+  addFile(file) {
+    const h = this.data.hero;
+    const ref = `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    if (file.size > (h.maxMb || 50) * 1024 * 1024) {  // too large to carry here: Data takes up to 200 MB
+      this.pending.push({ ref, name: file.name, state: "big" });
+      this.paintFiles(h);
+      return;
+    }
+    this.pending.push({ ref, name: file.name, state: "waiting", file });
+    this.paintFiles(h);
+    this.say(`Adding ${file.name}`);
+    this.sendNext();
+  }
+
+  // one file at a time: the page answers each before the next is sent
+  sendNext() {
+    if (this.pending.some((p) => p.state === "reading")) return;
+    const next = this.pending.find((p) => p.state === "waiting");
+    if (!next) return;
+    next.state = "reading";
+    const r = new FileReader();
+    r.onload = () => { const data = String(r.result || ""); delete next.file; this.emit({ type: "attach", ref: next.ref, name: next.name, data }); };
+    r.onerror = () => { next.state = "unread"; this.paintFiles(this.data.hero); this.sendNext(); };
+    r.readAsDataURL(next.file);
+    this.paintFiles(this.data.hero);
+  }
+
+  paintFiles(h) {
+    const got = (h && h.files) || [];
+    const seen = new Set(got.map((f) => f.ref));
+    this.pending = this.pending.filter((p) => !seen.has(p.ref) && p.state !== "gone");
+    const chip = (f) => {
+      const busy = f.state === "waiting" || f.state === "reading";
+      const bad = f.state === "error" || f.state === "big" || f.state === "unread";
+      const detail = busy ? "Adding to Data…" : f.state === "big" ? `Larger than ${(h && h.maxMb) || 50} MB: add it from Data`
+        : f.state === "unread" ? "Couldn't read this file" : f.detail || "";
+      const x = busy ? "" : `<button type="button" class="h-file-x" data-${f.state === "big" || f.state === "unread" ? "drop" : "detach"}="${esc(f.ref)}" aria-label="Remove ${esc(f.name)}">${svg("close")}</button>`;
+      return `<span class="h-fchip ${busy ? "busy" : bad ? "bad" : "ok"}" role="listitem" title="${esc(f.name)}${detail ? ` · ${esc(detail)}` : ""}">
+        <span class="h-fchip-i" aria-hidden="true">${busy ? '<span class="b-spin"></span>' : svg(bad ? "alert" : "sheet")}</span>
+        <span class="h-fchip-t"><b>${esc(f.name)}</b><small>${esc(detail)}</small></span>${x}</span>`;
+    };
+    const all = [...got, ...this.pending];
+    const waiting = this.queued !== null ? `<span class="h-fwait" role="listitem">${svg("clock")}Asks once the file is in${this.queued ? `: “${esc(this.queued.length > 60 ? `${this.queued.slice(0, 60)}…` : this.queued)}”` : ""}</span>` : "";
+    const html = all.map(chip).join("") + waiting;
+    if (this.filesEl.innerHTML !== html) this.filesEl.innerHTML = html;
+    this.filesEl.hidden = !html;
+    this.el.classList.toggle("has-files", !!all.length);
+    if (this.hero) this.send.disabled = !this.q.value.trim() && !this.readyFiles().length && !this.pending.length;
+  }
+
+  // the file the queued question waited for is in (or failed): send it now
+  flushQueued() {
+    if (this.queued === null || this.pending.some((p) => p.state === "waiting" || p.state === "reading")) return;
+    const text = this.queued;
+    this.queued = null;
+    this.pending = this.pending.filter((p) => p.state !== "big" && p.state !== "unread");
+    if (!text && !this.readyFiles().length) return this.paintFiles(this.data.hero);
+    this.thinking();
+    this.emit({ type: "submit", text });
   }
 
   // Sent: Lyst's mark catches light until the answer (or its progress) takes over the page.
@@ -399,7 +512,11 @@ class Bar {
     this.top.hidden = this.below.hidden = this.dock.hidden = this.tools.hidden = !this.hero;
     this.chev.hidden = this.hero;
     this.send.hidden = this.hero ? false : !this.q.value.trim();
-    if (!this.hero) { if (was) this.grow(); return; }
+    if (!this.hero) {  // files belong to Home's composer: the bar elsewhere never carries them
+      this.filesEl.hidden = true; this.el.classList.remove("has-files", "drag"); this.queued = null;
+      if (was) this.grow();
+      return;
+    }
     this.presence.className = `h-presence ${d.tone || "ok"}`;
     this.presence.title = d.head || "";
     if (this.titleEl.textContent !== h.title) this.titleEl.textContent = h.title;
@@ -407,9 +524,15 @@ class Bar {
     const st = (h.starters || []).map((x) => `<button type="button" class="h-chip${x.lead ? " lead" : ""}" data-ask="${esc(x.text)}">${x.lead ? svg("spark") : ""}<span>${esc(x.text)}</span></button>`).join("");
     if (this.starters.innerHTML !== st) this.starters.innerHTML = st;
     this.starters.title = h.about || "";
+    this.attachBtn.hidden = !h.attach;
+    this.paintFiles(h);
+    this.sendNext();
+    this.flushQueued();
     const f = h.focus;
-    const fo = f ? `<button type="button" class="h-focus-line ${esc(f.tone || "")}" ${f.key ? "data-key" : f.task ? `data-open="${esc(f.task)}"` : `data-go="${esc(JSON.stringify(f.go || {}))}"`}>
-        <span class="h-dot" aria-hidden="true"></span><span class="h-focus-k">${esc(f.kicker)}</span><span class="h-focus-t">${esc(f.title)}</span>${svg("go")}</button>` : "";
+    const act = (x) => (x.key ? "data-key" : x.attach && h.attach ? "data-attach" : x.task ? `data-open="${esc(x.task)}"` : `data-go="${esc(JSON.stringify(x.go || {}))}"`);
+    const fo = f ? `<div class="h-focus-row"><button type="button" class="h-focus-line ${esc(f.tone || "")}" ${act(f)}>
+        <span class="h-dot" aria-hidden="true"></span><span class="h-focus-k">${esc(f.kicker)}</span><span class="h-focus-t">${esc(f.title)}</span>${svg(f.attach && h.attach ? "clip" : "go")}</button>${
+        f.alt ? `<button type="button" class="h-focus-alt" data-go="${esc(JSON.stringify(f.alt.go || {}))}">${esc(f.alt.label)}${svg("go")}</button>` : ""}</div>` : "";
     if (this.focusEl.innerHTML !== fo) this.focusEl.innerHTML = fo;
     this.paintDock(d, h);
     if (!was) { this.grow(); if (store.get("lyst.home.sheet") === "1") this.toggleSheet(true); }

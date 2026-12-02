@@ -62,7 +62,7 @@ kept apart and a one-time "You're set up" screen at the end.
 
 | Essential | What happens |
 |---|---|
-| **Connect data** | Home's first step is **Add a spreadsheet or connect a database**. **Add data** takes Excel, CSV, JSON, Parquet, Word, PowerPoint, HTML, Markdown and PDF text, and shows what it found before anything loads. Or connect PostgreSQL, SQLite, a REST API or files at a URL |
+| **Connect data** | Home's first step is **Add a spreadsheet to ask about**: the file attaches right in Home's composer, loads into Data in the background, and your next question is about it (up to 50 MB there; larger files and databases through Data). Data › **Add data** takes Excel, CSV, JSON, Parquet, Word, PowerPoint, HTML, Markdown and PDF text, and shows what it found before anything loads. Or connect PostgreSQL, SQLite, a REST API or files at a URL |
 | **Let Lyst study it** | Every dataset version is profiled: grain, keys, column meaning, duplicates, outliers, gaps and staleness. Lyst recognises business areas from metadata only and proposes metrics, terms and starter questions |
 | **Confirm the definitions** | You accept the metric definitions Lyst proposed. Only approved definitions answer business questions |
 | **Ask a first question** | Type it on Home: "What should Lyst work on?" |

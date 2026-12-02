@@ -256,3 +256,56 @@ def test_only_tokens_for_colour():
     assert not re.findall(r"#[0-9a-fA-F]{3,8}\b", body)
     assert not re.findall(r"rgba?\(", body)
     assert "fetch(" not in JS and "http" not in JS.replace("https://", "")  # no network from the bar
+
+
+def test_add_data_on_home_attaches_in_place_and_the_question_reads_it(ui):  # noqa: F811
+    """Add data on Home is a chat attachment: the file loads into Data in the background, shows as a chip in the
+    composer, Home stays Home, and the next question is asked about it."""
+    import base64
+
+    lyst = ui
+    csv = b"month,region,revenue\n2026-01-01,North,10\n2026-01-01,South,50\n2026-02-01,North,30\n2026-02-01,East,5\n"
+    at = AppTest.from_file("../src/lyst/ui/app.py", default_timeout=30)
+    at.run()
+    hero = _bar(at)["hero"]
+    assert hero["attach"] is True and ".csv" in hero["accept"] and hero["files"] == []
+    at.session_state["_bar_do"] = {"type": "attach", "ref": "f1", "name": "regional_sales.csv", "nonce": "1",
+                                   "data": "data:text/csv;base64," + base64.b64encode(csv).decode()}
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    bar = _bar(at)
+    assert bar["page"] == "home" and bar["hero"], "Home stays Home"
+    assert bar["hero"]["files"] == [{"ref": "f1", "name": "regional_sales.csv", "state": "ready", "detail": "4 rows"}]
+    ws = at.session_state["workspace"] if "workspace" in at.session_state else "northwind"
+    assert lyst.stores.workspace(ws).scalar("SELECT count(*) FROM ingest_jobs WHERE filename = 'regional_sales.csv' "
+                                            "AND status = 'committed'") == 1  # recorded in Data like any upload
+    at.session_state["_bar_do"] = {"type": "submit", "text": "Which region brought in the most revenue?", "nonce": "2"}
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    tid = at.session_state["task_id"]
+    req = lyst.stores.control.scalar("SELECT request FROM tasks WHERE id = ?", [tid])
+    assert '"attached": ["regional_sales"]' in req
+    assert at.session_state["_home_files"] == []  # the next question starts clean; the file stays in Data
+    at.session_state["_bar_do"] = {"type": "detach", "ref": "nothing", "nonce": "3"}
+    at.run()
+    assert not at.exception
+
+
+def test_a_bad_file_says_so_on_its_chip_and_nothing_navigates(ui):  # noqa: F811
+    at = AppTest.from_file("../src/lyst/ui/app.py", default_timeout=30)
+    at.run()
+    at.session_state["_bar_do"] = {"type": "attach", "ref": "f9", "name": "empty.csv", "data": "", "nonce": "1"}
+    at.run()
+    f = _bar(at)["hero"]["files"][0]
+    assert f["state"] == "error" and f["detail"] == "The file arrived empty."
+    at.session_state["_bar_do"] = {"type": "detach", "ref": "f9", "nonce": "2"}
+    at.run()
+    assert _bar(at)["hero"]["files"] == []
+
+
+def test_the_first_line_on_an_empty_workspace_attaches_a_file_here():
+    from lyst.ui import home
+
+    f = home._focus([], [], has_data=False)
+    assert f["attach"] is True and f["title"] == "Add a spreadsheet to ask about"
+    assert f["alt"]["go"]["params"] == {"add": "1", "how": "connect"}

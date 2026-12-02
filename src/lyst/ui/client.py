@@ -123,12 +123,12 @@ class Client:
     def post(self, path: str, json: Any | None = None, **kw) -> Any:
         return self._do("POST", path, json=json, **kw)
 
-    def ask(self, ws: str, question: str) -> Any:
+    def ask(self, ws: str, question: str, *, datasets: list[str] | None = None) -> Any:
         """Submit a request once. A double click, a second rerun or a retry of the same request from this browser
         session within the same 30 seconds carries the same Idempotency-Key, so the engine returns the first task
         instead of running the work twice."""
         sid = st.session_state.setdefault("_lyst_sid", uuid.uuid4().hex)
-        ident = hashlib.sha256(f"{sid}|{ws}|{' '.join(question.split())}".encode()).hexdigest()
+        ident = hashlib.sha256(f"{sid}|{ws}|{' '.join(question.split())}|{','.join(datasets or [])}".encode()).hexdigest()
         # one key per question for 30 s from its first submit (not a wall-clock bucket, which a double click
         # could straddle); after that, asking again is a new request
         keys = st.session_state.setdefault("_lyst_idem", {})
@@ -138,7 +138,8 @@ class Client:
         if ident not in keys:
             keys[ident] = (uuid.uuid4().hex, now)
         key = keys[ident][0]
-        return self._do("POST", f"/v1/workspaces/{ws}/tasks", json={"question": question},
+        body: dict[str, Any] = {"question": question} | ({"datasets": list(datasets)} if datasets else {})
+        return self._do("POST", f"/v1/workspaces/{ws}/tasks", json=body,
                         headers_extra={"Idempotency-Key": key})
 
     def put(self, path: str, json: Any) -> Any:
