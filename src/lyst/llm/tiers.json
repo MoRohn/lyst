@@ -2,7 +2,7 @@
  "source": "bundled",
  "schema": 5,
  "policyId": "chosen-lineup-2026-12",
- "lastRefreshedAt": "2026-12-02T20:15:00+00:00",
+ "lastRefreshedAt": "2026-12-02T20:00:00+00:00",
  "modelCount": 472,
  "tiers": {
   "economy": [

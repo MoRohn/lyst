@@ -48,7 +48,7 @@ TIER_LABEL = {"economy": "Economy", "balanced": "Balanced", "frontier": "Frontie
 TIER_PURPOSE = {
     "economy": "Fast, low-cost models for routine questions and high volume.",
     "balanced": "Strong mid-size models; the default for analysis.",
-    "frontier": "Each provider's flagship, for the hardest reasoning.",
+    "frontier": "The strongest flagship models, for the hardest reasoning.",
     OPEN_SOURCE: "The best-performing open-weight models, best value first.",
 }
 ESTIMATE_INPUT_TOKENS = 800
