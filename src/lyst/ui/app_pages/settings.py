@@ -9,7 +9,19 @@ import math
 import pandas as pd
 import streamlit as st
 
-from lyst.ui import advanced, anticipate, foot, governance, integrations, kit, onboarding, packs, voice, zone
+from lyst.ui import (
+    advanced,
+    anticipate,
+    foot,
+    governance,
+    integrations,
+    kit,
+    model_key,
+    onboarding,
+    packs,
+    voice,
+    zone,
+)
 from lyst.ui.client import APIError, client, workspace
 from lyst.ui.components import md
 
@@ -227,8 +239,7 @@ def models() -> None:
     elif s.get("provider") == "openrouter":
         st.markdown("No model connected yet.", help="Without one, Lyst plans with rules and writes answers from "
                     "templates. Every number comes from SQL either way.")
-        quick_scope = ("installation", None) if cred.get("installation_admin") else \
-            (("workspace", ws) if owner and (cred.get("policy") or {}).get("workspace_override") else None)
+        quick_scope = model_key.scope(s)
         if quick_scope:
             # the common case needs one field: paste the key, Lyst tests it with OpenRouter and seals it
             with st.form("connect-openrouter", clear_on_submit=True, border=True):
@@ -238,10 +249,8 @@ def models() -> None:
                                       help="Checked with OpenRouter before it is saved, sealed, and never shown again.")
                 if q[1].form_submit_button("Connect", type="primary", icon=":material/key:") and key:
                     try:
-                        out = api.post("/v1/credentials", {"provider": "openrouter", "name": "OpenRouter", "secret": key,
-                                                           "scope_kind": quick_scope[0], "scope_id": quick_scope[1]})
-                        if admin and not s["workspace"]["allow_external_llm"]:  # the workspace that connected it may use it at once
-                            api.patch(f"/v1/workspaces/{ws}/settings", {"allow_external_llm": True})
+                        out = model_key.connect(s, key, quick_scope)  # checked, sealed, usable here at once
+                        st.session_state.pop("_home", None)
                         st.success(f"Connected. OpenRouter reports {out['test'].get('label') or 'the key'} is valid; the model is available now.")
                         st.rerun()
                     except APIError as e:

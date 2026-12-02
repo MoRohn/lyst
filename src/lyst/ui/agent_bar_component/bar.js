@@ -13,6 +13,7 @@
 //   {type: "open", task}                open an answer
 //   {type: "clear"}                     clear the conversation
 //   {type: "setup"}                     Home: open Get started
+//   {type: "key"}                       Home: open the OpenRouter key sheet
 //
 // On Home with nothing open (data.hero), the same bar becomes Home itself: Lyst's presence (its mark, which moves
 // only while Lyst works, listens or waits on the person), one composer that grows as the person writes, at most
@@ -166,8 +167,9 @@ class Bar {
     this.followEl.addEventListener("change", () => this.emit({ type: "follow", on: this.followEl.checked }));
     this.el.querySelector(".b-clear").addEventListener("click", () => this.emit({ type: "clear" }));
     this.el.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-go],[data-open],[data-heard],[data-watch],[data-need],[data-ask],[data-sheet],[data-setup]");
+      const b = e.target.closest("[data-go],[data-open],[data-heard],[data-watch],[data-need],[data-ask],[data-sheet],[data-setup],[data-key]");
       if (!b) return;
+      if (b.dataset.key !== undefined) return this.emit({ type: "key" });
       if (b.dataset.sheet !== undefined) return this.toggleSheet();
       if (b.dataset.setup !== undefined) return this.emit({ type: "setup" });
       if (b.dataset.ask) { this.thinking(); this.emit({ type: "submit", text: b.dataset.ask }); }
@@ -406,7 +408,7 @@ class Bar {
     if (this.starters.innerHTML !== st) this.starters.innerHTML = st;
     this.starters.title = h.about || "";
     const f = h.focus;
-    const fo = f ? `<button type="button" class="h-focus-line ${esc(f.tone || "")}" ${f.task ? `data-open="${esc(f.task)}"` : `data-go="${esc(JSON.stringify(f.go || {}))}"`}>
+    const fo = f ? `<button type="button" class="h-focus-line ${esc(f.tone || "")}" ${f.key ? "data-key" : f.task ? `data-open="${esc(f.task)}"` : `data-go="${esc(JSON.stringify(f.go || {}))}"`}>
         <span class="h-dot" aria-hidden="true"></span><span class="h-focus-k">${esc(f.kicker)}</span><span class="h-focus-t">${esc(f.title)}</span>${svg("go")}</button>` : "";
     if (this.focusEl.innerHTML !== fo) this.focusEl.innerHTML = fo;
     this.paintDock(d, h);

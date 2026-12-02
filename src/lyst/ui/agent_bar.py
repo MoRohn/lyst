@@ -448,6 +448,8 @@ def handle(ev: dict, page: str) -> None:
         st.session_state["_bar_turns"] = []
     elif kind == "setup":  # Home's dock: Get started opens as a sheet over Home
         st.session_state["_home_setup"] = True
+    elif kind == "key":  # Home's first line on a fresh install: the OpenRouter key sheet
+        st.session_state["_home_key"] = True
 
 
 def _follow(page: str, data: dict) -> None:
