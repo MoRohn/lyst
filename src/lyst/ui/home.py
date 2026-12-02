@@ -15,7 +15,7 @@ from typing import Any
 
 import streamlit as st
 
-from lyst.ui import kit
+from lyst.ui import kit, model_key
 from lyst.ui.client import APIError, client, workspace
 
 TTL = 20  # seconds: the starters and recent work are re-read at most this often per workspace
@@ -61,7 +61,8 @@ def _read(ws: str) -> dict[str, Any]:
     if hit and hit[0] == ws and time.monotonic() - hit[1] < TTL:
         return hit[2]
     api = client()
-    out: dict[str, Any] = {"metrics": [], "datasets": None, "pins": [], "onboarding": None, "blocked": []}
+    out: dict[str, Any] = {"metrics": [], "datasets": None, "pins": [], "onboarding": None, "blocked": [],
+                          "settings": None}
     try:
         out["metrics"] = api.get(f"/v1/workspaces/{ws}/metrics") or []
         out["datasets"] = api.get(f"/v1/workspaces/{ws}/datasets") or []
@@ -69,6 +70,10 @@ def _read(ws: str) -> dict[str, Any]:
         pass
     try:
         out["pins"] = (api.get(f"/v1/workspaces/{ws}/pins") or [])[:3]
+    except APIError:
+        pass
+    try:  # whether a model key is connected, and whether this person may connect one
+        out["settings"] = api.get(f"/v1/workspaces/{ws}/settings")
     except APIError:
         pass
     try:
@@ -98,8 +103,17 @@ def _setup(ob: dict | None) -> dict | None:
     return {"done": done, "need": need} if need and done < need else None
 
 
-def _focus(tasks: list[dict], blocked: list[dict], has_data: bool) -> dict | None:
-    """The one thing Lyst most wants the person to see, or nothing. Never a list."""
+def needs_key(settings: dict | None) -> bool:
+    """No OpenRouter key yet, this person can connect one, and they have not said "Not now" this session."""
+    return model_key.missing(settings) and model_key.scope(settings) is not None \
+        and not st.session_state.get(model_key.LATER)
+
+
+def _focus(tasks: list[dict], blocked: list[dict], has_data: bool, *, key: bool = False) -> dict | None:
+    """The one thing Lyst most wants the person to see, or nothing. Never a list. On a fresh install the model key
+    comes first (it opens the key sheet), then data; "Not now" on the sheet hands the line back to data."""
+    if key:
+        return {"kicker": "First", "title": "Connect AI models with an OpenRouter key", "tone": "", "key": True}
     if not has_data:
         return {"kicker": "First", "title": "Add a spreadsheet or connect a database", "tone": "",
                 "go": {"page": "app_pages/data.py", "params": {"add": "1"}}}
@@ -141,8 +155,13 @@ def payload(tasks: list[dict]) -> dict[str, Any]:
     has_data = bool(d["datasets"]) if d["datasets"] is not None else True
     starters = [{"text": q} for q in suggestions(metrics)[:STARTERS]] if has_data else []
     return {"title": TITLE, "placeholder": PLACEHOLDER, "starters": starters, "about": about(metrics),
-            "focus": _focus(tasks, d["blocked"], has_data), "recent": _recent(tasks, d["pins"]),
+            "focus": _focus(tasks, d["blocked"], has_data, key=needs_key(d.get("settings"))), "recent": _recent(tasks, d["pins"]),
             "setup": _setup(d["onboarding"])}
 
 
-__all__ = ["TITLE", "about", "drop", "is_home", "payload", "suggestions"]
+def settings() -> dict | None:
+    """This workspace's settings as Home last read them (model, provider, who may connect a key)."""
+    return _read(workspace()).get("settings")
+
+
+__all__ = ["TITLE", "about", "drop", "is_home", "needs_key", "payload", "settings", "suggestions"]

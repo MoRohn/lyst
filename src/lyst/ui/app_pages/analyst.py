@@ -12,6 +12,7 @@ from lyst.ui import (
     decisions,
     governance,
     kit,
+    model_key,
     needs,
     onboarding,
     publish,
@@ -164,10 +165,14 @@ div.st-key-lyst_agent_bar {position: static !important;}
 def home() -> None:
     """Home is one focal point, drawn by the agent bar (lyst.ui.home): Lyst's mark, one line, one composer, a few
     starters, the one thing that wants the person, and a dock for work in flight and recent work. This page only
-    sets the stage and opens Get started when the dock asks for it."""
+    sets the stage and opens a sheet when one is asked for: Get started from the dock, and on a fresh install the
+    OpenRouter key sheet (by itself once per session, then from Home's first line until a key is set)."""
     st.html(HOME_CSS)
+    key_asked = st.session_state.pop("_home_key", False)
     if st.session_state.pop("_home_setup", False):
         get_started_sheet()
+    elif key_asked or model_key.wanted(home_mod.settings()):
+        model_key.open_sheet(home_mod.settings() or {})
     elif _just_finished():
         set_up_sheet()
 
