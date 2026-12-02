@@ -146,17 +146,17 @@ def sheet(s: dict) -> None:
         st.info("An installation administrator connects the OpenRouter key.", icon=":material/key:")
         return
     lv = levels(s)
+    level = None
+    if lv:  # outside the form: the form clears the key on submit, and a level inside it would snap back to the default
+        by_id = {t["id"]: t for t in lv["tiers"]}  # while Connect runs, before the sheet closes
+        ids = list(by_id)
+        level = st.radio("Model level", ids, index=ids.index(lv["now"]), key="home_key_level",
+                         format_func=lambda i: level_label(by_id[i]),
+                         captions=[level_caption(by_id[i]) for i in ids],
+                         help="The same four levels as Settings › Models & Voice. Costs are estimates for a typical "
+                              "call of 800 tokens in and 400 out, at OpenRouter's published prices. Change the level "
+                              "or pin one model any time in Settings.")
     with st.form("home-connect-openrouter", clear_on_submit=True, border=False):
-        level = None
-        if lv:
-            by_id = {t["id"]: t for t in lv["tiers"]}
-            ids = list(by_id)
-            level = st.radio("Model level", ids, index=ids.index(lv["now"]), key="home_key_level",
-                             format_func=lambda i: level_label(by_id[i]),
-                             captions=[level_caption(by_id[i]) for i in ids],
-                             help="The same four levels as Settings › Models & Voice. Costs are estimates for a typical "
-                                  "call of 800 tokens in and 400 out, at OpenRouter's published prices. Change the level "
-                                  "or pin one model any time in Settings.")
         key = st.text_input("OpenRouter API key", type="password", autocomplete="off", placeholder="sk-or-v1-…",
                             help="Checked with OpenRouter before it is saved, sealed in Lyst's credential vault, "
                                  "and never shown again.")

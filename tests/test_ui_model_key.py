@@ -93,11 +93,14 @@ def test_a_bad_key_is_refused_without_echoing_it(fresh):
     at = AppTest.from_file("../src/lyst/ui/app.py", default_timeout=30)
     at.run()
     secret = "sk-or-v1-not-a-real-key-0123456789"
+    next(r for r in at.radio if r.label == "Model level").set_value("frontier").run()
     next(t for t in at.text_input if t.label == "OpenRouter API key").input(secret)
     next(b for b in at.button if b.label == "Connect").click()
     at.run()
     shown = _texts(at) + " ".join(str(e.value) for kind in ("error", "warning", "toast") for e in getattr(at, kind))
     assert secret not in shown
+    # Connect clears the key field but never the level: it does not snap back to Balanced while the key is checked
+    assert next(r for r in at.radio if r.label == "Model level").value == "frontier"
     assert at.session_state[model_key.SHOWN] is True
 
 
