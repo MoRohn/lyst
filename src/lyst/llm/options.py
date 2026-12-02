@@ -65,7 +65,7 @@ def model_options(llm, stores, ws: str) -> dict:
     b = basis(stores, ws)
     tokens = (b["input_tokens"], b["output_tokens"])
     tiers = []
-    for t in catalog.TIER_ORDER:
+    for t in catalog.DISPLAY_ORDER:
         reason = policy.choice_allowed(t, None, sel.ceiling)
         rows = [_row(m, tokens, b["calls_per_question"], reason) for m in rel["tiers"].get(t, [])]
         costs = [r["per_call_usd"] for r in rows]

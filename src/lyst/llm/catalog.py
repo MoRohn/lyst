@@ -40,6 +40,7 @@ POLICY_ID = "latest-flagship-2026-12"
 COST_TIERS = ("economy", "balanced", "frontier")   # a price ladder: the ceiling and the ordering check use it
 OPEN_SOURCE = "open_source"
 TIER_ORDER = (*COST_TIERS, OPEN_SOURCE)
+DISPLAY_ORDER = (OPEN_SOURCE, *COST_TIERS)  # how Settings lists the levels: Open Source first, then the price ladder
 TIER_LABEL = {"economy": "Economy", "balanced": "Balanced", "frontier": "Frontier", OPEN_SOURCE: "Open Source"}
 TIER_PURPOSE = {
     "economy": "Fast, low-cost models for routine questions and high volume.",

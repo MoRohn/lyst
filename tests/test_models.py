@@ -207,10 +207,10 @@ def test_api_choice_options_and_usage(seeded, monkeypatch):
         with TestClient(create_app(lyst, start_workers=False)) as c:
             o = c.get("/v1/workspaces/northwind/model-options", headers=h).json()
             assert o["selection"]["tier"] == "balanced" and o["selection"]["source"] == "default"
-            assert [t["id"] for t in o["tiers"]] == ["economy", "balanced", "frontier", "open_source"]
-            assert o["tiers"][3]["label"] == "Open Source" and o["tiers"][3]["primary"]["vendorLabel"] == "Moonshot AI"
+            assert [t["id"] for t in o["tiers"]] == ["open_source", "economy", "balanced", "frontier"]
+            assert o["tiers"][0]["label"] == "Open Source" and o["tiers"][0]["primary"]["vendorLabel"] == "Moonshot AI"
             assert o["basis"] == {"observed": False, "calls": 0, "input_tokens": 800, "output_tokens": 400, "calls_per_question": None}
-            eco = o["tiers"][0]
+            eco = o["tiers"][1]
             assert eco["primary"]["modelId"] == "anthropic/claude-haiku-9"
             assert eco["primary"]["input_per_m"] == pytest.approx(0.1) and eco["primary"]["output_per_m"] == pytest.approx(0.5)
             assert eco["per_call_usd"] == pytest.approx(0.00028)
@@ -229,7 +229,7 @@ def test_api_choice_options_and_usage(seeded, monkeypatch):
             r = c.patch("/v1/workspaces/northwind/settings", json={"llm_tier": "frontier"}, headers=h)
             assert r.status_code == 403 and "up to balanced" in r.text
             o = c.get("/v1/workspaces/northwind/model-options", headers=h).json()
-            assert [t["allowed"] for t in o["tiers"]] == [True, True, False, True]
+            assert [t["allowed"] for t in o["tiers"]] == [True, True, True, False]
             # Open Source can be chosen under that ceiling and be the installation default, but is not a ceiling
             assert c.patch("/v1/workspaces/northwind/settings", json={"llm_tier": "open_source"}, headers=h).status_code == 200
             assert lyst.llm.models("northwind")[0] == "moonshotai/kimi-k3.1-pro"
