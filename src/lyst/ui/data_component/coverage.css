@@ -80,10 +80,52 @@
 
 .cv-tip { position: absolute; z-index: 5; pointer-events: none; padding: .35rem .6rem; border-radius: 10px; background: var(--v-text);
           color: var(--v-raised); font-size: var(--lyst-size-xs, .72rem); white-space: nowrap; box-shadow: var(--v-s2); }
-.cv-none p { margin: .7rem .3rem 0; font-size: var(--lyst-size-xs, .72rem); color: var(--v-muted); display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
-.cv-none button { border: 1px solid var(--v-border); background: var(--v-raised); border-radius: var(--v-pill); padding: .2rem .65rem; cursor: pointer;
-                  font-size: var(--lyst-size-xs, .72rem); }
-.cv-none button span { color: var(--v-muted); margin-left: .2rem; }
+/* datasets with no time column: each its own overview, its rows by one category */
+.cv.no-time .cv-key { display: none; }
+.cv-gs-head { margin: 1.1rem .3rem .4rem; font-size: var(--lyst-size-xs, .72rem); color: var(--v-muted); text-transform: uppercase;
+              letter-spacing: var(--lyst-tracking-label, .06em); font-weight: 600; }
+.cv-gp { padding: .35rem .3rem .2rem; border-radius: 16px; }
+.cv-gp + .cv-gp { margin-top: .6rem; padding-top: .9rem; border-top: 1px solid var(--v-border); border-radius: 0; }
+.cv-gh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; margin-bottom: .55rem; }
+.cv-gh .cv-name b { font-size: 1rem; font-weight: 620; }
+.cv-by { font-size: var(--lyst-size-xs, .72rem); color: var(--v-muted); display: inline-flex; align-items: center; gap: .35rem; }
+.cv-by b { color: var(--v-text); font-weight: 600; }
+.cv-by select { font: inherit; font-size: var(--lyst-size-sm, .88rem); color: var(--v-text); background: var(--v-surface); border: 1px solid var(--v-border);
+                border-radius: var(--v-pill); padding: .25rem 1.6rem .25rem .7rem; cursor: pointer; appearance: none;
+                background-image: linear-gradient(45deg, transparent 50%, var(--v-muted) 50%), linear-gradient(135deg, var(--v-muted) 50%, transparent 50%);
+                background-position: calc(100% - .85rem) 55%, calc(100% - .6rem) 55%; background-size: .25rem .25rem; background-repeat: no-repeat; }
+.cv-gbars { display: grid; gap: .2rem; }
+.cv-g { position: relative; display: grid; grid-template-columns: minmax(5rem, 14rem) minmax(0, 1fr) 6.5rem; align-items: center; gap: .9rem;
+        width: 100%; border: 0; background: none; text-align: left; padding: .38rem .5rem .38rem .85rem; border-radius: 12px; cursor: pointer;
+        transition: background var(--v-fast) var(--v-ease); }
+.cv-g:hover { background: color-mix(in srgb, var(--v-surface) 80%, transparent); }
+.cv-gl { font-size: var(--lyst-size-sm, .88rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-g.none .cv-gl { color: var(--v-muted); font-style: italic; }
+.cv-gt { position: relative; height: .7rem; border-radius: var(--v-pill); background: color-mix(in srgb, var(--v-surface) 85%, transparent); }
+.cv-gt i { position: absolute; inset: 0 auto 0 0; width: calc(var(--w) * 100%); min-width: 4px; border-radius: inherit;
+           background: color-mix(in srgb, var(--v-neutral) 42%, var(--v-surface)); transform-origin: left;
+           transition: background var(--v-fast) var(--v-ease), width var(--v-slow) var(--v-ease); }
+.cv.drawn .cv-gt i { animation: cv-wide var(--v-slow) var(--v-ease); }
+@keyframes cv-wide { from { transform: scaleX(0); } }
+.cv-g:hover .cv-gt i { background: var(--v-neutral); }
+.cv-gn { display: flex; align-items: baseline; justify-content: flex-end; gap: .45rem; font-variant-numeric: tabular-nums; }
+.cv-gn b { font-weight: 620; font-size: var(--lyst-size-sm, .88rem); }
+.cv-gn small { font-size: var(--lyst-size-xs, .72rem); color: var(--v-muted); min-width: 2.4rem; text-align: right; }
+.cv-g.dup::before, .cv-g.miss::before { content: ""; position: absolute; left: .1rem; top: 50%; width: 7px; height: 7px; margin-top: -3.5px;
+          border-radius: 50%; background: var(--v-bad); }
+.cv-g.miss::before { background: var(--v-warn); }
+/* the flagged rows of a group: their share of its bar, at the bar's end, in the flag's colour */
+.cv-gt i b { position: absolute; inset: 0 0 0 auto; width: max(calc(var(--f) * 100%), 6px); border-radius: inherit; background: var(--v-bad); }
+.cv-g.miss .cv-gt i b { background: var(--v-warn); }
+.cv-g[aria-selected="true"] { background: color-mix(in srgb, var(--v-accent) 14%, transparent); box-shadow: inset 0 0 0 2px var(--v-accent); }
+.cv-g[aria-selected="true"] .cv-gt i { background: var(--v-accent); }
+.cv-gp.on .cv-g:not([aria-selected="true"]) .cv-gt i { opacity: .55; }
+.cv-gq { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .55rem .5rem 0; font-size: var(--lyst-size-xs, .72rem); color: var(--v-muted); }
+.cv-gq span { display: inline-flex; align-items: center; gap: .35rem; }
+.cv-gq i { display: inline-block; width: .45rem; height: .45rem; border-radius: 50%; }
+.cv-gq .k-dup i { background: var(--v-bad); }
+.cv-gq .k-miss i { background: var(--v-warn); }
+.cv-gq .k-ok::before { content: "✓"; color: var(--lyst-good, #1a7f37); font-weight: 700; }
 
 /* narrow: each dataset's name sits over its bars, held at the left while the bars scroll sideways under it, and the
    bars stay wide enough to pick with a finger; the chart opens on the latest periods */
@@ -97,6 +139,8 @@
   .cv-name { display: flex; gap: .5rem; align-items: baseline; }
   .cv-cells { --cell-h: 2.75rem; }
   .cv-key { gap: .3rem .8rem; }
+  .cv-g { grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) 4.8rem; gap: .5rem; padding: .45rem .3rem; }
+  .cv-gh .cv-name small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cv *, .cv *::before, .cv *::after { animation: none !important; transition: none !important; }
@@ -105,4 +149,6 @@
   .cv-c i { forced-color-adjust: none; background: CanvasText; }
   .cv-c[aria-selected="true"] { outline: 3px solid Highlight; }
   .cv-c.dup::before, .cv-c.miss::before { background: Highlight; }
+  .cv-gt i { forced-color-adjust: none; background: CanvasText; }
+  .cv-g[aria-selected="true"] { outline: 3px solid Highlight; }
 }

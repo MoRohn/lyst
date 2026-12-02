@@ -218,7 +218,9 @@ def table(t: dict[str, Any]) -> None:
             df[col] = df[col].mask(df[col].abs() < 5e-7, 0.0)
     cfg = {}
     for col in df.columns:
-        if any(k in col for k in ("rate", "effect", "contribution", "share")):
+        if t.get("raw"):  # the data as stored: its own column names, its values unformatted
+            cfg[col] = st.column_config.Column(str(col), width="small" if col == "#" else None)
+        elif any(k in col for k in ("rate", "effect", "contribution", "share")):
             cfg[col] = st.column_config.NumberColumn(heading(col), format="percent")
         elif col in ("prior", "current", "change", "value"):
             cfg[col] = st.column_config.NumberColumn(heading(col), format="compact")
@@ -452,7 +454,8 @@ def details(r: dict[str, Any], key: str) -> None:
             st.markdown("**What it means**")
             st.markdown(bullets(r["implications"]))
         for t in r.get("tables", []):
-            table(t)
+            if not t.get("inline"):  # shown under the finding already
+                table(t)
         if r.get("hypotheses"):
             st.markdown(f"**Explanations tested** ({len(r['hypotheses'])})")
             icons = {"supported": "✓", "partial": "◐", "refuted": "✕", "untestable": "–"}
@@ -576,6 +579,9 @@ def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
                 chart(shown[0])
             if not r.get("charts") and inline != 0 and (bc := breakdown_chart(r)):
                 chart(bc)
+        for t in r.get("tables") or []:  # a few of the table's own rows: what the answer describes, as it is stored
+            if t.get("inline"):
+                table(t)
         if r.get("actions"):
             st.markdown("**What to do**")
             st.markdown(bullets(r["actions"]))

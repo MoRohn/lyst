@@ -2126,6 +2126,7 @@ def _narrate_summary(ctx: Context, out: dict[str, Any]) -> None:
         "issues": [{k: i.get(k) for k in ("column", "issue", "rows", "detail")} for i in (p.get("issues") or [])][:10],
         "example_rows": {"columns": ["column", "dtype", "nulls", "null_pct", "unique", "sample", "top values"],
                          "rows": ((e.get("audit") or {}).get("rows") or [])[:40]},
+        "sample_rows": {k: (e.get("sample") or {}).get(k) for k in ("columns", "rows")},
         "charts": [{"title": c.get("title"), "x": (c.get("x") or [])[:12], "y": (c.get("y") or [])[:12]}
                    for c in out.get("charts") or []],
     }

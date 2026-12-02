@@ -79,6 +79,7 @@ MAX_ROWS = 50_000
 REVIEW_LISTED = 25
 SEED_LISTED = 40
 SAMPLE_LISTED = 30
+ROWS_SHOWN = 10  # rows of the table itself shown in the answer, picked evenly from first to last
 
 
 def asks(text: str) -> str | None:
@@ -204,6 +205,7 @@ def explore_dataset(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         out["hidden"] = max(0, len(ver.get("schema") or []) - len(cols))
     except Exception:  # noqa: BLE001 - the version is a label on the code, not needed for the analysis
         out["version"], out["hidden"] = None, 0
+    out["sample"] = sample_rows(cols, r.rows, n_total)
     if out["mode"] != "label":
         out["visuals"] = visuals(df, prof, out["title"])
         return out
@@ -252,6 +254,26 @@ def explore_dataset(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         for g in out["labels"]["groups"]:
             g["examples"] = [who(int(i)) for i in g["examples"]]
     return out
+
+
+def _cell(v: Any) -> Any:
+    """A value as the table holds it, kept readable in an answer: numbers and flags as they are, the rest as text
+    (a long text cut at 120 characters)."""
+    if v is None or isinstance(v, bool | int):
+        return v
+    if isinstance(v, float):
+        return v if np.isfinite(v) else None
+    text = str(v)
+    return text if len(text) <= 120 else text[:119] + "…"
+
+
+def sample_rows(cols: list[str], rows: list, total: int) -> dict[str, Any]:
+    """A few of the table's own rows, as stored, spread evenly from the first row read to the last (so a sorted table
+    shows its range, not only its start); each keeps its row number."""
+    n = len(rows)
+    picks = sorted({round(i * (n - 1) / (ROWS_SHOWN - 1)) for i in range(ROWS_SHOWN)}) if n > ROWS_SHOWN else list(range(n))
+    return {"columns": ["#", *cols], "rows": [[i + 1, *(_cell(v) for v in rows[i])] for i in picks], "total": total,
+            "read": n}
 
 
 def _why(r: pd.Series) -> str:
@@ -340,6 +362,12 @@ def result(ctx: Context) -> dict[str, Any]:
         tables.append({"title": f"Column audit · {au['line']}",
                        "columns": ["column", "dtype", "nulls", "null_pct", "unique", "sample", au["top"]],
                        "rows": au["rows"]})
+    if (sm := e.get("sample")) and sm["rows"] and mode != "label":
+        # the table itself, a few rows of it, under the finding: what the summary describes, as it is stored
+        shown = len(sm["rows"])
+        how = "every row" if shown >= e["rows_total"] else f"{shown} of {e['rows_total']:,} rows, spread evenly"
+        tables.insert(0 if mode == "summary" else len(tables), {"title": f"A sample of {name} · {how}", "columns": sm["columns"], "rows": sm["rows"],
+                          "inline": True, "raw": True})
     tables.append({"title": "Columns", "columns": ["column", "kind", "stored as", "filled", "distinct", "values"],
                    "rows": [[c["column"], c["kind"], e["types"].get(c["column"]) or c["stored_as"],
                              round(1 - c["missing_share"], 4), c["distinct"], _values(c)] for c in p["columns"]]})

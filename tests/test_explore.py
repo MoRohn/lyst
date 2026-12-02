@@ -324,6 +324,10 @@ def test_a_summary_of_the_data_is_computed_with_charts_never_a_reply_that_cannot
         assert r["supporting"]["charts_inline"] == 4
         assert any(x.startswith("Rows of Support tickets per") for x in titles), titles
         assert "Most common tier in Support tickets" in titles and "How amount is spread across Support tickets" in titles
+        sample = r["tables"][0]  # a few of the table's own rows, under the finding (the screens show them inline)
+        assert sample["title"] == "A sample of Support tickets · 10 of 367 rows, spread evenly", sample["title"]
+        assert sample["inline"] and sample["columns"][0] == "#" and "ticket_id" in sample["columns"]
+        assert [row[0] for row in sample["rows"]][:2] == [1, 42] and sample["rows"][-1][0] == 367 and len(sample["rows"]) == 10
         spread = next(c for c in r["charts"] if c["title"] == "How amount is spread across Support tickets")
         assert sum(spread["y"]) == 367 - 16  # every amount read as a number; the 16 "N/A" cells are missing
 
