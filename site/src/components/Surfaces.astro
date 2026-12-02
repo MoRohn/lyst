@@ -4,15 +4,15 @@ import { Picture } from 'astro:assets';
 import Icon from './Icon.astro';
 import { surfaces as s } from '../data/content';
 import home from '../assets/product/home-dark.png';
-import data from '../assets/product/data-flow-dark.png';
-import brain from '../assets/product/brain-field-dark.png';
+import data from '../assets/product/data-coverage-dark.png';
+import brain from '../assets/product/brain-changes-dark.png';
 import settings from '../assets/product/settings-dark.png';
 
 const img: Record<string, ImageMetadata> = { home, data, brain, settings };
 const alt: Record<string, string> = {
   home: 'Lyst Home in the dark theme: Lyst’s mark, “What should Lyst work on?”, the composer, three starter questions and the dock.',
-  data: 'Lyst Data in the dark theme: sources, datasets drawn by their shape and the metrics they feed, joined by lines.',
-  brain: 'Lyst Brain in the dark theme: the field of what Lyst knows with Operating margin picked and what it connects to.',
+  data: 'Lyst Data in the dark theme, on Coverage: every dataset’s rows per month on one time axis, with flagged months marked, and one month picked to show its records, flagged rows first.',
+  brain: 'Lyst Brain in the dark theme: the field of what Lyst knows, with a changed dataset marked and “1 change since you came” beside it.',
   settings: 'Lyst Settings in the dark theme: seven sections in one list and Lyst’s own check of the setup.',
 };
 ---

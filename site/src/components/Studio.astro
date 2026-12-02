@@ -8,12 +8,16 @@ import homeLight from '../assets/product/home-light.png';
 import homeDark from '../assets/product/home-dark.png';
 import whatifLight from '../assets/product/explorer-light.png';
 import whatifDark from '../assets/product/explorer-dark.png';
-import dataLight from '../assets/product/data-flow-light.png';
-import dataDark from '../assets/product/data-flow-dark.png';
+import dataLight from '../assets/product/data-coverage-light.png';
+import dataDark from '../assets/product/data-coverage-dark.png';
+import compareLight from '../assets/product/compare-light.png';
+import compareDark from '../assets/product/compare-dark.png';
+import summaryLight from '../assets/product/data-summary-light.png';
+import summaryDark from '../assets/product/data-summary-dark.png';
 import verdictLight from '../assets/product/verdict-light.png';
 import verdictDark from '../assets/product/verdict-dark.png';
-import brainLight from '../assets/product/brain-field-light.png';
-import brainDark from '../assets/product/brain-field-dark.png';
+import brainLight from '../assets/product/brain-changes-light.png';
+import brainDark from '../assets/product/brain-changes-dark.png';
 import guideLight from '../assets/product/get-started-light.png';
 import guideDark from '../assets/product/get-started-dark.png';
 import choicesLight from '../assets/product/needs-choices-light.png';
@@ -52,11 +56,27 @@ const views: View[] = [
   },
   {
     id: 'answer', tab: 'Answer', img: answerLight, dark: answerDark,
-    alt: 'Lyst answering “Why did operating margin change last quarter?”: a Verified badge, the finding (32.5% in Q3 2026, down 3.5 points on Q2), one line on why it matters (the decline is concentrated in EMEA), the trust line “All 10 checks passed”, a monthly trend, what to do, and two folded layers: “Why, and the details” and “Method, checks and queries”.',
+    alt: 'Lyst answering “Why did operating margin decline last quarter?”: a Verified badge, then the finding in one sentence (operating margin fell 3.5 points, from 36.0% in Q2 2026 to 32.5% in Q3 2026, and EMEA accounts for more than all of the fall; EMEA’s own margin fell from 36.8% to 24.0%), a short explanation of why EMEA leads although North America is the largest region, the trust line “All 10 checks passed”, a chart titled “EMEA drove all of the fall in operating margin” with EMEA highlighted, and what to do.',
     callouts: [
-      { icon: 'Target', text: 'The finding first', x: '50%', y: '21%' },
-      { icon: 'BadgeCheck', text: 'Every figure recomputed', x: '76%', y: '38%' },
-      { icon: 'ChevronsUpDown', text: 'Details and method, one click away', x: '62%', y: '88%' },
+      { icon: 'Target', text: 'The finding, in one sentence', x: '38%', y: '21%' },
+      { icon: 'ListTree', text: 'The why, right under it', x: '70%', y: '35%' },
+      { icon: 'BarChart3', text: 'A chart that states its takeaway', x: '50%', y: '76%' },
+    ],
+  },
+  {
+    id: 'compare', tab: 'Compare', img: compareLight, dark: compareDark,
+    alt: 'Lyst answering “Compare revenue by region last quarter with the same quarter last year”: revenue rose in every region from Q3 2025 to Q3 2026, up $2.69M (11.8%) in total, and North America added the most, $974.0K (11.6%); North America added the most because it is the largest, while APAC grew fastest, 13.1%; then each region’s two values and change as a numbered list, and a chart with North America’s bar highlighted.',
+    callouts: [
+      { icon: 'CalendarRange', text: 'Year over year, read as asked', x: '34%', y: '26%' },
+      { icon: 'Scale', text: 'Largest is not the same as fastest', x: '50%', y: '42%' },
+    ],
+  },
+  {
+    id: 'summary', tab: 'Summary', img: summaryLight, dark: summaryDark,
+    alt: 'Lyst answering “Give me an executive summary of the data, with any highlights or graphical info”: a verified summary of what one row of the Metadata dataset is, what describes and measures it, its period and highlights, a caveat that Lyst used the most recently added dataset since none was named, and four charts drawn from every row: rows per month, the most common split, the most common label and how file size is spread.',
+    callouts: [
+      { icon: 'ScanSearch', text: 'Read from the data itself', x: '58%', y: '15%' },
+      { icon: 'LayoutGrid', text: 'Charts from every row', x: '30%', y: '66%' },
     ],
   },
   {
@@ -88,10 +108,10 @@ const views: View[] = [
   },
   {
     id: 'data', tab: 'Data', img: dataLight, dark: dataDark,
-    alt: 'Lyst Data as a flow: sources on the left (Files 4, CRM pipeline 1, Connect), five datasets in the middle, each drawn by its shape with rows and data-through date and two marked “1 to fix”, and the metrics they feed on the right, joined by lines; a line above links straight to what needs fixing.',
+    alt: 'Lyst Data on Coverage: “All 4 datasets cover Jan 2024 to Sep 2026, 33 months. Monthly P&L runs on to Oct 2026. P&L from the ledger has flagged rows in 2 months”, every dataset’s rows per month on one time axis with flagged months marked, and March 2026 of P&L from the ledger picked: its evidence below with chips for dataset, time and unit, “13 rows match the bar · 2 flagged, shown first”, and the rows that share a key at the top.',
     callouts: [
-      { icon: 'Workflow', text: 'From source, to dataset, to metric', x: '52%', y: '20%' },
-      { icon: 'BarChart3', text: 'Each dataset drawn by its shape', x: '37%', y: '86%' },
+      { icon: 'CalendarRange', text: 'Every dataset, month by month', x: '50%', y: '18%' },
+      { icon: 'MousePointerClick', text: 'Pick a bar: its records, flagged first', x: '50%', y: '70%' },
     ],
   },
   {
@@ -112,10 +132,10 @@ const views: View[] = [
   },
   {
     id: 'brain', tab: 'Brain', img: brainLight, dark: brainDark,
-    alt: 'Lyst Brain as a field of what it knows, with the Metrics collection open and Operating margin picked: its links reach Monthly P&L and the answers it was used in, drawn dimmed at the field’s edge, and a side panel shows its value (32.4%), a trend, its definition, what it connects to, Ask about it and Open.',
+    alt: 'Lyst Brain as a field of what it knows, gathered by kind (metrics, datasets, terms, memories and answers), with Monthly P&L marked as changed, and beside the field “1 change since you came at 15:34”: Monthly P&L, v2 loaded, 396 → 408 rows, just now, with Since you came, Last 24 hours and Last 7 days, and what Lyst answered lately.',
     callouts: [
-      { icon: 'Orbit', text: 'Everything Lyst knows, in one field', x: '18%', y: '78%' },
-      { icon: 'Share2', text: 'Pick anything to see what it connects to', x: '33%', y: '47%' },
+      { icon: 'Orbit', text: 'Everything Lyst knows, in one field', x: '16%', y: '74%' },
+      { icon: 'History', text: 'What changed since you came', x: '46%', y: '37%' },
     ],
   },
   {
