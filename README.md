@@ -29,7 +29,7 @@ assumption behind it. Every number comes from a query, whether or not a model is
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/analyst-dark.png">
-    <img src="docs/images/analyst-light.png" alt="Lyst answering why operating margin declined: the verified finding first, why it matters, the trust line, one chart and what to do, with the details one click away">
+    <img src="docs/images/analyst-light.png" alt="Lyst answering why operating margin declined: the Verified badge, then the finding in one sentence (operating margin fell 3.5 points, from 36.0% to 32.5%, and EMEA accounts for more than all of the fall), a short explanation of why EMEA leads although North America is larger, the trust line, a chart titled EMEA drove all of the fall with EMEA highlighted, and what to do">
   </picture>
 </p>
 
@@ -108,12 +108,13 @@ desktop, tablet and phone. Ids, codes and errors read in plain words.
 | Area | What you do there |
 |---|---|
 | **Home** | One question, "What should Lyst work on?", and a composer that grows as you write. Lyst's mark above it shows its state: still, working, listening, or amber when something waits on you. Below are up to three starters from your approved metrics, at most one line for the thing that most needs you, and a dock with work in progress, **Get started** and **Recent** |
-| **Data** | A flow from where data comes from, through the datasets (each drawn as its column *shape*), to the approved metrics they feed. Hover anything and its whole path lights up. Click a source, dataset or metric and it opens as a sheet with its details, Preview, Columns, Quality, Relationships, SQL and Contract, plus **Analyze** and **Ask about it**. **More** holds Sources, Dashboards, Saved analyses, SQL with a sandboxed Python tab, and How the data connects |
-| **Brain** | A map of what Lyst knows: metrics, datasets, terms, memories and answers, with filters and a search that matches as you type. Pick a thing to see only its relationships, its value and trend, **Ask about it** and **Open**. **Work** holds what needs you, activity and recurring work; **More** holds Definitions, Documents, Memory, Graph and Specializations |
+| **Data** | Opens on **Coverage**: every dataset's rows per month on one time axis, flagged rows (shared keys, missing values) marked where they fall, and one line naming the main pattern ("All 4 datasets cover Jan 2024 to Sep 2026… P&L from the ledger has flagged rows in 2 months"). Pick a bar and its records open, flagged rows first, counted against the bar, with each approved metric for that period; arrows, Home/End and Escape work from the keyboard, and the pick is kept in the link. **Flow** is one toggle away: sources, datasets (each drawn as its column *shape*) and the approved metrics they feed, where hovering lights up a whole path. Any source, dataset or metric opens as a sheet with Preview, Columns, Quality, Relationships, SQL and Contract. **More** holds Sources, Dashboards, Saved analyses, SQL with a sandboxed Python tab, and How the data connects |
+| **Brain** | A map of what Lyst knows: metrics, datasets, terms, memories and answers, with filters and a search that matches as you type. It shows what changed: a new dataset version, a revised definition or a new document is marked on the map and ripples once as it lands, beside "N changes since you came" (or the last 24 hours or 7 days) in plain words ("v2 loaded: 396 → 408 rows"). Larger things are connected to more. Pick a thing to see only its relationships, its value and trend, **Ask about it**, **Open** and, for a dataset, **See what it covers** in Data. **Work** holds what needs you, activity and recurring work; **More** holds Definitions, Documents, Memory, Graph and Specializations |
 | **Settings** | Seven sections: Account, Workspaces, Connections, Models & Voice, Privacy & Security, Preferences and Advanced. Lyst checks the setup itself and opens the section that fixes a problem. Details sit behind help icons, technical controls open as sheets, and the audit trail reads in words ("A memory saved · Avery Lin · 2 min ago") |
 
 Outside Home, the **Lyst agent bar** sits at the top of every page: ask by typing or speaking (the answer opens in a
-panel without leaving the page), go anywhere by name ("go to SQL"), and watch running work step by step.
+panel without leaving the page), go anywhere by name ("go to SQL"), and watch running work step by step: **Watch** opens the run itself,
+its live steps and then the answer, and a run whose steps are done reads **Finishing** while its answer is checked.
 Ctrl/⌘+K opens a palette for questions, sections, datasets, metrics and workspaces. Data, Brain and Settings share an
 **activity board** (Suggested, Needs you, In progress, Done) that sits under the header when something needs you and
 folds to one quiet line otherwise; cards can be opened, acted on, or dragged to propose a move, and every change goes
@@ -127,14 +128,14 @@ through the usual approvals. A slim icon rail carries navigation, search, notifi
 </picture><br><b>Home</b>: one composer, one next thing</td>
     <td width="50%"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/data-dark.png">
-  <img src="docs/images/data.png" alt="Data as a flow: Files feed four datasets, each drawn by its column shape, which feed six approved metrics, with one dataset marked 1 to fix">
-</picture><br><b>Data</b>: from source to the metrics it feeds</td>
+  <img src="docs/images/data.png" alt="Data on Coverage: All 4 datasets cover Jan 2024 to Sep 2026, Monthly P&L runs on to Oct 2026, and P&L from the ledger has flagged rows in 2 months; four rows of monthly bars on one time axis, with a red dot where rows share a key and an amber dot where a value is missing">
+</picture><br><b>Data</b>: what the data covers, month by month</td>
   </tr>
   <tr>
     <td><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/brain-dark.png">
-  <img src="docs/images/brain.png" alt="Brain: one line on what Lyst knows, Overview, Work and More, a search, filter pills, and a field of metrics, datasets and terms gathered by kind beside what Lyst learned lately">
-</picture><br><b>Brain</b>: a map of what Lyst knows</td>
+  <img src="docs/images/brain.png" alt="Brain: a field of metrics, datasets, terms, memories and answers gathered by kind, with Monthly P&L marked as changed, and beside it 1 change since you came at 15:34: Monthly P&L, v2 loaded, 396 to 408 rows, just now">
+</picture><br><b>Brain</b>: what Lyst knows, and what changed since you came</td>
     <td><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
   <img src="docs/images/settings.png" alt="Settings: seven sections in a native list (Account, Workspaces, Connections, Models & Voice, Privacy & Security, Preferences, Advanced), with 1 thing to look at from Lyst's own check of the setup">
@@ -142,7 +143,13 @@ through the usual approvals. A slim icon rail carries navigation, search, notifi
   </tr>
   <tr>
     <td><img src="docs/images/brain-picked.png" alt="Brain with Operating margin picked: only its link to Monthly P&L is drawn, and a panel shows 32.4%, its trend, its definition, what it connects to, Ask about it and Open"><br><b>Pick a thing</b>: only its relationships are drawn</td>
-    <td><img src="docs/images/data-path.png" alt="Data flow with Monthly P&L under the pointer: its source and the five metrics it feeds light up while everything else steps back"><br><b>Hover a dataset</b>: its whole path lights up</td>
+    <td><img src="docs/images/data-path.png" alt="Data flow with Monthly P&L under the pointer: its source and the five metrics it feeds light up while everything else steps back"><br><b>Flow</b>: hover a dataset and its whole path lights up</td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/data-evidence-dark.png">
+  <img src="docs/images/data-evidence.png" alt="Coverage with March 2026 of P&L from the ledger picked: below the chart, its evidence with chips for dataset, time and unit, 13 rows that match the bar, 2 flagged and shown first as Shares its key" width="85%">
+</picture><br><b>Pick a bar</b>: its records, flagged first, counted against the bar</td>
   </tr>
 </table>
 
@@ -152,10 +159,25 @@ screen at the end.
 
 ## Every answer
 
-An answer leads with what matters: the **Verified** badge, the finding, why it matters, the trust line ("All 10
-checks passed: every figure was recomputed independently from approved data"), any caveats, one chart and **What to
-do**. **Why, and the details** opens the evidence and the explanations tested; **Method, checks and queries** opens
-every source, check and governed query. **Brief** gives a two-line version and a PDF ready to forward.
+An answer leads with the finding in one sentence a busy reader can stop at: "Operating margin fell 3.5 points, from
+36.0% in Q2 2026 to 32.5% in Q3 2026, and EMEA accounts for more than all of the fall." The detail sits right under
+it as a short paragraph or a numbered list (why the largest region is not the one driving the change, the offset
+from the others, the part mix played), then the **Verified** badge's trust line ("All 10 checks passed: every
+figure was recomputed independently from approved data"), any caveats, one chart whose title states the takeaway
+with the named bar highlighted, and **What to do**. Changes read as "up 1.3%" or "down 3.5 points", never a bare
+signed number, and a plain lookup ("What was revenue last quarter?") is one sentence. **Why, and the details** opens
+the evidence and the explanations tested; **Method, checks and queries** opens every source, check and governed
+query. **Brief** gives a two-line version and a PDF ready to forward.
+
+- **Year-over-year, region by region.** "Compare revenue by region last quarter with the same quarter last year"
+  reads as Q3 2025 against Q3 2026: the total move, who added the most and who grew fastest, then each region's two
+  values and change.
+- **Size is not the same as growth.** "What drove the change in revenue?" names the driver's share of the move and
+  says whether it leads because it is the largest category or because it grew fastest.
+- **Which model, and what it used.** The details open with **Model and tokens**: the model that worked on the
+  answer through OpenRouter, the provider that served it, and the calls, tokens in and out, and cost as the provider
+  measured them. A call that reported no usage makes the totals a stated lower bound, never zero, and an answer
+  computed by rules says no model was used. Every download carries the same section.
 
 - **Four menus.** **Keep watch** monitors the metric or repeats the question. **Download** gives a PDF briefing, a
   deck, an Excel workbook or Markdown with native charts (exploration, labeling and label-audit answers also give
@@ -171,10 +193,28 @@ every source, check and governed query. **Brief** gives a two-line version and a
 - **When Lyst needs you, it asks one question with choices.** An ambiguous term reads "“Margin” matches more than one
   approved metric: COGS ratio or operating margin", then offers each metric with its definition, a way to map the
   word for everyone (approved by another admin), or your own words. The choices come from the workspace, never a
-  model's guess, and every pick is re-checked and audited.
+  model's guess, and every pick is re-checked and audited. An item that no longer matters clears with the **×** in
+  Brain › Work › Needs you ("Not needed any more"), with **Undo**; the answer itself stays in Activity.
+
+<table>
+  <tr>
+    <td width="50%"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/compare-dark.png">
+  <img src="docs/images/compare.png" alt="Compare revenue by region last quarter with the same quarter last year: Revenue rose in every region from Q3 2025 to Q3 2026, up $2.69M (11.8%) in total; North America added the most, $974.0K (11.6%). North America added the most because it is the largest; APAC grew fastest, 13.1%. A numbered list of each region's two values and change, and a chart titled North America added the most revenue with its bar highlighted">
+</picture><br><b>Year over year</b>: the finding first, each region under it</td>
+    <td width="50%"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/model-tokens-dark.png">
+  <img src="docs/images/model-tokens.png" alt="Why, and the details, opening with Model and tokens: the model via OpenRouter and the provider that served it, 1 call, 436 tokens (395 in, 41 out) and its cost, measured as OpenRouter reported them, then the evidence">
+</picture><br><b>Model and tokens</b>: measured by the provider, not estimated</td>
+  </tr>
+</table>
 
 <p align="center">
   <img src="docs/images/verdict.png" alt="Under an answer: Keep watch, Download, Share and More, and Is this right? with Right, Partly (selected), Wrong and Undo" width="85%">
+</p>
+
+<p align="center">
+  <img src="docs/images/needs-clear.png" alt="Brain, Work, Needs you: Cleared What was gross margin in October? Not needed any more, the answer stays in Activity, with Undo; below, two items waiting on you, each with Needs your input, Resolve, Open and an ×" width="85%">
 </p>
 
 <p align="center">
@@ -192,6 +232,7 @@ Lyst answers the way the question was asked, names the period it used, and says 
 
 | Ask | What Lyst does |
 |---|---|
+| What is in the data? | "Give me an executive summary of the data" or "What is the data about?" reads the data itself: what one row is, what describes and measures it, the period, the highlights and a 2×2 grid of charts drawn from every row (rows over time, the most common values, the spread of the main numbers). With a model, the summary is written in business terms from that computed material, and any figure it cannot back is dropped for the computed one |
 | Values, breakdowns, rankings | Prior-period and year-ago comparisons, a figure with its recent history, "top 3 regions by operating income", "which clients bring in the most income?", two named quarters compared region by region, year to date against the same months last year |
 | Trends and peaks | The window you ask for, one line per member ("revenue trend by region"), the biggest move named, "which month had the highest revenue in 2025?" |
 | Why did it change? | Exact rate and mix attribution, led by each segment's share of the move; a single segment ("Why did COGS ratio change in EMEA?") is investigated within that segment. "Is the drop significant?" is judged against the metric's usual movement, and Lyst says it is not a formal test |
@@ -208,6 +249,12 @@ Lyst answers the way the question was asked, names the period it used, and says 
 | Staffing, events, specialists | Headcount from the demand forecast, event impact with stated assumptions, and requests routed across 136 analyst specializations |
 
 <table>
+  <tr>
+    <td colspan="2" align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/data-summary-dark.png">
+  <img src="docs/images/data-summary.png" alt="Give me an executive summary of the data, with any highlights or graphical info: a verified answer saying what one row of Metadata is, what describes and measures it, the period and the highlights, with a caveat that no dataset was named so Lyst used the latest one, and four charts: rows per month, the most common split, the most common label and how file size is spread" width="70%">
+</picture><br><b>An executive summary of the data</b>: computed, with charts from every row</td>
+  </tr>
   <tr>
     <td width="45%"><img src="docs/images/what-if.png" alt="A what-if answer labelled hypothetical, with the assumed labor share, observed inputs as evidence, and What if and Compare options under the answer"><br><b>A what-if answer</b>: hypothetical, with its inputs</td>
     <td width="55%"><img src="docs/images/what-if-explore.png" alt="The What if explorer: driver sliders, operating margin 36.0% to 34.9% marked Worse, what moves it most, worst/base/best cases and a 90% range from 2,000 simulations"><br><b>What if…? Explore</b>: move the drivers, see what moves it most</td>

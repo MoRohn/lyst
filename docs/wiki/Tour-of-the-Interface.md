@@ -25,11 +25,15 @@ page.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/data-dark.png">
-  <img src="../images/data.png" alt="Data as a flow: files feed datasets, each drawn by its column shape, which feed approved metrics" width="100%">
+  <img src="../images/data.png" alt="Data on Coverage: every dataset's rows per month on one time axis, with flagged months marked" width="100%">
 </picture>
 
-A flow from where data comes from, through the datasets (each drawn as its column *shape*), to the approved metrics
-they feed. Hover anything and its whole path lights up. Click a source, dataset or metric and it opens as a sheet
+Data opens on **Coverage**: every dataset's rows per month on one time axis, flagged rows (shared keys, missing
+values) marked where they fall, and one line naming the main pattern. Pick a bar and its records open below, flagged
+rows first, counted against the bar, with each approved metric for that period; the pick is kept in the link and
+**Show in Brain** opens that dataset on the map. **Flow** is one toggle away: from where data comes from, through the
+datasets (each drawn as its column *shape*), to the approved metrics they feed, and hovering lights up a whole path.
+Click a source, dataset or metric and it opens as a sheet
 with its details, **Preview**, **Columns**, **Quality**, **Relationships**, **SQL** and **Contract**, plus
 **Analyze** and **Ask about it**. **More** holds Sources, Dashboards, Saved analyses, SQL with a sandboxed Python
 tab, and How the data connects.
@@ -38,11 +42,14 @@ tab, and How the data connects.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/brain-dark.png">
-  <img src="../images/brain.png" alt="Brain: a field of metrics, datasets and terms gathered by kind beside what Lyst learned lately" width="100%">
+  <img src="../images/brain.png" alt="Brain: a field of what Lyst knows, with a changed dataset marked and 1 change since you came beside it" width="100%">
 </picture>
 
 A map of what Lyst knows: metrics, datasets, terms, memories and answers, with filters and a search that matches as
-you type. Pick a thing to see only its relationships, its value and trend, **Ask about it** and **Open**.
+you type. Brain shows what changed: a new dataset version, a revised definition or a new document is marked and
+ripples once as it lands, beside "N changes since you came" (or the last 24 hours or 7 days) in plain words ("v2
+loaded: 396 → 408 rows"). Pick a thing to see only its relationships, its value and trend, **Ask about it**,
+**Open** and, for a dataset, **See what it covers**.
 **Work** holds what needs you, activity and recurring work; **More** holds Definitions, Documents, Memory, Graph and
 Specializations.
 
