@@ -154,8 +154,8 @@ def ceiling_of(value: str | None) -> str:
 
 
 def tier_models(tier: str | None) -> list[dict]:
-    """The tier's models from the active catalog (OpenRouter's live list once refreshed): a cost tier cheapest typical
-    call first, Open Source best value (quality per dollar) first. A release without the tier (an older snapshot) walks balanced."""
+    """The tier's models from the active catalog (OpenRouter's live list once refreshed): a cost tier in its chosen
+    lineup's order (best first), Open Source best value (quality per dollar) first. A release without the tier (an older snapshot) walks balanced."""
     tiers = catalog.active()["tiers"]
     return list(tiers.get(tier_of(tier)) or tiers["balanced"])
 

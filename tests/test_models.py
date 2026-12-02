@@ -68,6 +68,30 @@ def test_release_follows_acumane_policy():
     assert "mistralai/mistral-large-9-0" not in picker and "deepseek/deepseek-v9-flash" not in picker
 
 
+def test_chosen_lineup_sets_each_cost_tier_best_first():
+    """Rohn's lineups (2026-12-02) replace the placement rules for every level whose chosen models are listed, in the
+    lineup's order; a chosen model OpenRouter does not list (or Lyst cannot run) is skipped."""
+    prices = {"anthropic/claude-opus-5.5": (4e-6, 2e-5), "openai/gpt-6.2-astra": (8e-6, 4e-5),
+              "google/gemini-4-argon": (4e-6, 2e-5), "google/gemini-4-neon": (3e-6, 1.5e-5),
+              "anthropic/claude-sonnet-5.5": (2e-6, 1e-5), "openai/gpt-6.1-sol": (2e-6, 1e-5),
+              "openai/gpt-6-luna": (1e-7, 5e-7), "anthropic/claude-haiku-5.5": (1e-7, 5e-7)}
+    rows = [row(mid, *p) for mid, p in prices.items()]
+    rows.append(row("xiaomi/mimo-v2.6-flash", 1.4e-7, 2.8e-7, tools=False))   # cannot call tools: skipped
+    rel = catalog.build_release({"data": PAYLOAD["data"] + rows})
+    assert catalog.validate(rel) == []
+    ids = {t: [m["modelId"] for m in rel["tiers"][t]] for t in catalog.COST_TIERS}
+    assert ids["frontier"] == list(catalog.LINEUP["frontier"])
+    assert ids["balanced"] == list(catalog.LINEUP["balanced"])
+    assert ids["economy"] == ["openai/gpt-6-luna", "anthropic/claude-haiku-5.5"]
+    # best first, not cheapest first: Opus leads although Argon costs the same and Astra more
+    assert catalog.typical_call_usd(rel["tiers"]["balanced"][0]) > catalog.typical_call_usd(rel["tiers"]["balanced"][1])
+    # the bundled snapshot follows the lineup too
+    bundled = catalog.bundled()
+    assert catalog.validate(bundled) == []
+    for t in catalog.COST_TIERS:
+        assert [m["modelId"] for m in bundled["tiers"][t]] == list(catalog.LINEUP[t])
+
+
 def test_current_vendor_lines_are_placed():
     """The lines OpenRouter listed on 2026-12-01: GPT-6 Luna/Sol/Astra, Gemini 4 Hydrogen/Argon, Claude Fable above Opus,
     and Meta's Muse Ember/Spark/Wonder replace the older names as soon as they are listed."""

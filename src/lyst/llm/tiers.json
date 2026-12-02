@@ -1,32 +1,11 @@
 {
  "source": "bundled",
- "schema": 4,
- "policyId": "latest-flagship-2026-12",
- "lastRefreshedAt": "2026-12-01T12:40:00+00:00",
+ "schema": 5,
+ "policyId": "chosen-lineup-2026-12",
+ "lastRefreshedAt": "2026-12-02T20:15:00+00:00",
  "modelCount": 472,
  "tiers": {
   "economy": [
-   {
-    "modelId": "deepseek/deepseek-v4.1-flash-1017",
-    "modelLabel": "DeepSeek V4.1 Flash 1017",
-    "vendor": "deepseek",
-    "context": 1048576,
-    "inputUsdPerToken": 2e-08,
-    "outputUsdPerToken": 2e-07,
-    "cachedInputUsdPerToken": 1e-09,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": false,
-     "defaultOn": true,
-     "efforts": [
-      "max",
-      "high",
-      "low",
-      "none"
-     ]
-    },
-    "openWeights": true
-   },
    {
     "modelId": "openai/gpt-6-luna",
     "modelLabel": "GPT-6 Luna",
@@ -46,29 +25,6 @@
       "medium",
       "low",
       "none"
-     ]
-    },
-    "openWeights": false
-   },
-   {
-    "modelId": "meta/muse-ember",
-    "modelLabel": "Muse Ember",
-    "vendor": "meta",
-    "context": 1048576,
-    "inputUsdPerToken": 1e-07,
-    "outputUsdPerToken": 5e-07,
-    "cachedInputUsdPerToken": 4e-09,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": true,
-     "defaultOn": true,
-     "efforts": [
-      "max",
-      "xhigh",
-      "high",
-      "medium",
-      "low",
-      "minimal"
      ]
     },
     "openWeights": false
@@ -97,161 +53,36 @@
     "openWeights": false
    },
    {
-    "modelId": "mistralai/mistral-small-2603",
-    "modelLabel": "Mistral Small 4",
-    "vendor": "mistral",
-    "context": 262144,
-    "inputUsdPerToken": 1.5e-07,
-    "outputUsdPerToken": 6e-07,
-    "cachedInputUsdPerToken": 1.5e-08,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": false,
-     "defaultOn": false,
-     "efforts": [
-      "high",
-      "none"
-     ]
-    },
-    "openWeights": true
-   },
-   {
-    "modelId": "google/gemini-3.5-flash-lite",
-    "modelLabel": "Gemini 3.5 Flash Lite",
-    "vendor": "google",
+    "modelId": "xiaomi/mimo-v2.6-flash",
+    "modelLabel": "MiMo-V2.6-Flash",
+    "vendor": "xiaomi",
     "context": 1048576,
-    "inputUsdPerToken": 3e-07,
-    "outputUsdPerToken": 2.5e-06,
-    "cachedInputUsdPerToken": 3e-08,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": true,
-     "defaultOn": true,
-     "efforts": [
-      "high",
-      "medium",
-      "low",
-      "minimal"
-     ]
-    },
-    "openWeights": false
-   }
-  ],
-  "balanced": [
-   {
-    "modelId": "mistralai/mistral-large-4-0",
-    "modelLabel": "Mistral Large 4",
-    "vendor": "mistral",
-    "context": 1048576,
-    "inputUsdPerToken": 7e-07,
-    "outputUsdPerToken": 2.1e-06,
-    "cachedInputUsdPerToken": 7e-08,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": false,
-     "defaultOn": true,
-     "efforts": [
-      "high",
-      "none"
-     ]
-    },
-    "openWeights": true
-   },
-   {
-    "modelId": "deepseek/deepseek-v4-pro-0813",
-    "modelLabel": "DeepSeek V4 Pro 0813",
-    "vendor": "deepseek",
-    "context": 1048576,
-    "inputUsdPerToken": 1.11e-07,
-    "outputUsdPerToken": 4.3e-06,
-    "cachedInputUsdPerToken": 9.7e-08,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": false,
-     "defaultOn": true,
-     "efforts": [
-      "max",
-      "high",
-      "low",
-      "none"
-     ]
-    },
-    "openWeights": true
-   },
-   {
-    "modelId": "x-ai/grok-4.20",
-    "modelLabel": "Grok 4.20",
-    "vendor": "xai",
-    "context": 2000000,
-    "inputUsdPerToken": 1.25e-06,
-    "outputUsdPerToken": 2.5e-06,
-    "cachedInputUsdPerToken": 2e-07,
+    "inputUsdPerToken": 1.4e-07,
+    "outputUsdPerToken": 2.8e-07,
+    "cachedInputUsdPerToken": 2.8e-09,
     "perRequestUsd": 0.0,
     "reasoningInfo": {
      "mandatory": false,
      "defaultOn": false,
      "efforts": []
     },
-    "openWeights": false
-   },
+    "openWeights": true
+   }
+  ],
+  "balanced": [
    {
-    "modelId": "meta/muse-spark-1.3",
-    "modelLabel": "Muse Spark 1.3",
-    "vendor": "meta",
+    "modelId": "google/gemini-4-neon",
+    "modelLabel": "Gemini 4 Neon",
+    "vendor": "google",
     "context": 1048576,
-    "inputUsdPerToken": 1.25e-06,
-    "outputUsdPerToken": 4.25e-06,
+    "inputUsdPerToken": 3e-06,
+    "outputUsdPerToken": 1.5e-05,
     "cachedInputUsdPerToken": 1.5e-07,
     "perRequestUsd": 0.0,
     "reasoningInfo": {
      "mandatory": true,
      "defaultOn": true,
      "efforts": [
-      "max",
-      "xhigh",
-      "high",
-      "medium",
-      "low",
-      "minimal"
-     ]
-    },
-    "openWeights": false
-   },
-   {
-    "modelId": "google/gemini-4-hydrogen",
-    "modelLabel": "Gemini 4 Hydrogen",
-    "vendor": "google",
-    "context": 1048576,
-    "inputUsdPerToken": 1.5e-06,
-    "outputUsdPerToken": 7.5e-06,
-    "cachedInputUsdPerToken": 7.5e-08,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": true,
-     "defaultOn": true,
-     "efforts": [
-      "xhigh",
-      "high",
-      "medium",
-      "low"
-     ]
-    },
-    "openWeights": false
-   },
-   {
-    "modelId": "openai/gpt-6.2-sol",
-    "modelLabel": "GPT-6.2 Sol",
-    "vendor": "openai",
-    "context": 1050000,
-    "inputUsdPerToken": 2e-06,
-    "outputUsdPerToken": 1e-05,
-    "cachedInputUsdPerToken": 1e-07,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": true,
-     "defaultOn": true,
-     "efforts": [
-      "max",
       "xhigh",
       "high",
       "medium",
@@ -281,35 +112,12 @@
      ]
     },
     "openWeights": false
-   }
-  ],
-  "frontier": [
-   {
-    "modelId": "x-ai/grok-4.7",
-    "modelLabel": "Grok 4.7",
-    "vendor": "xai",
-    "context": 500000,
-    "inputUsdPerToken": 2e-06,
-    "outputUsdPerToken": 6e-06,
-    "cachedInputUsdPerToken": 5e-07,
-    "perRequestUsd": 0.0,
-    "reasoningInfo": {
-     "mandatory": true,
-     "defaultOn": true,
-     "efforts": [
-      "xhigh",
-      "high",
-      "medium",
-      "low"
-     ]
-    },
-    "openWeights": false
    },
    {
-    "modelId": "google/gemini-4-argon",
-    "modelLabel": "Gemini 4 Argon",
-    "vendor": "google",
-    "context": 1048576,
+    "modelId": "openai/gpt-6.1-sol",
+    "modelLabel": "GPT-6.1 Sol",
+    "vendor": "openai",
+    "context": 1050000,
     "inputUsdPerToken": 2e-06,
     "outputUsdPerToken": 1e-05,
     "cachedInputUsdPerToken": 1e-07,
@@ -318,18 +126,22 @@
      "mandatory": true,
      "defaultOn": true,
      "efforts": [
+      "max",
+      "xhigh",
       "high",
       "medium",
       "low"
      ]
     },
     "openWeights": false
-   },
+   }
+  ],
+  "frontier": [
    {
-    "modelId": "meta/muse-wonder",
-    "modelLabel": "Muse Wonder",
-    "vendor": "meta",
-    "context": 1048576,
+    "modelId": "anthropic/claude-opus-5.5",
+    "modelLabel": "Claude Opus 5.5",
+    "vendor": "anthropic",
+    "context": 1000000,
     "inputUsdPerToken": 4e-06,
     "outputUsdPerToken": 2e-05,
     "cachedInputUsdPerToken": 2e-07,
@@ -342,8 +154,7 @@
       "xhigh",
       "high",
       "medium",
-      "low",
-      "minimal"
+      "low"
      ]
     },
     "openWeights": false
@@ -371,20 +182,18 @@
     "openWeights": false
    },
    {
-    "modelId": "anthropic/claude-fable-5.2",
-    "modelLabel": "Claude Fable 5.2",
-    "vendor": "anthropic",
-    "context": 1000000,
-    "inputUsdPerToken": 8e-06,
-    "outputUsdPerToken": 4e-05,
+    "modelId": "google/gemini-4-argon",
+    "modelLabel": "Gemini 4 Argon",
+    "vendor": "google",
+    "context": 1048576,
+    "inputUsdPerToken": 4e-06,
+    "outputUsdPerToken": 2e-05,
     "cachedInputUsdPerToken": 2e-07,
     "perRequestUsd": 0.0,
     "reasoningInfo": {
      "mandatory": true,
      "defaultOn": true,
      "efforts": [
-      "max",
-      "xhigh",
       "high",
       "medium",
       "low"
@@ -442,7 +251,7 @@
     "modelLabel": "GLM 5.3",
     "vendor": "zai",
     "context": 1048576,
-    "inputUsdPerToken": 6.99e-08,
+    "inputUsdPerToken": 6.97e-08,
     "outputUsdPerToken": 1.4e-06,
     "cachedInputUsdPerToken": 6.89e-08,
     "perRequestUsd": 0.0,
@@ -1370,9 +1179,9 @@
    "modelLabel": "Gemini 4 Argon",
    "vendor": "google",
    "context": 1048576,
-   "inputUsdPerToken": 2e-06,
-   "outputUsdPerToken": 1e-05,
-   "cachedInputUsdPerToken": 1e-07,
+   "inputUsdPerToken": 4e-06,
+   "outputUsdPerToken": 2e-05,
+   "cachedInputUsdPerToken": 2e-07,
    "perRequestUsd": 0.0,
    "reasoningInfo": {
     "mandatory": true,
@@ -5136,7 +4945,7 @@
    "modelLabel": "GLM 5.3",
    "vendor": "zai",
    "context": 1048576,
-   "inputUsdPerToken": 6.99e-08,
+   "inputUsdPerToken": 6.97e-08,
    "outputUsdPerToken": 1.4e-06,
    "cachedInputUsdPerToken": 6.89e-08,
    "perRequestUsd": 0.0,
