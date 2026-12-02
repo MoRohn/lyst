@@ -58,7 +58,7 @@ function knowledge(n, { extra = [], at = {}, selected = null, gone = [] } = {}) 
   return { nodes, links, selected, collection: 'all', hits: [], alt: 'test', hint: '', key: [{ mark: 'size', text: 'Larger: connected to more' }],
            collections: [{ id: 'all', label: 'Everything', count: nodes.length }, ...kinds.map((k) => ({ id: k, label: k, count: nodes.filter((x) => x.kind === k).length }))] };
 }
-function coverage(datasets, periods, { selected = null, untimed = [] } = {}) {
+function coverage(datasets, periods, { selected = null, groups = [] } = {}) {
   const axis = [];
   for (let i = 0; i < periods; i++) { const y = 2020 + Math.floor(i / 12), m = (i % 12) + 1; axis.push(`${y}-${String(m).padStart(2, '0')}-01`); }
   const rows = [];
@@ -69,7 +69,7 @@ function coverage(datasets, periods, { selected = null, untimed = [] } = {}) {
     rows.push({ name: `ds${r}`, title: `Dataset ${r}`, source: 'Files', total: 999, cells, undated: 0, first: have[0], last: have[have.length - 1],
                 gaps: [], feeds: r % 2 ? ['Revenue'] : [], tone: r % 9 === 2 ? 'bad' : '', status: r % 9 === 2 ? '1 to fix' : '', flagged: 0 });
   }
-  return { grain: 'month', axis, labels: Object.fromEntries(axis.map((p) => [p, p.slice(0, 7)])), rows, untimed, read: '', selected,
+  return { grain: 'month', axis, labels: Object.fromEntries(axis.map((p) => [p, p.slice(0, 7)])), rows, groups, read: '', selected,
            unit: 'month', filters: [], alt: 'test' };
 }
 
@@ -203,8 +203,21 @@ async function coverageChecks(browser) {
   check('data: Escape puts the pick down', (await page.evaluate(() => window.__events.at(-1))).type === 'clear');
   await page.evaluate((d) => window.__draw(d), coverage(4, 33, { selected: { ds: 'gone', p: '2022-03-01' } }));
   check('data: a pick of something gone draws nothing picked', (await page.$$('.cv-c[aria-selected="true"]')).length === 0);
-  await page.evaluate((d) => window.__draw(d), coverage(1, 2, { untimed: [{ name: 'u', title: 'Notes', total: 12 }] }));
-  check('data: one dataset over two months draws, and one with no dates is listed', (await page.$$('.cv-c')).length === 2 && /Notes/.test(await page.textContent('.cv-none')));
+  const meta = { name: 'u', title: 'Metadata', source: 'Files', total: 119, columns: 16, key: ['image_id'], missing: ['total_objects'],
+                 by: 'split', options: ['split', 'bottle_count'], values: [['train', 95, 0, 2], ['val', 24, 0, 1]],
+                 labels: { train: 'train', val: 'val' }, feeds: [], tone: '', status: '', dup: 0, miss: 3 };
+  await page.evaluate((d) => window.__draw(d), coverage(1, 2, { groups: [meta] }));
+  check('data: one dataset over two months draws, and one with no dates is shown by its main category',
+        (await page.$$('.cv-c')).length === 2 && (await page.$$('.cv-g')).length === 2 && /Metadata/.test(await page.textContent('.cv-groups')));
+  await page.evaluate((d) => window.__draw(d), coverage(0, 0, { groups: [meta], selected: { ds: 'u', p: 'val' } }));
+  check('data: with no dated dataset the time grid is hidden and the overview stands alone',
+        await page.isHidden('.cv-scroll') && await page.getAttribute('.cv-g[data-p="val"]', 'aria-selected') === 'true');
+  await page.click('.cv-g[data-p="train"]');
+  const gev = await page.evaluate(() => window.__events.at(-1));
+  check('data: a group bar picks its group', gev.type === 'cell' && gev.ds === 'u' && gev.p === 'train', JSON.stringify(gev));
+  await page.selectOption('select[data-by="u"]', 'bottle_count');
+  const bev = await page.evaluate(() => window.__events.at(-1));
+  check('data: another category regroups the overview', bev.type === 'by' && bev.col === 'bottle_count', JSON.stringify(bev));
   const dense = `(i) => (${coverage.toString()})(60, 60, { selected: { ds: 'ds' + Math.max(i, 0), p: '2022-01-01' } })`;
   const t = await timeUpdates(page, dense);
   check('data: 60 datasets over 60 months (past 60 the chart goes by quarter) draw, and a new pick lands within 100 ms', (await page.$$('.cv-c')).length === 3600 && t.median < 100,

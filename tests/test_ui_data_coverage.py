@@ -138,3 +138,79 @@ def test_the_chart_uses_only_tokens_and_no_network():
     assert not re.findall(r"#[0-9a-fA-F]{3,8}\b", body) and not re.findall(r"rgba?\(", body)
     assert "prefers-reduced-motion" in css and "forced-colors" in css
     assert not re.search(r"\b(fetch|XMLHttpRequest|import\s*\(|https?://)", js)
+
+
+def _metadata(lyst, owner) -> None:
+    """An image annotation metadata table like the one people bring: one row per image, a split, file paths and object
+    counts, and no time column; three images have no object count."""
+    import io
+
+    import pandas as pd
+
+    n = 119
+    df = pd.DataFrame({
+        "image_id": [f"img_{i:04d}" for i in range(n)],
+        "split": ["train"] * 95 + ["val"] * 24,
+        "image_path": [f"images/img_{i:04d}.jpg" for i in range(n)],
+        "detect_label_path": [f"labels/detect/img_{i:04d}.txt" for i in range(n)],
+        "labelme_json_path": [f"labelme/img_{i:04d}.json" for i in range(n)],
+        "bottle_count": [1 + i % 4 for i in range(n)],
+        "total_objects": [None if i in (3, 40, 101) else 2 + (i * 7) % 9 for i in range(n)],
+    })
+    buf = io.StringIO()
+    df.to_csv(buf, index=False)
+    lyst.data.ingest(owner, "northwind", "metadata", buf.getvalue().encode(), filename="metadata.csv", title="Metadata")
+
+
+def test_a_dataset_with_no_time_column_is_shown_by_what_it_holds(ui, seeded):  # noqa: F811
+    """A 119-row image metadata table once showed only "No time column, so not on the chart" and a pill. It now gets
+    its own overview: its rows by its main category, counts and shares, the catalog's flags, and its quality."""
+    lyst, owner = seeded
+    _metadata(lyst, owner)
+    at = _open(ds_find="metadata")
+    c = chart_of(at)
+    assert c["rows"] == [] and c["axis"] == []  # nothing on the time axis
+    g = c["groups"][0]
+    assert g["name"] == "metadata" and g["by"] == "split" and g["total"] == 119
+    assert "bottle_count" in g["options"] and g["options"][0] == "split"  # words before number codes
+    assert [v[:2] for v in g["values"]] == [["train", 95], ["val", 24]]
+    assert g["miss"] == 3 and g["missing"] == ["total_objects"] and g["key"] == ["image_id"]
+    assert c["read"].startswith("Metadata has no time column, so Lyst shows its 119 rows by split: train 95 (80%), val 24 (20%).")
+    assert c["read"].endswith("3 rows miss a required value (total_objects).")
+
+
+def test_a_group_opens_its_records_and_another_category_regroups(ui, seeded):  # noqa: F811
+    lyst, owner = seeded
+    _metadata(lyst, owner)
+    at = _open(ds_find="metadata", data_cov={"ds": "metadata", "p": "val", "n": None})
+    assert chart_of(at)["selected"] == {"ds": "metadata", "p": "val"}
+    text = _texts(at)
+    assert "Metadata · val" in text and "split = val" in text and "match the bar" in text and "20% of 119" in text
+    df = at.dataframe[0].value
+    assert len(df) == 24 and set(df["split"]) == {"val"} and df["Flag"].iloc[0] == "No total objects"
+    next(b for b in at.button if b.key == "cov_prev").click()
+    at.run()
+    assert at.session_state["data_cov"]["p"] == "train" and len(at.dataframe[0].value) == 95
+    # another category: the overview regroups and the pick moves to its largest group
+    from lyst.ui import data_coverage
+
+    at.session_state["data_cov_by"] = {"metadata": "bottle_count"}
+    data_coverage_keep = {"ds": "metadata", "p": None, "n": None}
+    at.session_state["data_cov"] = data_coverage_keep
+    at.query_params.pop("p", None)
+    at.run()
+    g = chart_of(at)["groups"][0]
+    assert g["by"] == "bottle_count" and sorted(v[1] for v in g["values"]) == [29, 30, 30, 30]
+    assert chart_of(at)["selected"]["p"] == g["values"][0][0] and data_coverage.NONE not in [v[0] for v in g["values"]]
+
+
+def test_a_dataset_link_with_no_time_column_opens_its_largest_group(ui, seeded):  # noqa: F811
+    lyst, owner = seeded
+    _metadata(lyst, owner)
+    at = AppTest.from_file("../src/lyst/ui/app.py", default_timeout=30)
+    at.run()
+    at.switch_page("app_pages/data.py")
+    at.query_params["ds"] = "metadata"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert chart_of(at)["selected"] == {"ds": "metadata", "p": "train"} and "Metadata · train" in _texts(at)

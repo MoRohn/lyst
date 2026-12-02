@@ -125,8 +125,27 @@ def _profile(d: dict, ins: dict) -> dict:
     miss = sorted({c for r in risks if r.get("kind") == "missing_values" for c in r.get("columns") or []})
     out = {"time": cont.get("column"), "grain": cont.get("grain"), "key": key, "missing": miss,
            "start": cont.get("start"), "end": cont.get("end") or (d.get("freshness") or {}).get("latest"),
-           "gaps": cont.get("gaps") or []}
+           "gaps": cont.get("gaps") or [], "by": _groupings(ins.get("columns") or []),
+           "columns": len(ins.get("columns") or d.get("columns") or [])}
     return out
+
+
+GROUPS_MAX = 24  # a column with more values than this is not a grouping a person reads at a glance
+NONE = "∅"  # the group of rows with no value in the grouping column (a URL cannot carry "no value" otherwise)
+
+
+def _numeric(t: Any) -> bool:
+    return any(x in str(t).upper() for x in ("INT", "DOUBLE", "DECIMAL", "FLOAT", "REAL", "NUMERIC"))
+
+
+def _groupings(columns: list[dict]) -> list[str]:
+    """The columns a dataset with no time column can be shown by: its categories and flags with 2 to 24 values,
+    mostly filled and not personal data; words before number codes (a split or a status reads before a count from 1 to
+    4), then in the dataset's own order, whose first columns are its main ones."""
+    ok = [(i, c) for i, c in enumerate(columns) if c.get("role") in ("dimension", "flag")
+          and 2 <= int(c.get("distinct") or 0) <= GROUPS_MAX and float(c.get("nulls") or 0) < 0.5
+          and c.get("semantic_type") != "personal_data"]
+    return [c["name"] for _, c in sorted(ok, key=lambda x: (_numeric(x[1].get("type")), x[0]))]
 
 
 def _bucket(grain: str, t: str) -> str:
@@ -160,6 +179,47 @@ def _count(api, who: str, ws: str, d: dict, prof: dict, grain: str) -> dict[str,
     except APIError:
         out = {}
     return out
+
+
+def group_counts(pairs: list[tuple[dict, dict, str | None]]) -> dict[str, list[list]]:
+    """For each (dataset, profile, grouping column): its rows by the column's values, most first, the rows with no
+    value last: {"metadata": [["train", 95, 0, 0], ["val", 24, 0, 0]]}; with no grouping column, one group of every
+    row (named ""). Counted the way the time chart counts: rows, rows sharing a key, rows missing a required value."""
+    api, ws = _ctx()
+    memo = st.session_state.setdefault("_cov_groups", {})
+    need = [x for x in pairs if (ws, x[0]["name"], x[0].get("version"), x[2]) not in memo]
+    who = _who(api) if need else ""
+    for (d, _, by), out in zip(need, _each(lambda x: _group(api, who, ws, *x), need), strict=True):
+        memo[(ws, d["name"], d.get("version"), by)] = out
+    return {d["name"]: memo[(ws, d["name"], d.get("version"), by)] for d, _, by in pairs}
+
+
+def _group(api, who: str, ws: str, d: dict, prof: dict, by: str | None) -> list[list]:
+    dup = f"count(*) OVER (PARTITION BY {', '.join(q(c) for c in prof['key'])})" if prof["key"] else "1"
+    miss = " OR ".join(f"{q(c)} IS NULL" for c in prof["missing"]) or "false"
+    g = f"coalesce(CAST({q(by)} AS VARCHAR), {_lit(NONE)})" if by else "''"
+    sql = (f"SELECT g, count(*) AS n, count(*) FILTER (WHERE k > 1) AS dup, count(*) FILTER (WHERE miss) AS miss "
+           f"FROM (SELECT {g} AS g, {dup} AS k, ({miss}) AS miss FROM {q(d['name'])}) "
+           f"GROUP BY 1 ORDER BY (g = {_lit(NONE)}), 2 DESC, 1")
+    try:
+        r = _kept("groups", who, ws, d["name"], d.get("version"), sql,
+                  lambda: api.post(f"/v1/workspaces/{ws}/query", {"sql": sql, "max_rows": 1000}))
+        return [[str(v), int(n), int(du), int(mi)] for v, n, du, mi in r["rows"]]
+    except APIError:
+        return []
+
+
+def grouping(d: dict, prof: dict) -> str | None:
+    """The column this dataset is shown by: the person's choice for it in this session, else its first grouping."""
+    chosen = (st.session_state.get("data_cov_by") or {}).get(d["name"])
+    return chosen if chosen in prof["by"] else (prof["by"][0] if prof["by"] else None)
+
+
+def glabel(v: str, by: str | None) -> str:
+    """A group's name in words: its value, "No split" for the rows with none, "All rows" when nothing groups them."""
+    if not by:
+        return "All rows"
+    return f"No {by.replace('_', ' ')}" if v == NONE else v
 
 
 # -- periods --------------------------------------------------------------------------------------------------------
@@ -238,10 +298,61 @@ def build(every: list[dict], *, source_of, source_label, health, feeds: dict[str
             "tone": h[1] if h and h[1] in ("warn", "bad") else "", "status": h[0] if h and h[1] in ("warn", "bad") else "",
             "flagged": sum(v[1] + v[2] > 0 for v in c.values()),
         })
-    untimed = [{"name": d["name"], "title": d["title"], "source": source_label(source_of(d)),
-                "total": int(d.get("rows") or d.get("row_count") or 0)} for d in every if not profs[d["name"]]["time"]]
+    untimed = [d for d in every if not profs[d["name"]]["time"]]
+    bys = {d["name"]: grouping(d, profs[d["name"]]) for d in untimed}
+    got_g = group_counts([(d, profs[d["name"]], bys[d["name"]]) for d in untimed])
+    groups = []
+    for d in untimed:
+        prof, by, vals = profs[d["name"]], bys[d["name"]], got_g[d["name"]]
+        h = health(d)
+        groups.append({
+            "name": d["name"], "title": d["title"], "source": source_label(source_of(d)),
+            "total": int(d.get("rows") or d.get("row_count") or 0) or sum(v[1] for v in vals),
+            "columns": prof.get("columns") or 0, "key": prof["key"], "missing": prof["missing"],
+            "by": by, "options": prof["by"], "values": vals, "labels": {v[0]: glabel(v[0], by) for v in vals},
+            "feeds": [m.get("title") or m["name"] for m in feeds.get(d["name"]) or []],
+            "tone": h[1] if h and h[1] in ("warn", "bad") else "", "status": h[0] if h and h[1] in ("warn", "bad") else "",
+            "dup": sum(v[2] for v in vals), "miss": sum(v[3] for v in vals),
+        })
     return {"grain": grain, "axis": axis, "labels": {p: label(p, grain) for p in axis}, "rows": out_rows,
-            "untimed": untimed, "read": read(out_rows, axis, grain)}
+            "groups": groups, "read": " ".join(x for x in (read(out_rows, axis, grain), read_groups(groups, bool(out_rows)))
+                                               if x)}
+
+
+def read_groups(groups: list[dict], timed: bool) -> str:
+    """What the datasets with no time column hold, in a sentence or two: the split of the first by its grouping, and
+    the rows the catalog flags."""
+    if not groups:
+        return ""
+    g = groups[0]
+    vals = [v for v in g["values"] if v[1]]
+    total = sum(v[1] for v in vals) or g["total"]
+    if timed:
+        out = [f"{len(groups)} dataset{'s have' if len(groups) != 1 else ' has'} no time column, so "
+               f"{'they are' if len(groups) != 1 else 'it is'} shown by {'their' if len(groups) != 1 else 'its'} "
+               f"main category below."]
+    elif not g["by"] or not vals:
+        out = [f"{g['title']} has no time column and no category to split it by: {total:,} rows"
+               f"{', one per ' + ' × '.join(g['key']) if g['key'] else ''}."]
+    else:
+        top = vals[:3]
+        parts = [f"{glabel(v[0], g['by'])} {v[1]:,} ({v[1] / total:.0%})" for v in top]
+        rest = f", and {len(vals) - 3} more" if len(vals) > 3 else ""
+        out = [f"{g['title']} has no time column, so Lyst shows its {total:,} rows by {g['by'].replace('_', ' ')}: "
+               f"{', '.join(parts)}{rest}."]
+        if len(groups) > 1:
+            out.append(f"{len(groups) - 1} more dataset{'s' if len(groups) > 2 else ''} below.")
+    if not timed:
+        flagged = [x for x in groups if x["dup"] or x["miss"]]
+        if not flagged:
+            out.append("No rows are flagged.")
+        for x in flagged[:1]:
+            bits = ([f"{x['dup']:,} row{'s' * (x['dup'] != 1)} share a key"] if x["dup"] else []) + \
+                   ([f"{x['miss']:,} row{'s' * (x['miss'] != 1)} miss a required value ({', '.join(x['missing'][:3])})"]
+                    if x["miss"] else [])
+            said = " and ".join(bits) + "."
+            out.append(f"In {x['title']}, {said}" if len(groups) > 1 else said[:1].upper() + said[1:])
+    return " ".join(out)
 
 
 def read(rows: list[dict], axis: list[str], grain: str) -> str:
@@ -311,8 +422,9 @@ def keep(pick: dict | None) -> None:
 def chart(cov: dict, pick: dict | None, *, filters: list[str]) -> dict | None:
     """Draw the chart; a pick (a bar, a dataset's name, or putting it down) comes back as an event."""
     unit = "quarter" if cov["grain"] == "quarter" else "month"
-    data = {**cov, "selected": _strip(pick), "unit": unit, "filters": filters,
-            "alt": f"Rows per {unit} for {len(cov['rows'])} datasets. " + cov["read"]}
+    alt = (f"Rows per {unit} for {len(cov['rows'])} datasets. " if cov["rows"] else "") + \
+        (f"{len(cov['groups'])} without a time column, by their main category. " if cov.get("groups") else "")
+    data = {**cov, "selected": _strip(pick), "unit": unit, "filters": filters, "alt": alt + cov["read"]}
     res = _component()(data=data, key="lyst_data_coverage", on_action_change=lambda: None)
     ev = getattr(res, "action", None)
     if isinstance(ev, dict) and ev.get("nonce") != st.session_state.get("_cov_nonce"):
@@ -331,11 +443,18 @@ def _range(p: str, grain: str, t: str) -> str:
     return f"TRY_CAST({q(t)} AS DATE) >= DATE {_lit(lo)} AND TRY_CAST({q(t)} AS DATE) < DATE {_lit(hi)}"
 
 
-def records(d: dict, prof: dict, p: str, grain: str) -> tuple[pd.DataFrame, int]:
-    """The period's records (flagged first) and how many there are in all."""
+def _in_group(p: str, by: str | None) -> str:
+    if not by:
+        return "true"
+    return f"{q(by)} IS NULL" if p == NONE else f"CAST({q(by)} AS VARCHAR) = {_lit(p)}"
+
+
+def records(d: dict, prof: dict, p: str, grain: str, by: str | None = None) -> tuple[pd.DataFrame, int]:
+    """The period's records, or with no time column the group's (``by`` = ``p``), flagged first, and how many there
+    are in all."""
     api, ws = _ctx()
     t = prof["time"]
-    where = _range(p, grain, t) if t else "true"
+    where = _range(p, grain, t) if t else _in_group(p, by)
     order = ", ".join(q(c) for c in prof["key"]) or "1"
     r = api.post(f"/v1/workspaces/{ws}/query", {"sql": f"SELECT * FROM {q(d['name'])} WHERE {where} ORDER BY {order}",
                                                 "max_rows": RECORDS})
@@ -428,6 +547,10 @@ def evidence(d: dict | None, pick: dict, cov: dict, *, filters: list[str], metri
                 st.rerun()
             return
         prof = profile(d)
+        grp = next((g for g in cov.get("groups") or [] if g["name"] == d["name"]), None)
+        if not prof["time"] and grp is not None:
+            group_evidence(d, prof, pick, grp, filters=filters, open_sheet=open_sheet, to_brain=to_brain)
+            return
         row = next((r for r in cov["rows"] if r["name"] == d["name"]), None)
         p = pick.get("p") or (row or {}).get("last") or ""
         cell = ((row or {}).get("cells") or {}).get(p) or [0, 0, 0]
@@ -495,6 +618,77 @@ def evidence(d: dict | None, pick: dict, cov: dict, *, filters: list[str], metri
             if st.button("Put it down", key="cov_clear", icon=":material/close:", type="tertiary"):
                 keep(None)
                 st.rerun()
+
+
+def group_evidence(d: dict, prof: dict, pick: dict, grp: dict, *, filters: list[str], open_sheet, to_brain) -> None:
+    """Under the overview of a dataset with no time column: the picked group's records, flagged first, counted
+    against its bar; the groups before and after one step away."""
+    by, vals = grp["by"], grp["values"]
+    order = [v[0] for v in vals]
+    p = pick.get("p") if pick.get("p") in order else (order[0] if order else "")
+    cell = next(([v[1], v[2], v[3]] for v in vals if v[0] == p), [0, 0, 0])
+    try:
+        df, total = records(d, prof, p, "month", by)
+    except APIError as e:
+        st.error(kit.reason(e), icon=":material/cloud_off:")
+        return
+    picked_n = pick.get("n")
+    if picked_n is None or pick.get("p") != p:
+        st.session_state["data_cov"] = {**pick, "p": p, "n": cell[0]}
+    name = glabel(p, by)
+    where = f"{by.replace('_', ' ')} = {name}" if by and p != NONE else (f"no {by.replace('_', ' ')}" if by else "every row")
+    chips = [("Dataset", d["title"]), ("Rows", where), ("Time", "no time column")]
+    if prof["key"]:
+        chips.append(("One row per", " × ".join(prof["key"])))
+    chips += [("Filter", f) for f in filters]
+    st.html('<div class="lyst-ev-head">'
+            f'<p class="lyst-ev-kicker">{kit._esc(grp["source"])} · evidence</p>'
+            f'<h3 class="lyst-ev-title">{kit._esc(d["title"])} · {kit._esc(name)}</h3>'
+            '<div class="lyst-ev-chips">'
+            + "".join(f'<span><b>{kit._esc(k)}</b> {kit._esc(v)}</span>' for k, v in chips) + "</div></div>")
+    flagged = int((df["Flag"] != "").sum()) if "Flag" in df else 0
+    share = f' · {total / max(grp["total"], 1):.0%} of {grp["total"]:,}' if by and grp["total"] else ""
+    tally = (f'<b class="lyst-num">{total:,}</b> row{"s" * (total != 1)}{share} '
+             + (f'<span class="lyst-ev-ok">{"match" if total != 1 else "matches"} the bar</span>' if total == cell[0] else
+                f'<span class="lyst-ev-diff">the bar said {cell[0]:,}; the data has changed since it was drawn</span>'))
+    if flagged:
+        tally += f' · <span class="lyst-ev-flag">{flagged} flagged, shown first</span>'
+    if not total:
+        tally = f'<b class="lyst-num">0</b> rows where {kit._esc(where)} now.'
+    st.html(f'<p class="lyst-ev-tally">{tally}</p>')
+    if total:
+        cols = [c for c in df.columns if c != "Flag"]
+        config = {"Flag": st.column_config.TextColumn("Flag", width="small", help="Flagged by the catalog")}
+        st.dataframe(df if flagged else df[cols], hide_index=True, width="stretch", column_config=config,
+                     height=min(36 * (len(df) + 1) + 3, 420), key=f"cov_rec_{d['name']}_{by}_{p}")
+        if len(df) < total:
+            st.caption(f"The first {len(df):,} of {total:,} rows.")
+    with st.container(horizontal=True, gap="small", vertical_alignment="center", key="cov_moves"):
+        i = order.index(p) if p in order else -1
+        if i > 0 and st.button(glabel(order[i - 1], by), key="cov_prev", icon=":material/chevron_left:",
+                               help="The group before"):
+            keep({"ds": d["name"], "p": order[i - 1]})
+            st.rerun()
+        if 0 <= i < len(order) - 1 and st.button(glabel(order[i + 1], by), key="cov_next",
+                                                 icon=":material/chevron_right:", help="The group after"):
+            keep({"ds": d["name"], "p": order[i + 1]})
+            st.rerun()
+        if st.button("Open the dataset", key="cov_open", icon=":material/table_chart:"):
+            open_sheet(d["name"])
+        if st.button("Show in Brain", key="cov_brain", icon=":material/psychology:",
+                     help="The same dataset on Brain's map, with what it connects to and what changed"):
+            to_brain(d["name"])
+        if st.button("Put it down", key="cov_clear", icon=":material/close:", type="tertiary"):
+            keep(None)
+            st.rerun()
+
+
+def choose(ds: str, col: str, pick: dict | None) -> None:
+    """Show a dataset with no time column by another of its groupings; a pick in it moves to the new grouping's
+    largest group."""
+    st.session_state.setdefault("data_cov_by", {})[ds] = col
+    if pick and pick.get("ds") == ds:
+        keep({"ds": ds, "p": ""})
 
 
 CSS = """<style>

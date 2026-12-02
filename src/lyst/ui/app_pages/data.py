@@ -1487,10 +1487,13 @@ def coverage_view(every: list[dict], src: dict) -> None:
     filters = [f"search “{q}”"] if q else []
     cov = data_coverage.build(shown, source_of=lambda d: source_of(d, src["conns"]),
                               source_label=lambda sid: _source_label(sid, src), health=health, feeds=feeds)
-    if pick and not pick.get("p"):  # a link to a dataset alone (Brain's "See what it covers"): its latest period
-        row = next((r for r in cov["rows"] if r["name"] == pick.get("ds")), None)
+    if pick and not pick.get("p"):  # a link to a dataset alone (Brain's "See what it covers"): its latest period,
+        row = next((r for r in cov["rows"] if r["name"] == pick.get("ds")), None)  # or with no time, its largest group
+        grp = next((g for g in cov["groups"] if g["name"] == pick.get("ds")), None)
         if row and row.get("last"):
             data_coverage.keep(pick := {**pick, "p": row["last"]})
+        elif grp and grp["values"]:
+            data_coverage.keep(pick := {**pick, "p": grp["values"][0][0]})
     with st.container(horizontal=True, vertical_alignment="center", gap="small", key="cov_top"):
         if cov["read"]:
             st.html(f'<p class="lyst-cov-read">{kit._esc(cov["read"])}</p>')
@@ -1508,6 +1511,9 @@ def coverage_view(every: list[dict], src: dict) -> None:
             st.rerun()
         elif ev.get("type") == "open":
             _go_sheet("dataset", str(ev.get("ds")))
+        elif ev.get("type") == "by":
+            data_coverage.choose(str(ev.get("ds")), str(ev.get("col")), pick)
+            st.rerun()
     if pick:
         d = next((x for x in every if x["name"] == pick.get("ds")), None)
         if d is not None and d not in shown:
