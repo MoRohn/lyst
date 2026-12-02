@@ -129,6 +129,9 @@ div[class*="st-key-lyst_card"]:focus-within {box-shadow: var(--lyst-shadow-2);}
 [data-testid="stPopoverBody"] .stButton button[data-testid="stBaseButton-tertiary"] > div {justify-content: flex-start;}
 [data-testid="stPopoverBody"] .stButton button[data-testid="stBaseButton-tertiary"]:hover:not(:disabled) {
   background: var(--lyst-surface);}
+/* a menu's rows stack on the sheet's own gap: Streamlit pulls page links up by .375rem and the page-wide hairline rule
+   pulls a rule's row up by .55rem, which in a menu lays one highlighted row over the next and over the header */
+[data-testid="stPopoverBody"] [data-testid="stElementContainer"] {margin-top: 0 !important; margin-bottom: 0 !important;}
 [data-testid="stToast"] {background: var(--lyst-material) !important; backdrop-filter: saturate(180%) blur(20px);
   border: 1px solid var(--lyst-edge); box-shadow: var(--lyst-shadow-2); border-radius: var(--lyst-radius-lg) !important;}
 /* controls: a tactile press, quick hover, no jumps */
