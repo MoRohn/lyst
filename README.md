@@ -455,13 +455,13 @@ const { messages, sendMessage, addToolApprovalResponse } = useChat({
 
 Lyst calls models through OpenRouter on a gateway ported from Acumane's: workload routing, admission, adaptive
 limits, retries with fallback, and the cost of every call. Each workspace picks a level, built daily from
-OpenRouter's live catalog:
+OpenRouter's live catalog (prices, availability) and Lyst's chosen lineups:
 
 | Level | Models | Use it for |
 |---|---|---|
-| **Economy** | Each provider's fast line (Claude Haiku, GPT Luna, Gemini Flash Lite, Muse Ember, DeepSeek Flash, …) | High volume, simple questions |
-| **Balanced** (default) | The mid lines (Claude Sonnet, GPT Sol, Gemini 4 Hydrogen, Muse Spark, Mistral Large, …) | Most work |
-| **Frontier** | The flagships (Claude Fable, GPT Astra, Gemini 4 Argon, Muse Wonder, Grok) | Hard investigations |
+| **Economy** | GPT-6 Luna, Claude Haiku 5.5, MiMo-V2.6-Flash | High volume, simple questions |
+| **Balanced** (default) | Gemini 4 Neon, Claude Sonnet 5.5, GPT-6.1 Sol | Most work |
+| **Frontier** | Claude Opus 5.5, GPT-6.2 Astra, Gemini 4 Argon (best first) | Hard investigations |
 | **Open Source** | The best-performing open-weight models, one per lab, best value first (DeepSeek, Inkling, GLM, MiMo, Hy4, Kimi) | Keeping to models whose weights are published |
 
 An administrator sets the default and a ceiling (Open Source is allowed while its dearest model fits under it),

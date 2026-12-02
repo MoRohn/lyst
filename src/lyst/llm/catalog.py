@@ -17,6 +17,9 @@ on demand (Settings, ``lyst models refresh``) and when the stored copy is older 
 * a cost tier lists at most one model per vendor, cheapest *typical call* first (800 input and 400 output
   tokens, Acumane's estimate), larger context breaking ties. Auto routing uses the first and falls back
   down the list;
+* a cost tier with a chosen lineup (``LINEUP``) lists those models instead, in the lineup's order, best first,
+  for every one OpenRouter lists and Lyst can run; the placement rules above apply only when none of them is
+  listed;
 * the Open Source tier is not a price level: it lists the best-performing open-weight models (OpenRouter
   publishes their Hugging Face weights) by an independent quality score (``OPEN_QUALITY``), one per lab
   from the best-scored labs, best value first (quality score per dollar of a typical call).
@@ -36,7 +39,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-POLICY_ID = "latest-flagship-2026-12"
+POLICY_ID = "chosen-lineup-2026-12"
 COST_TIERS = ("economy", "balanced", "frontier")   # a price ladder: the ceiling and the ordering check use it
 OPEN_SOURCE = "open_source"
 TIER_ORDER = (*COST_TIERS, OPEN_SOURCE)
@@ -45,7 +48,7 @@ TIER_LABEL = {"economy": "Economy", "balanced": "Balanced", "frontier": "Frontie
 TIER_PURPOSE = {
     "economy": "Fast, low-cost models for routine questions and high volume.",
     "balanced": "Strong mid-size models; the default for analysis.",
-    "frontier": "Each provider's flagship, for the hardest reasoning.",
+    "frontier": "The strongest flagship models, for the hardest reasoning.",
     OPEN_SOURCE: "The best-performing open-weight models, best value first.",
 }
 ESTIMATE_INPUT_TOKENS = 800
@@ -75,6 +78,15 @@ POLICY = {
         "deepseek": {"economy": "fast", "balanced": "flagship"},
         "meta": {"economy": "fast", "balanced": "mid", "frontier": "flagship"},
     },
+}
+
+# Each cost tier's models as chosen for Lyst (Rohn, 2026-12-02), best first: Auto calls the first and falls back down
+# the list. Prices, availability and tool support stay live; a listed model OpenRouter drops is skipped, and a tier
+# none of whose models is listed falls back to the placement rules above.
+LINEUP = {
+    "frontier": ("anthropic/claude-opus-5.5", "openai/gpt-6.2-astra", "google/gemini-4-argon"),
+    "balanced": ("google/gemini-4-neon", "anthropic/claude-sonnet-5.5", "openai/gpt-6.1-sol"),
+    "economy": ("openai/gpt-6-luna", "anthropic/claude-haiku-5.5", "xiaomi/mimo-v2.6-flash"),
 }
 
 # The Open Source tier. Open weights are not judged from a name: a model qualifies only when OpenRouter's live
@@ -257,7 +269,7 @@ def _newest_key(m: dict) -> tuple:
 
 TIER_FIELDS = ("modelId", "modelLabel", "vendor", "context", "inputUsdPerToken", "outputUsdPerToken",
                "cachedInputUsdPerToken", "perRequestUsd", "reasoningInfo", "openWeights")
-SCHEMA = 4  # 2: reasoningInfo; 3: the Open Source tier and openWeights; 4: Open Source best value first. An older stored release is refreshed
+SCHEMA = 5  # 2: reasoningInfo; 3: the Open Source tier and openWeights; 4: Open Source best value first; 5: LINEUP. An older stored release is refreshed
 
 
 def _tier_row(m: dict) -> dict:
@@ -286,7 +298,11 @@ def open_value(m: dict) -> float:
 def select_tiers(models: list[dict]) -> dict[str, list[dict]]:
     pool = [m for m in models if m["vendor"] and selectable(m)]
     tiers: dict[str, list[dict]] = {t: [] for t in TIER_ORDER}
+    by_id = {m["modelId"]: m for m in pool}
     for tier in COST_TIERS:
+        if chosen := [by_id[mid] for mid in LINEUP.get(tier, ()) if mid in by_id]:
+            tiers[tier] = [_tier_row(m) for m in chosen]
+            continue
         for vendor in VENDORS:
             role = POLICY["placement"].get(vendor, {}).get(tier)
             if not role:

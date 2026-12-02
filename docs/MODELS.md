@@ -23,10 +23,15 @@ An owner or admin can turn external providers off for a workspace in Settings.
 ## Levels, models and prices
 
 Lyst builds its three price levels the way Acumane does (`catalog-policy.ts`), in `src/lyst/llm/catalog.py`
-(policy `latest-flagship-2026-12`), from OpenRouter's live `GET /api/v1/models` (public; no key is sent), and
+(policy `chosen-lineup-2026-12`), from OpenRouter's live `GET /api/v1/models` (public; no key is sent), and
 adds a fourth, Open Source:
 
-* **Economy**: each provider's fast line (Claude Haiku, GPT Luna, Gemini Flash Lite, Meta Muse Ember,
+* **Chosen lineups** (`LINEUP` in `catalog.py`, set 2026-12-02): **Frontier** is Claude Opus 5.5, GPT-6.2 Astra,
+  Gemini 4 Argon; **Balanced** is Gemini 4 Neon, Claude Sonnet 5.5, GPT-6.1 Sol; **Economy** is GPT-6 Luna, Claude
+  Haiku 5.5, MiMo-V2.6-Flash. Each is called in that order, best first, and falls back down the list. Prices,
+  availability and tool support stay live; a model OpenRouter drops is skipped. Only when none of a level's
+  chosen models is listed do the placement rules below build it.
+* Placement rules (the fallback) — **Economy**: each provider's fast line (Claude Haiku, GPT Luna, Gemini Flash Lite, Meta Muse Ember,
   DeepSeek Flash, Mistral Small). **Balanced**: the mid lines (Claude Sonnet, GPT Sol, Gemini 4 Hydrogen,
   Meta Muse Spark, Grok's value line, DeepSeek Pro, Mistral Large). **Frontier**: the flagships (Claude Fable,
   GPT Astra, Gemini 4 Argon, Meta Muse Wonder, Grok).
@@ -36,8 +41,8 @@ adds a fourth, Open Source:
   (discounted in exchange for the provider training on prompts) are never placed.
 * Only models that call tools, are not deprecated or expiring, have a sane published price and at least
   8,000 tokens of context are placed; one model per provider.
-* A price level is ordered by the cost of a typical call (800 input and 400 output tokens), cheapest first.
-  Auto uses the first and falls back down the list; a specific model is used alone.
+* A level built by the placement rules is ordered by the cost of a typical call (800 input and 400 output
+  tokens), cheapest first. Auto uses the first and falls back down the list; a specific model is used alone.
 * **Open Source** is the best-performing open-weight models: a model qualifies only when OpenRouter's live
   listing publishes its Hugging Face weights (`hugging_face_id`). OpenRouter publishes no quality signal, so
   they are ranked by the Artificial Analysis Intelligence Index from its open-weights leaderboard
@@ -48,14 +53,14 @@ adds a fourth, Open Source:
   updated with the next policy id. Open weights does not mean every licence is OSI-approved: check a model's
   licence on Hugging Face before relying on it outside OpenRouter.
 
-As refreshed on 2026-12-01 (the snapshot shipped with Lyst), cheapest first, Open Source best value first:
+The snapshot shipped with Lyst (prices checked on OpenRouter 2026-12-02), in calling order, with a typical call's cost:
 
 | Level | Models |
 |---|---|
-| Economy | DeepSeek V4.1 Flash 1017, GPT-6 Luna, Muse Ember, Claude Haiku 5.5, Mistral Small 4, Gemini 3.5 Flash Lite |
-| Balanced | Mistral Large 4, DeepSeek V4 Pro 0813, Grok 4.20, Muse Spark 1.3, Gemini 4 Hydrogen, GPT-6.2 Sol, Claude Sonnet 5.5 |
-| Frontier | Grok 4.7, Gemini 4 Argon, Muse Wonder, GPT-6.2 Astra, Claude Fable 5.2 |
-| Open Source | DeepSeek V4.1 Flash 1017, Inkling 2 Small, GLM 5.3, MiMo-V2.6-Pro, Tencent Hy4, Kimi K3.1 Pro |
+| Open Source | DeepSeek V4.1 Flash 1017 ($0.000096), Inkling 2 Small, GLM 5.3, MiMo-V2.6-Pro, Tencent Hy4, Kimi K3.1 Pro ($0.0037) |
+| Economy | GPT-6 Luna ($0.00028), Claude Haiku 5.5 ($0.00028), MiMo-V2.6-Flash ($0.00022) |
+| Balanced | Gemini 4 Neon ($0.0084), Claude Sonnet 5.5 ($0.0056), GPT-6.1 Sol ($0.0056) |
+| Frontier | Claude Opus 5.5 ($0.011), GPT-6.2 Astra ($0.022), Gemini 4 Argon ($0.011) |
 
 The release is validated (every level filled, one model per provider, economy < balanced < frontier
 on the first model's price, every Open Source model publishing its weights) before it is stored in `model_catalog` and used; a failed refresh keeps the
