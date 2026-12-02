@@ -10,7 +10,10 @@ gesture away in the dock, the bar's panel or Brain › Work.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import time
+import uuid
 from typing import Any
 
 import streamlit as st
@@ -23,6 +26,8 @@ TITLE = "What should Lyst work on?"
 PLACEHOLDER = "Ask anything: why something changed, a forecast, a what-if"
 STARTERS = 3
 RECENT = 6
+FILES = "_home_files"  # the files attached in Home's composer, waiting for the question that goes with them
+MAX_MB = 50  # larger files go through Data › Add data, which takes up to 200 MB
 ART_KIND = {"dashboard": "dashboard", "briefing": "briefing", "report": "report", "presentation": "presentation",
             "workbook": "workbook", "workflow": "workflow"}
 
@@ -116,9 +121,11 @@ def _focus(tasks: list[dict], blocked: list[dict], has_data: bool, *, key: bool 
     line = {"kicker": "First", "title": "Connect AI models with an OpenRouter key", "tone": "", "key": True}
     if key and not has_data:
         return line
-    if not has_data:
-        return {"kicker": "First", "title": "Add a spreadsheet or connect a database", "tone": "",
-                "go": {"page": "app_pages/data.py", "params": {"add": "1"}}}
+    if not has_data:  # the file is attached right here, in the composer, like Add data; a database is set up in Data
+        return {"kicker": "First", "title": "Add a spreadsheet to ask about", "tone": "", "attach": True,
+                "go": {"page": "app_pages/data.py", "params": {"add": "1"}},
+                "alt": {"label": "or connect a database",
+                        "go": {"page": "app_pages/data.py", "params": {"add": "1", "how": "connect"}}}}
     for t in tasks[:30]:
         if t.get("outcome") == "needs_input":
             return {"kicker": "Needs you", "title": t.get("title") or "A question", "task": t["id"], "tone": "warn"}
@@ -150,6 +157,77 @@ def _recent(tasks: list[dict], pins: list[dict]) -> list[dict]:
     return out
 
 
+# ------------------------------------------------------------------------------------- files attached on Home
+
+def can_add() -> bool:
+    """Whether this person may add data (the ingest door is for editors and up)."""
+    return st.session_state.get("role") in ("editor", "admin", "owner")
+
+
+def _accept() -> list[str]:
+    hit = st.session_state.get("_home_accept")
+    if hit is None:
+        try:
+            hit = [f".{x}" for x in (client().get("/v1/ingest/formats") or {}).get("extensions") or []]
+        except APIError:
+            hit = []
+        st.session_state["_home_accept"] = hit
+    return hit
+
+
+def files() -> list[dict[str, Any]]:
+    return st.session_state.setdefault(FILES, [])
+
+
+def ready() -> list[str]:
+    """The datasets of every file attached and loaded, for the question that goes with them."""
+    return list(dict.fromkeys(n for f in files() if f["state"] == "ready" for n in f["datasets"]))
+
+
+def attach(ref: str, name: str, b64: str) -> dict[str, Any]:
+    """One file from the composer, through the same ingest door as Data › Add data, loaded with the plan's own choices
+    (the Data page keeps it, its versions and its quality review as for any upload). Home never navigates for it."""
+    rec: dict[str, Any] = {"ref": str(ref)[:40] or uuid.uuid4().hex[:8], "name": str(name)[:160] or "file",
+                           "state": "error", "datasets": [], "detail": ""}
+    if not can_add():
+        rec["detail"] = "Your role can't add data in this workspace."
+    else:
+        try:
+            content = base64.b64decode(b64.split(",", 1)[-1], validate=True)
+        except (binascii.Error, ValueError):
+            content = b""
+        if not content:
+            rec["detail"] = "The file arrived empty."
+        elif len(content) > MAX_MB * 1024 * 1024:
+            rec["detail"] = f"Larger than {MAX_MB} MB: add it from Data."
+        else:
+            try:
+                out = client().post(f"/v1/workspaces/{workspace()}/ingest", None,
+                                    files={"file": (rec["name"], content)}, data={"commit": "true"})
+            except APIError as exc:
+                rec["detail"] = str(exc)[:200]
+            else:
+                made = out.get("datasets") or []
+                rec["datasets"] = [m["dataset"] for m in made]
+                rows = sum(int(m.get("rows") or 0) for m in made)
+                bits = [f"{rows:,} rows" if made else "", "text searchable" if out.get("document") else ""]
+                rec["detail"] = " · ".join(b for b in bits if b)
+                rec["state"] = "ready" if made or out.get("document") else "error"
+                drop()  # Home re-reads the workspace: it has data now
+    files().append(rec)
+    del files()[:-4]  # a handful at most
+    return rec
+
+
+def detach(ref: str) -> None:
+    """Take a file off the question. It stays in Data, like any upload."""
+    st.session_state[FILES] = [f for f in files() if f["ref"] != ref]
+
+
+def clear_files() -> None:
+    st.session_state[FILES] = []
+
+
 def payload(tasks: list[dict]) -> dict[str, Any]:
     """What the bar draws as Home."""
     d = _read(workspace())
@@ -158,7 +236,9 @@ def payload(tasks: list[dict]) -> dict[str, Any]:
     starters = [{"text": q} for q in suggestions(metrics)[:STARTERS]] if has_data else []
     return {"title": TITLE, "placeholder": PLACEHOLDER, "starters": starters, "about": about(metrics),
             "focus": _focus(tasks, d["blocked"], has_data, key=needs_key(d.get("settings"))), "recent": _recent(tasks, d["pins"]),
-            "setup": _setup(d["onboarding"])}
+            "setup": _setup(d["onboarding"]),
+            "attach": can_add(), "accept": _accept() if can_add() else [], "maxMb": MAX_MB,
+            "files": [{k: f[k] for k in ("ref", "name", "state", "detail")} for f in files()]}
 
 
 def settings() -> dict | None:
@@ -166,4 +246,5 @@ def settings() -> dict | None:
     return _read(workspace()).get("settings")
 
 
-__all__ = ["TITLE", "about", "drop", "is_home", "needs_key", "payload", "settings", "suggestions"]
+__all__ = ["TITLE", "about", "attach", "can_add", "clear_files", "detach", "drop", "files", "is_home", "needs_key",
+           "payload", "ready", "settings", "suggestions"]

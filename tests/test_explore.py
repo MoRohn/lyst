@@ -343,3 +343,36 @@ def test_a_summary_of_the_data_with_several_datasets_reads_the_latest_and_says_s
 
 def test_a_data_quality_profile_is_not_a_summary():
     assert E.asks("Profile pnl_ledger for data quality issues") is None  # the quality profile, as before
+
+
+def test_a_question_about_a_number_by_a_category_is_answered_directly():
+    df = pd.DataFrame({"region": ["North", "South", "North", "East"], "revenue": [10.0, 50.0, 30.0, 5.0], "units": [1, 2, 3, 4]})
+    prof = K.profile(df)
+    top = E.ranked(df, prof, "Which region brought in the most revenue?")
+    assert top["rows"][0][:2] == ["South", 50.0] and top["rows"][1][:2] == ["North", 40.0] and not top["low"]
+    assert E.ranked_line(top).startswith("South has the most revenue: 50 (53% of 95), ahead of North at 40")
+    low = E.ranked(df, prof, "which region had the fewest units")
+    assert low["low"] and low["rows"][0][:2] == ["South", 2.0]
+    assert E.ranked(df, prof, "revenue by region")["rows"][0][:2] == ["South", 50.0]
+    assert E.ranked(df, prof, "What is in this file?") is None  # names nothing to rank: the summary answers
+
+
+def test_an_attached_dataset_answers_a_question_that_names_none(lyst):
+    """Home's composer attaches a file to a question: the answer reads that file, never the latest or a reply."""
+    sales = pd.DataFrame({"region": ["North", "South", "North", "East"], "revenue": [10.0, 50.0, 30.0, 5.0]})
+    owner = _open(lyst, ("regional_sales", sales))
+    meta = [{"name": "support_tickets", "refreshed_at": "2"}, {"name": "regional_sales", "refreshed_at": "1"}]
+    assert E.pick(meta, "what is in it?", "summary", ["regional_sales"])["name"] == "regional_sales"
+    assert not E.picked_latest(meta, "what is in it?", "summary", meta[1], ["regional_sales"])
+    assert E.pick(meta, "summarize the support tickets", "summary", ["regional_sales"])["name"] == "support_tickets"  # named wins
+    for q in ("Which region brought in the most revenue?", "Anything stand out?"):
+        tid = lyst.runtime.submit(owner, WS, q, extra={"attached": ["regional_sales"]})
+        lyst.runtime.drain()
+        t = lyst.runtime.get(owner, tid)
+        u, r = _understood(lyst, t), t["result"]
+        assert u["mode"] == "summary" and u["dataset"] == "regional_sales", (q, u)
+        assert r["status"] == "complete", (q, r["answer"])
+        assert not any("assumed" in a for a in r["supporting"]["assumptions"])
+    assert r["answer"].startswith("Regional sales holds 4 rows"), r["answer"]
+    t = ask(lyst, owner, "Which region brought in the most revenue?", ws=WS)  # without the file: as before
+    assert _understood(lyst, t).get("dataset") != "regional_sales" or "assumed" in " ".join(t["result"]["supporting"]["assumptions"])

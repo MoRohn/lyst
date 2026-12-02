@@ -1570,9 +1570,10 @@ try:
     else:
         header(every)
         zone.board("data")
-        if st.query_params.get("add") and editor:  # "Add data" from Home's composer opens the same sheet here
+        if st.query_params.get("add") and editor:  # Home's "or connect a database" opens the same sheet here
             st.query_params.pop("add", None)
-            st.session_state["add_how_pick"] = "Upload a file"
+            how = st.query_params.pop("how", None)
+            st.session_state["add_how_pick"] = "Connect a source" if how == "connect" else "Upload a file"
             add_data()
         if not catalog:
             if empty_panel("datasets", ":material/database:", "No data yet", "Upload a spreadsheet, a CSV or a "

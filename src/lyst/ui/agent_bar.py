@@ -348,11 +348,15 @@ def _settle(api: Any, task_id: str, seconds: float = SETTLE) -> bool:
     return False
 
 
-def _ask(q: str, page: str, *, via: str = "typed") -> None:
+def _ask(q: str, page: str, *, via: str = "typed", datasets: list[str] | None = None) -> None:
     api, ws = client(), workspace()
-    out = kit.guarded(lambda: api.ask(ws, q))
+    out = kit.guarded(lambda: api.ask(ws, q, datasets=datasets))
     if not out:
         return
+    if datasets:  # the files went with this question; the next one starts clean (they stay in Data)
+        from lyst.ui import home  # noqa: PLC0415
+
+        home.clear_files()
     _remember(q, via=via, task=out.get("task_id"))
     if not _settle(api, out["task_id"]):  # a reply is usually back before the page redraws: no toast needed then
         st.toast("Lyst is on it", icon=":material/bolt:")
@@ -406,8 +410,16 @@ def _voice(text: str, confidence: float | None, page: str) -> None:
 
 
 def handle(ev: dict, page: str) -> None:
+    from lyst.ui import home  # noqa: PLC0415
+
     kind = ev.get("type")
-    if kind == "submit":
+    attached = home.ready() if page == "home" else []
+    if kind == "submit" and attached:
+        # a question with files attached on Home is always a question about them, even one that reads like a place
+        text = " ".join(str(ev.get("text") or "").split())
+        names = [f["name"] for f in home.files() if f["state"] == "ready"]
+        _ask(text or f"Summarize {' and '.join(names) or 'this data'}", page, datasets=attached)
+    elif kind == "submit":
         what, arg = interpret(str(ev.get("text") or ""))
         if what == "go":
             _remember(str(ev.get("text")), via="typed", note=f"Going to {arg['label']}")
@@ -450,6 +462,12 @@ def handle(ev: dict, page: str) -> None:
         st.session_state["_home_setup"] = True
     elif kind == "key":  # Home's first line on a fresh install: the OpenRouter key sheet
         st.session_state["_home_key"] = True
+    elif kind == "attach" and isinstance(ev.get("data"), str):  # Home's Add data: loaded in place, no page change
+        rec = home.attach(str(ev.get("ref") or ""), str(ev.get("name") or ""), ev["data"])
+        if rec["state"] == "ready":
+            st.toast(f"{rec['name']} is in Data. Ask about it here.", icon=":material/attach_file:")
+    elif kind == "detach":
+        home.detach(str(ev.get("ref") or ""))
 
 
 def _follow(page: str, data: dict) -> None:
