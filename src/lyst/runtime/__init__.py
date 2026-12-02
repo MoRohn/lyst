@@ -366,7 +366,7 @@ class TaskRuntime:
             "slowest_step": max(steps, key=lambda s: s["ms"] or 0)["capability"] if steps else None,
         }
         return {"task_id": task_id, "status": task["status"], "summary": summary, "steps": steps,
-                "model_calls": calls, "queries": queries}
+                "model_calls": calls, "queries": queries, "model_usage": self.model_usage(task_id)}
 
     def event(self, task_id: str, kind: str, message: str, data: dict | None = None) -> None:
         self.db.execute(
@@ -857,6 +857,10 @@ class TaskRuntime:
             # task: the task is failed, and _finish only moves a task this worker still holds as running.
             pool.shutdown(wait=not abandon, cancel_futures=True)
         result = ctx.outputs.get("deliver")
+        if isinstance(result, dict):
+            # the model(s) this answer used and the tokens the provider reported for every call, read once all its
+            # steps are done, so the details can say what it cost to produce
+            result = {**result, "supporting": {**(result.get("supporting") or {}), "model_usage": self.model_usage(task_id)}}
         found = self._finish(task_id, "status = 'done', result = ?, lease_owner = NULL, lease_until = NULL",
                              [json.dumps(result, default=str)])
         if found is not None:
@@ -866,6 +870,37 @@ class TaskRuntime:
         if t["schedule_id"]:
             self._notify_schedule_owner(task_id, "done", (result or {}).get("answer", "Done"))
         return "done"
+
+    def model_usage(self, task_id: str) -> dict[str, Any]:
+        """Every model call recorded for a task, per model: calls, tokens in and out as the provider reported them
+        (OpenRouter's usage block), and cost. ``measured`` says whether every call that ran reported its tokens;
+        a call that did not is counted as a call with its tokens unknown, never as zero."""
+        rows = self.db.query("SELECT model, provider, outcome, input_tokens, output_tokens, cost_usd FROM llm_calls "
+                             "WHERE task_id = ? ORDER BY id", [task_id])
+        models: dict[str, dict[str, Any]] = {}
+        for r in rows:
+            m = models.setdefault(str(r["model"] or "unknown"), {"model": str(r["model"] or "unknown"), "providers": [],
+                                                                 "calls": 0, "failed": 0, "input_tokens": 0,
+                                                                 "output_tokens": 0, "cost_usd": 0.0, "unreported": 0})
+            m["calls"] += 1
+            m["failed"] += r["outcome"] != "ok"
+            if r["provider"] and r["provider"] not in m["providers"]:
+                m["providers"].append(r["provider"])
+            if r["input_tokens"] is None and r["output_tokens"] is None:
+                m["unreported"] += r["outcome"] in ("ok", "truncated")
+            m["input_tokens"] += r["input_tokens"] or 0
+            m["output_tokens"] += r["output_tokens"] or 0
+            m["cost_usd"] += float(r["cost_usd"] or 0)
+        out = list(models.values())
+        for m in out:
+            m["cost_usd"] = round(m["cost_usd"], 6)
+            m["tokens"] = m["input_tokens"] + m["output_tokens"]
+        settings = getattr(getattr(self.services, "llm", None), "settings", None)
+        via = {"openrouter": "OpenRouter"}.get(getattr(settings, "provider", None) or "", "a local model server")
+        return {"calls": len(rows), "models": out, "via": via if rows else None,
+                "input_tokens": sum(m["input_tokens"] for m in out), "output_tokens": sum(m["output_tokens"] for m in out),
+                "tokens": sum(m["tokens"] for m in out), "cost_usd": round(sum(m["cost_usd"] for m in out), 6),
+                "measured": not any(m["unreported"] for m in out), "source": "provider-reported usage per call"}
 
     @staticmethod
     def _deps_met(i: int, steps: list[dict[str, Any]], key_done: set[str]) -> bool:

@@ -75,6 +75,11 @@ CSS = """
   padding-left: .15rem; font-variant-numeric: tabular-nums;}
 .lyst-chart-title {font-weight: 600; font-size: .95rem; line-height: 1.4; color: var(--lyst-text, inherit);
   margin: .5rem 0 0;}
+.lyst-usage {display: grid; gap: .3rem; padding: .65rem .85rem; margin: 0 0 1rem; border: 1px solid var(--lyst-border);
+  border-radius: var(--lyst-radius-md); background: var(--lyst-surface); max-width: 72ch;}
+.lyst-usage-model {font-size: var(--lyst-size-sm); line-height: 1.45; font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;}
+.lyst-usage-model b {font-weight: 600;}
 @media (max-width: 640px) {
   [class*="st-key-lyst_answer_"] h4 {font-size: 1.08rem;}
   .lyst-chart-title {font-size: .9rem;}
@@ -356,6 +361,76 @@ def _badge(r: dict[str, Any], where: Any = st) -> None:
         where.badge(level.capitalize(), color="orange", icon=":material/warning:")
 
 
+def _usage(m: dict[str, Any]) -> str:
+    calls, failed = int(m.get("calls") or 0), int(m.get("failed") or 0)
+    tokens, tin, tout = int(m.get("tokens") or 0), int(m.get("input_tokens") or 0), int(m.get("output_tokens") or 0)
+    cost = float(m.get("cost_usd") or 0)
+    return (f"{calls} call{'s' * (calls != 1)}" + (f" ({failed} failed)" if failed else "")
+            + f", {tokens:,} tokens ({tin:,} in, {tout:,} out)" + (f", ${cost:.4f}" if cost else ""))
+
+
+def model_lines(r: dict[str, Any]) -> list[str]:
+    """The model(s) that worked on this answer and the tokens they used, from ``supporting.model_usage``. Kept equal
+    to ``lyst.answer_view.model_lines`` (the downloads), which tests hold."""
+    u = (r.get("supporting") or {}).get("model_usage")
+    if not isinstance(u, dict):
+        return []
+    models = [m for m in u.get("models") or [] if isinstance(m, dict)]
+    if not u.get("calls") or not models:
+        return ["No model was used. Lyst computed this answer with its own rules and checks, so nothing was sent to "
+                "OpenRouter and no tokens were spent."]
+    via = u.get("via") or "OpenRouter"
+    out = [f"{m.get('model', 'unknown')} via {via}"
+           + (f", served by {', '.join(str(p) for p in m['providers'])}" if m.get("providers") else "")
+           + ": " + _usage(m) for m in models]
+    if len(models) > 1:
+        out.append("Total: " + _usage({**u, "failed": sum(int(m.get("failed") or 0) for m in models)}))
+    unreported = sum(int(m.get("unreported") or 0) for m in models)
+    out.append(f"Measured: these are the token counts {via} reported for each call, not an estimate."
+               if not unreported else
+               f"{unreported} call{'s' * (unreported != 1)} did not report {'their' if unreported != 1 else 'its'} "
+               "tokens, so the token totals are a lower bound.")
+    return out
+
+
+def _model_usage(r: dict[str, Any], key: str) -> dict[str, Any]:
+    """The answer as stored, or, for one made before answers carried their model usage, the same record read from
+    the task's trace (once per session)."""
+    sup = r.get("supporting") or {}
+    tid = key.removeprefix("av_")
+    if "model_usage" in sup or not tid.startswith("t_"):
+        return r
+    cache = st.session_state.setdefault("lyst_model_usage", {})
+    if tid not in cache:
+        try:
+            from lyst.ui.client import client  # noqa: PLC0415
+
+            cache[tid] = client().get(f"/v1/tasks/{tid}/trace").get("model_usage")
+        except Exception:  # noqa: BLE001 - the section is optional; the rest of the details must still show
+            cache[tid] = None
+    return {**r, "supporting": {**sup, "model_usage": cache[tid]}} if cache[tid] else r
+
+
+def model_usage(r: dict[str, Any], key: str) -> None:
+    """Near the top of the details: which model worked on this answer through OpenRouter, and the tokens it used as
+    the provider measured them (calls, in, out, cost). An answer computed by rules says no model was used."""
+    lines = model_lines(_model_usage(r, key))
+    if not lines:
+        return
+    rows = []
+    for line in lines:
+        name, sep, rest = line.partition(" via ")
+        if sep and ": " in rest:  # a model's line: its name stands out, the route and its use follow
+            route, _, use = rest.partition(": ")
+            rows.append(f'<div class="lyst-usage-model"><b>{escape(name)}</b> <span class="lyst-card-meta">via '
+                        f'{escape(route)}</span><br>{escape(use)}</div>')
+        elif line.startswith("Total: "):
+            rows.append(f'<div class="lyst-usage-model"><b>Total</b> · {escape(line.removeprefix("Total: "))}</div>')
+        else:
+            rows.append(f'<div class="lyst-card-meta">{escape(line)}</div>')
+    st.html('<div class="lyst-usage"><div class="lyst-card-kicker">Model and tokens</div>' + "".join(rows) + "</div>")
+
+
 def details(r: dict[str, Any], key: str) -> None:
     """Layer 2: why the answer holds. The evidence, what it means, the tables and hypotheses behind it, the
     assumptions, the expertise applied and what this answer made."""
@@ -367,6 +442,7 @@ def details(r: dict[str, Any], key: str) -> None:
     elif (wf.get("compiled") or {}).get("created"):
         st.caption(":material/library_add_check: Saved as a repeatable analysis: rerun it for any period, or have "
                    "it repeat on its own.")
+    model_usage(r, key)
     main, rail = st.columns([2.35, 1], gap="large")
     with main:
         if r.get("evidence"):
@@ -503,7 +579,8 @@ def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
         if r.get("actions"):
             st.markdown("**What to do**")
             st.markdown(bullets(r["actions"]))
-        if r.get("evidence") or r.get("tables") or r.get("hypotheses") or sup.get("assumptions") or r.get("charts"):
+        if (r.get("evidence") or r.get("tables") or r.get("hypotheses") or sup.get("assumptions") or r.get("charts")
+                or sup.get("model_usage")):
             with st.expander("Why, and the details", icon=":material/unfold_more:"):
                 details(r, key)
         if (sup.get("code") or {}).get("source"):

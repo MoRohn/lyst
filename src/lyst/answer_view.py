@@ -15,12 +15,12 @@ from datetime import date
 from typing import Any
 
 # The on-screen answer, top to bottom. Every download carries each of these that the result has (tests hold it).
-ELEMENTS = ("answer", "explanation", "evidence", "charts", "implications", "actions", "tables", "hypotheses", "made_here",
+ELEMENTS = ("answer", "explanation", "model", "evidence", "charts", "implications", "actions", "tables", "hypotheses", "made_here",
             "rail", "assumptions", "sources", "citations", "checks", "plan", "queries", "reproduce")
 
 # Section titles, shared by every format so a reader finds the same words in each.
 TITLES = {
-    "answer": "Answer", "explanation": "Explanation", "evidence": "Evidence", "charts": "Chart", "implications": "What it means",
+    "answer": "Answer", "explanation": "Explanation", "model": "Model and tokens", "evidence": "Evidence", "charts": "Chart", "implications": "What it means",
     "actions": "What to do", "tables": "Tables", "hypotheses": "Hypotheses tested", "made_here": "Made in this answer",
     "rail": "Behind the answer", "assumptions": "Assumptions", "sources": "Sources",
     "citations": "Documents consulted", "checks": "Checks", "plan": "Plan", "queries": "Queries",
@@ -154,6 +154,39 @@ def explanation_markdown(r: dict[str, Any]) -> str:
         elif b.get("text"):
             out.append(head + str(b["text"]))
     return "\n\n".join(out)
+
+
+def _usage(m: dict[str, Any]) -> str:
+    calls, failed = int(m.get("calls") or 0), int(m.get("failed") or 0)
+    tokens, tin, tout = int(m.get("tokens") or 0), int(m.get("input_tokens") or 0), int(m.get("output_tokens") or 0)
+    cost = float(m.get("cost_usd") or 0)
+    return (f"{calls} call{'s' * (calls != 1)}" + (f" ({failed} failed)" if failed else "")
+            + f", {tokens:,} tokens ({tin:,} in, {tout:,} out)" + (f", ${cost:.4f}" if cost else ""))
+
+
+def model_lines(r: dict[str, Any]) -> list[str]:
+    """The model(s) that worked on this answer and the tokens they used, from ``supporting.model_usage`` (the
+    engine's llm_calls record for the task). Empty when the result predates that record. Kept equal to
+    ``lyst.ui.components.model_lines``."""
+    u = (r.get("supporting") or {}).get("model_usage")
+    if not isinstance(u, dict):
+        return []
+    models = [m for m in u.get("models") or [] if isinstance(m, dict)]
+    if not u.get("calls") or not models:
+        return ["No model was used. Lyst computed this answer with its own rules and checks, so nothing was sent to "
+                "OpenRouter and no tokens were spent."]
+    via = u.get("via") or "OpenRouter"
+    out = [f"{m.get('model', 'unknown')} via {via}"
+           + (f", served by {', '.join(str(p) for p in m['providers'])}" if m.get("providers") else "")
+           + ": " + _usage(m) for m in models]
+    if len(models) > 1:
+        out.append("Total: " + _usage({**u, "failed": sum(int(m.get("failed") or 0) for m in models)}))
+    unreported = sum(int(m.get("unreported") or 0) for m in models)
+    out.append(f"Measured: these are the token counts {via} reported for each call, not an estimate."
+               if not unreported else
+               f"{unreported} call{'s' * (unreported != 1)} did not report {'their' if unreported != 1 else 'its'} "
+               "tokens, so the token totals are a lower bound.")
+    return out
 
 
 def trust_line(r: dict[str, Any]) -> str | None:
@@ -351,6 +384,8 @@ def present(r: dict[str, Any]) -> set[str]:
     have = {"answer"} if r.get("answer") else set()
     if explanation_lines(r):
         have.add("explanation")
+    if model_lines(r):
+        have.add("model")
     have |= {k for k in ("evidence", "implications", "actions", "tables", "hypotheses") if r.get(k)}
     if charts(r):
         have.add("charts")

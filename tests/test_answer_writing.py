@@ -127,3 +127,54 @@ def test_the_page_and_the_downloads_write_the_explanation_the_same_way():
     assert av.explanation_lines(r) == ["A $1 move.", "1. a: $1", "2. b: $2", "Also", "• x", "• y"]
     # a model wording with paragraphs keeps its first one as the lead, never one long heading
     assert ui.lead_and_rest("First.\n\nSecond.\n\n- a\n- b") == ("First.", "Second.\n\n- a\n- b")
+
+
+def test_an_answer_computed_by_rules_says_no_model_was_used(seeded):
+    from lyst import answer_view as av
+
+    lyst, owner = seeded
+    t = ask(lyst, owner, "What was revenue last quarter?")
+    usage = t["result"]["supporting"]["model_usage"]
+    assert usage["calls"] == 0 and usage["tokens"] == 0 and usage["models"] == []
+    assert av.model_lines(t["result"]) == [
+        "No model was used. Lyst computed this answer with its own rules and checks, so nothing was sent to OpenRouter "
+        "and no tokens were spent."]
+    # the trace reads the same record, so an answer made before results carried it can still show it
+    assert lyst.runtime.trace(owner, t["id"])["model_usage"] == usage
+
+
+def test_the_model_and_its_measured_tokens_come_from_every_call_the_task_made(seeded):
+    from lyst import answer_view as av
+    from lyst.ui import components as ui
+
+    lyst, owner = seeded
+    t = ask(lyst, owner, "What was revenue last quarter?")
+    rows = [("anthropic/claude-sonnet-4.5", "Anthropic", "ok", 1200, 180, 0.0063),
+            ("anthropic/claude-sonnet-4.5", "Anthropic", "ok", 900, 60, 0.0036),
+            ("google/gemini-2.5-flash", "Google", "error", None, None, None),
+            ("google/gemini-2.5-flash", "Google", "ok", 400, 40, 0.0002)]
+    for model, provider, outcome, tin, tout, cost in rows:
+        lyst.stores.control.execute(
+            "INSERT INTO llm_calls (id, task_id, model, provider, outcome, input_tokens, output_tokens, cost_usd) "
+            "VALUES (nextval('llm_call_seq'), ?, ?, ?, ?, ?, ?, ?)", [t["id"], model, provider, outcome, tin, tout, cost])
+    u = lyst.runtime.model_usage(t["id"])
+    assert (u["calls"], u["input_tokens"], u["output_tokens"], u["tokens"]) == (4, 2500, 280, 2780)
+    assert u["cost_usd"] == pytest.approx(0.0101) and u["measured"]
+    r = {"supporting": {"model_usage": {**u, "via": "OpenRouter"}}}
+    assert av.model_lines(r) == [
+        "anthropic/claude-sonnet-4.5 via OpenRouter, served by Anthropic: 2 calls, 2,340 tokens (2,100 in, 240 out), "
+        "$0.0099",
+        "google/gemini-2.5-flash via OpenRouter, served by Google: 2 calls (1 failed), 440 tokens (400 in, 40 out), "
+        "$0.0002",
+        "Total: 4 calls (1 failed), 2,780 tokens (2,500 in, 280 out), $0.0101",
+        "Measured: these are the token counts OpenRouter reported for each call, not an estimate."]
+    assert ui.model_lines(r) == av.model_lines(r)
+    # a call that ran but reported no usage is counted, and the totals say they are a floor, never a full count
+    lyst.stores.control.execute(
+        "INSERT INTO llm_calls (id, task_id, model, provider, outcome) VALUES (nextval('llm_call_seq'), ?, ?, ?, 'ok')",
+        [t["id"], "google/gemini-2.5-flash", "Google"])
+    r = {"supporting": {"model_usage": lyst.runtime.model_usage(t["id"])}}
+    assert not r["supporting"]["model_usage"]["measured"]
+    assert av.model_lines(r)[-1] == "1 call did not report its tokens, so the token totals are a lower bound."
+    assert ui.model_lines(r) == av.model_lines(r)
+    assert av.model_lines({"supporting": {}}) == ui.model_lines({"supporting": {}}) == []
