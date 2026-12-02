@@ -10,6 +10,7 @@ key (never the key) is shown back.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import streamlit as st
@@ -58,6 +59,47 @@ def should_prompt(s: dict | None) -> bool:
     return missing(s) and scope(s) is not None and not st.session_state.get(SHOWN) and not st.session_state.get(LATER)
 
 
+def usd(v: float | None, *, per: int = 1) -> str:
+    """Dollar amounts too small for cents keep two significant digits, never scientific notation:
+    $0.000096, $0.0014, $0.40, $1.40, $1,204."""
+    if v is None:
+        return "n/a"
+    v *= per
+    if v >= 100:
+        return f"${v:,.0f}"
+    if v >= 1:
+        return f"${v:,.2f}"
+    if v <= 0:
+        return "$0"
+    return f"${v:.{max(2, 1 - math.floor(math.log10(v)))}f}"
+
+
+def levels(s: dict | None) -> dict[str, Any] | None:
+    """The model levels this person may choose for the workspace (the four of Settings › Models & Voice: Open Source,
+    Economy, Balanced, Frontier, in Settings' order), priced from the catalog Lyst ships with until the key brings
+    OpenRouter's live one, with the level in use now. ``None`` when they may not choose or the engine can't say."""
+    if not s or s.get("role") not in ("admin", "owner"):
+        return None
+    try:
+        opts = client().get(f"/v1/workspaces/{workspace()}/model-options")
+    except APIError:
+        return None
+    tiers = [t for t in opts.get("tiers") or [] if t.get("allowed")]
+    if not tiers:
+        return None
+    now = (opts.get("selection") or {}).get("tier")
+    return {"tiers": tiers, "now": now if any(t["id"] == now for t in tiers) else tiers[0]["id"]}
+
+
+def level_label(t: dict) -> str:
+    return f"**{t['label']}** · about {usd(t.get('per_call_usd'))} per call"
+
+
+def level_caption(t: dict) -> str:
+    first = (t.get("primary") or {}).get("modelLabel")
+    return (t.get("purpose") or "") + (f" {first} first, with fallbacks." if first else "")
+
+
 def failed(e: APIError) -> None:
     if e.status == 401:
         st.warning("Sign in again to connect a key (recent sign-in is required for this).", icon=":material/lock:")
@@ -98,11 +140,23 @@ def sheet(s: dict) -> None:
     st.html(f"<style>{CSS}</style>" '<ol class="lyst-key-steps">'
             f'<li><span>Create a key at <a href="{KEYS_URL}" target="_blank" rel="noopener noreferrer">'
             "openrouter.ai/settings/keys&nbsp;↗</a></span></li>"
-            "<li><span>Paste it below. Lyst checks it with OpenRouter, then seals it.</span></li></ol>")
+            "<li><span>Choose a model level and paste the key below. Lyst checks it with OpenRouter, then seals it."
+            "</span></li></ol>")
     if where is None:  # opened by someone who cannot connect one: say who can
         st.info("An installation administrator connects the OpenRouter key.", icon=":material/key:")
         return
+    lv = levels(s)
     with st.form("home-connect-openrouter", clear_on_submit=True, border=False):
+        level = None
+        if lv:
+            by_id = {t["id"]: t for t in lv["tiers"]}
+            ids = list(by_id)
+            level = st.radio("Model level", ids, index=ids.index(lv["now"]), key="home_key_level",
+                             format_func=lambda i: level_label(by_id[i]),
+                             captions=[level_caption(by_id[i]) for i in ids],
+                             help="The same four levels as Settings › Models & Voice. Costs are estimates for a typical "
+                                  "call of 800 tokens in and 400 out, at OpenRouter's published prices. Change the level "
+                                  "or pin one model any time in Settings.")
         key = st.text_input("OpenRouter API key", type="password", autocomplete="off", placeholder="sk-or-v1-…",
                             help="Checked with OpenRouter before it is saved, sealed in Lyst's credential vault, "
                                  "and never shown again.")
@@ -123,10 +177,19 @@ def sheet(s: dict) -> None:
         except APIError as e:
             failed(e)
             return
+        if level:
+            try:  # the level is the workspace's choice, as Settings' "Choose a model" saves it
+                client().patch(f"/v1/workspaces/{workspace()}/settings", {"llm_tier": level, "llm_model": "auto"})
+            except APIError as e:
+                st.session_state.pop(OPEN, None)
+                st.warning(f"The key is connected, but the level wasn't saved: {kit.reason(e)} Choose it in "
+                           "Settings › Models & Voice.", icon=":material/warning:")
+                return
         st.session_state.pop(OPEN, None)
         st.session_state.pop("_home", None)  # Home re-reads the workspace: the key is set, the prompt is gone
-        st.toast(f"Connected. OpenRouter reports {(out.get('test') or {}).get('label') or 'the key'} is valid.",
-                 icon=":material/check:")
+        named = (lv or {}).get("tiers") and next((x["label"] for x in lv["tiers"] if x["id"] == level), None)
+        st.toast(f"Connected. OpenRouter reports {(out.get('test') or {}).get('label') or 'the key'} is valid"
+                 + (f"; Lyst uses the {named} level." if named else "."), icon=":material/check:")
         st.rerun()
     st.caption(("Shared by every workspace in this installation. " if where[0] == "installation" else
                 "Used by this workspace only. ") + "Change or remove it any time in Settings › Models & Voice.")
@@ -145,4 +208,4 @@ CSS = """
 .lyst-key-steps a:hover {text-decoration: underline;}
 """
 
-__all__ = ["KEYS_URL", "connect", "missing", "open_sheet", "scope", "sheet", "should_prompt", "wanted"]
+__all__ = ["KEYS_URL", "connect", "level_caption", "level_label", "levels", "missing", "open_sheet", "scope", "sheet", "should_prompt", "usd", "wanted"]
