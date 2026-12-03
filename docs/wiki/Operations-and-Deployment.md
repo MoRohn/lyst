@@ -13,7 +13,7 @@
 
 ## A workstation or single server
 
-`uv run lyst start` runs the engine and the interface and opens http://lyst.localhost:8501. With no master key the
+`uv run lyst start` runs the engine and the interface and opens http://localhost:8501. With no master key the
 first page initialises encryption from the engine host (loopback only); `lyst init` does the same from a terminal and
 `lyst init --recovery` restores a saved key on a rebuilt machine. Headless Linux without Secret Service: mount the key
 file or inject `LYST_MASTER_KEY` from your service manager (systemd `LoadCredential=` works well). See

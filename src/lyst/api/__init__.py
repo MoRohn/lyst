@@ -1858,5 +1858,6 @@ def main() -> None:  # pragma: no cover - process entry
     if aside := apply_requested(load_settings().home):  # Settings › Advanced › Start fresh, before any file opens
         print(f"Started fresh as asked in Settings › Advanced; the old data is in {aside} (nothing was deleted).",
               file=sys.stderr)
+    quiet = os.environ.get("LYST_ENGINE_QUIET") == "1"   # under `lyst start`, which prints the addresses itself
     uvicorn.run(create_app(), host=os.environ.get("LYST_HOST", "127.0.0.1"),
-                port=int(os.environ.get("LYST_PORT", "8770")))
+                port=int(os.environ.get("LYST_PORT", "8770")), log_level="warning" if quiet else "info", access_log=not quiet)

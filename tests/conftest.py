@@ -13,6 +13,7 @@ from lyst.config import load_settings
 def _isolated_secrets(tmp_path, monkeypatch):
     """Tests never touch the real credential store, a mounted secret or a developer's own provider key."""
     monkeypatch.setenv("LYST_KEYRING", "0")
+    monkeypatch.setenv("LYST_INSTANCES_DIR", str(tmp_path / "instances"))  # never see a Lyst the developer has running
     monkeypatch.setenv("LYST_SECRETS_DIR", str(tmp_path / "no-secrets"))
     monkeypatch.setenv("LYST_CATALOG_AUTO", "0")  # never fetch OpenRouter's model list in the background during tests
     # the demo data ends 2026-09-30: its answers are judged as of a fixed day, not the day the suite runs

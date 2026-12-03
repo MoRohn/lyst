@@ -26,7 +26,7 @@ def _free_port() -> int:
 def _launch(tmp_path):
     api_port, ui_port = _free_port(), _free_port()
     env = {**os.environ, "LYST_HOME": str(tmp_path / "home"), "LYST_MASTER_KEY": "66" * 32, "LYST_KEYRING": "0",
-           "LYST_SECRETS_DIR": str(tmp_path / "none"), "LYST_PORT": str(api_port), "LYST_UI_PORT": str(ui_port), "LYST_WORKERS": "1"}
+           "LYST_SECRETS_DIR": str(tmp_path / "none"), "LYST_INSTANCES_DIR": str(tmp_path / "instances"), "LYST_PORT": str(api_port), "LYST_UI_PORT": str(ui_port), "LYST_WORKERS": "1"}
     env.pop("LYST_OPENROUTER_API_KEY", None)
     proc = subprocess.Popen([sys.executable, "-c", "from lyst.cli import main; main(['start', '--no-browser'])"], env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
@@ -69,8 +69,11 @@ def test_start_brings_up_engine_and_interface_and_stops_them(tmp_path):
             assert json.loads(r.read())["status"] == "ok"
         with urllib.request.urlopen(f"http://127.0.0.1:{ui_port}/_stcore/health", timeout=5) as r:
             assert r.read().decode() == "ok"
-        assert socket.gethostbyname("lyst.localhost") == "127.0.0.1"  # the branded address is this machine
-        assert any(f"http://lyst.localhost:{ui_port}" in line for line in lines)
+        assert any(f"Lyst is running at http://localhost:{ui_port}" in line for line in lines)  # opens in every browser
+        out = "".join(lines)   # Lyst prints the address once; Streamlit's banner, Watchdog hint and access lines stay out
+        assert "lyst.localhost" not in out and "Streamlit app" not in out and "Watchdog" not in out
+        assert "GET /health" not in out
+        assert list((tmp_path / "instances").glob("*.json"))   # a start from another folder can find this one
         rec = json.loads((home / "lyst.run.json").read_text())   # what `lyst stop` may signal, and nothing else
         assert rec["launcher"] == proc.pid and set(rec["children"]) == {"engine", "interface"}
         st = subprocess.run([sys.executable, "-c", "from lyst.cli import main; main(['status', '--json'])"], env=env,
@@ -88,6 +91,7 @@ def test_start_brings_up_engine_and_interface_and_stops_them(tmp_path):
     out = "".join(lines)
     assert "Traceback" not in out and "Lyst stopped." in out    # Ctrl-C is an orderly stop, not a crash
     assert not (home / "lyst.run.json").exists()
+    assert not list((tmp_path / "instances").glob("*.json"))
 
 
 def test_lyst_stop_from_another_terminal(tmp_path):

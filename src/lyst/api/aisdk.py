@@ -14,7 +14,7 @@
     A chat ticket for the signed-in person (``lyst.tickets``): what the interface hands a browser so the AI SDK can
     use the two chat routes for this workspace, and generate or open a Lyst App (``lyst.api.apps``), and nothing else,
     for 15 minutes. Send it as ``Authorization: Ticket <ticket>``. These routes answer cross-origin requests only from the interface's own
-    origins (``LYST_UI_ORIGINS``, comma-separated; by default the local interface at ``lyst.localhost``, ``localhost``
+    origins (``LYST_UI_ORIGINS``, comma-separated; by default the local interface at ``localhost``, ``lyst.localhost`` (older addresses)
     and ``127.0.0.1`` on ``LYST_UI_PORT``).
 
 Approvals in the chat
