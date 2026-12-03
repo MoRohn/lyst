@@ -27,8 +27,8 @@ point, what to do next, and every query and check behind it.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/analyst-dark.png">
-    <img src="docs/images/analyst-light.png" alt="Lyst answering Why did operating margin decline last quarter?: the Verified badge, the finding in one sentence (operating margin fell 3.5 points, from 36.0% to 32.5%, and EMEA accounts for more than all of the fall), why EMEA leads although North America is larger, All 10 checks passed, a chart titled EMEA drove all of the fall with EMEA highlighted, What to do, the details and method sections, and Keep watch, Download, Share, More and Is this right? under the answer" width="88%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+    <img src="docs/images/hero-light.png" alt="Lyst answering What drove revenue growth last quarter? on an uploaded store sales file: the Verified badge, the finding in one sentence (revenue rose $347.7K, 8.5%, from $4.09M in Q2 2026 to $4.43M in Q3 2026, and Marketplace accounts for 75% of the rise), why Marketplace leads (largest channel and fastest growing, 18.8%), All 11 checks passed, a caveat naming checks Lyst does not run yet, a chart titled Marketplace drove most of the rise in revenue with its bar highlighted, Keep watch, Download, Share, More and Is this right?, then a Next card to see where revenue is heading and follow-up questions" width="88%">
   </picture>
 </p>
 
@@ -45,25 +45,24 @@ You need [uv](https://docs.astral.sh/uv/) on macOS or Linux.
 ```bash
 git clone https://github.com/MoRohn/lyst.git && cd lyst
 uv sync --all-extras
-uv run lyst start --demo
+uv run lyst start
 ```
 
-Lyst opens at **http://lyst.localhost:8501** with a sample company, Northwind, loaded. Try
-"Why did operating margin decline last quarter?"
+Lyst opens at **http://lyst.localhost:8501**, signed in as you, the owner.
 
-- **No token to paste.** On this computer you are signed straight in as the owner. The first start creates your
-  encryption key in the OS credential store and shows a recovery copy once: keep it offline.
-- **Connect a model when you are ready.** On a fresh install Home asks for an
-  [OpenRouter](https://openrouter.ai/settings/keys) key and a model level. **Not now** is fine: without a model,
-  plans follow rules and answers come from templates, and every number still comes from your data.
-- **Your own data.** Run `uv run lyst start` (without `--demo`). In Home's composer, **Add data** attaches a
-  spreadsheet like a chat attachment and your next question reads it; Data › **Add data** and connectors handle
-  databases, APIs and larger files.
+1. **Connect a model, or skip it.** On a fresh install Home asks for an
+   [OpenRouter](https://openrouter.ai/settings/keys) key and a model level. **Not now** is fine: without a model,
+   plans follow rules and answers come from templates, and every number still comes from your data.
+2. **Add your data.** **Add data** in Home's composer attaches a spreadsheet or CSV like a chat attachment, and your
+   next question reads it. Data › **Add data** takes larger files and documents, and connects PostgreSQL, SQLite or
+   a REST API.
+3. **Confirm what the numbers mean.** In **Get started**, Lyst studies the data and proposes metrics (revenue, for
+   example). Accept them, then ask: "What drove revenue growth last quarter?"
 
-`uv run lyst status` shows where Lyst is running, `uv run lyst stop` stops it, and `uv run lyst start --check` looks
-for problems first. To begin again without the demo, `uv run lyst init --fresh` moves the old data aside (nothing is
-deleted). Teams sign in through OIDC instead. The [Getting started](https://github.com/MoRohn/lyst/wiki/Getting-Started)
-page has every step.
+There is no token to create or paste. The first start puts your encryption key in the OS credential store and shows
+a recovery copy once: keep it offline. `uv run lyst status` shows where Lyst is running, `uv run lyst stop` stops
+it, and `uv run lyst start --check` looks for problems first. Teams sign in through OIDC instead. The
+[Getting started](https://github.com/MoRohn/lyst/wiki/Getting-Started) page has every step.
 
 ## Four places
 
@@ -134,7 +133,7 @@ rows are never sent to an external model. Details in [docs/SECURITY.md](docs/SEC
 
 | Command | What it does |
 |---|---|
-| `lyst start [--demo] [--no-browser] [--check]` | Encryption, engine (`:8770`) and interface (`:8501`) in one terminal; safe to rerun |
+| `lyst start [--no-browser] [--check]` | Encryption, engine (`:8770`) and interface (`:8501`) in one terminal; safe to rerun |
 | `lyst status` / `lyst stop` | Show or stop the Lyst that `lyst start` launched here |
 | `lyst init [--recovery] [--fresh]` | Set up or restore encryption; `--fresh` moves old data aside first |
 | `lyst doctor` | Check the installation and say how to fix each problem |
