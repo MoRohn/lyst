@@ -32,10 +32,16 @@ from **Settings › Advanced › Start fresh**; it happens at the next `lyst sta
 uv run lyst start
 ```
 
-Lyst opens at **http://lyst.localhost:8501**, signed in as you, the owner. There is no token to create or paste:
+Lyst opens in your browser at **http://localhost:8501** (any browser: Safari, Chrome, Firefox, Edge), signed in as
+you, the owner. There is no token to create or paste:
 on the first start (and after a fresh start) Lyst makes your account and a workspace, "My workspace", and every
 start after signs you straight back in. It runs the engine and the interface from one
 terminal, and **Ctrl-C stops everything**.
+
+If the browser doesn't open, open the address on the `Lyst is running at` line yourself. If a Lyst is already running
+on this computer, from this folder or another clone, `lyst start` opens that one rather than starting a second and
+says where its data is; `uv run lyst start --alongside` runs this copy as well on the next free ports. When another
+program holds port 8770 or 8501, Lyst names it and moves on; the printed address is always the one to use.
 
 - **Safe to rerun.** It reuses a running Lyst, moves to the next free port when a default one is busy, and names the
   program holding the data if one is.
@@ -99,7 +105,7 @@ the bridge exactly. The test suite checks that Lyst recovers it.
 
 | Setting | Default | Change it with |
 |---|---|---|
-| Interface | `http://lyst.localhost:8501` | `LYST_UI_PORT` |
+| Interface | `http://localhost:8501` | `LYST_UI_PORT` |
 | Engine (API and workers) | `http://127.0.0.1:8770` | `LYST_PORT` |
 | Data folder | `./var` | `LYST_HOME` |
 | Everything else | documented at the top of [`src/lyst/config.py`](https://github.com/MoRohn/lyst/blob/main/src/lyst/config.py) | environment variables |

@@ -48,6 +48,20 @@ uv sync --all-extras
 uv run lyst start
 ```
 
+Lyst opens in your browser at **http://localhost:8501**, signed in as you, the owner. There is no token to create or
+paste: on the first start Lyst makes your account and a workspace, and every start after signs you straight back in.
+Ctrl-C stops it. If the browser doesn't open, open the address on the `Lyst is running at` line yourself.
+
+If a Lyst is already running on this computer (from this folder or another clone), `lyst start` opens that one
+instead of starting a second, and says where its data is. `uv run lyst start --alongside` runs this copy as well, on
+the next free ports. When another program holds port 8770 or 8501, Lyst names it and moves to the next free port;
+the address it prints is the one to use.
+
+**4. Add your data and ask**
+
+Home's first step is **Add a spreadsheet or connect a database**. Upload a spreadsheet, CSV, Parquet or document, or
+connect PostgreSQL, SQLite or a REST API. Lyst shows what it found before loading, studies it, and suggests
+definitions to confirm. Then ask a question about your own data, such as "Why did revenue change last quarter?"
 Lyst opens at **http://lyst.localhost:8501**, signed in as you, the owner.
 
 1. **Connect a model, or skip it.** On a fresh install Home asks for an

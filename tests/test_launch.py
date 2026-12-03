@@ -26,7 +26,8 @@ from lyst.cli import _port
 
 def _env(home: Path, **extra: str) -> dict[str, str]:
     env = {**os.environ, "LYST_HOME": str(home), "LYST_MASTER_KEY": "66" * 32, "LYST_KEYRING": "0",
-           "LYST_SECRETS_DIR": str(home.parent / "none"), **extra}
+           "LYST_SECRETS_DIR": str(home.parent / "none"),
+           "LYST_INSTANCES_DIR": str(home.parent / "instances"), **extra}
     env.pop("LYST_OPENROUTER_API_KEY", None)
     return env
 
@@ -130,7 +131,7 @@ def test_explicit_busy_port_is_a_clear_error_and_a_default_one_moves(monkeypatch
             _port("LYST_PORT", 8770, set())
         monkeypatch.delenv("LYST_PORT")
         port, note = _port("LYST_PORT", busy, set())
-        assert port != busy and f"port {busy} was busy" in note
+        assert port != busy and f"port {busy} is used by" in note
 
 
 # -- the database lock --------------------------------------------------------------------------------------------------
@@ -267,16 +268,68 @@ def test_start_reuses_a_healthy_running_lyst(tmp_path):
         _record(home, launcher.pid, api_port=api, ui_port=ui)
         assert launch.inspect(home).status == "running"
         st = _cli(home, "status")
-        assert st.returncode == 0 and f"http://lyst.localhost:{ui}" in st.stdout and str(launcher.pid) in st.stdout
+        assert st.returncode == 0 and f"http://localhost:{ui}" in st.stdout and str(launcher.pid) in st.stdout
         out = _cli(home, "start", "--demo", "--no-browser", timeout=30)
         assert out.returncode == 0, out.stderr
-        assert "already running" in out.stderr and f"http://lyst.localhost:{ui}" in out.stderr
+        assert "already running" in out.stderr and f"http://localhost:{ui}" in out.stderr
         assert launch.read_record(home).launcher == launcher.pid   # the running one's record is untouched
     finally:
         launcher.kill()
         launcher.wait()
         for s in servers:
             s.shutdown()
+
+
+def test_a_record_from_an_older_lyst_still_shows_an_address_every_browser_opens(tmp_path):
+    rec = _record(tmp_path, 1, ui_port=8502)
+    assert rec.url == "http://lyst.localhost:8502" and launch.ui_url(rec.ui_port) == "http://localhost:8502"
+
+
+def test_start_opens_a_lyst_running_from_another_folder_instead_of_starting_a_second(tmp_path):
+    other, home = tmp_path / "other-clone" / "var", tmp_path / "home"
+    servers = [http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Health) for _ in range(2)]
+    for s in servers:
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+    launcher = _sleeper(tmp_path, "lyst.cli start (other clone)")
+    try:
+        api, ui = (s.server_address[1] for s in servers)
+        rec = launch.RunRecord(launcher=launcher.pid, api_port=api, ui_port=ui, url="", home=str(other),
+                               started_at=time.time() - 600)
+        launch.register(rec)
+        found = launch.other_instances(home)
+        assert [r.launcher for r in found] == [launcher.pid] and launch.other_instances(other) == []
+        out = _cli(home, "start", "--no-browser", timeout=30, LYST_INSTANCES_DIR=str(launch.instances_dir()))
+        assert out.returncode == 0, out.stderr
+        assert "Another Lyst is already running" in out.stderr and f"http://localhost:{ui}" in out.stderr
+        assert str(other) in out.stderr and "--alongside" in out.stderr
+        assert not (home / launch.RUN_FILE).exists()   # nothing was started here
+    finally:
+        launcher.kill()
+        launcher.wait()
+        for s in servers:
+            s.shutdown()
+    assert launch.other_instances(home) == [] and not list(launch.instances_dir().glob("*.json"))  # a gone one is tidied
+
+
+def test_unregistered_lyst_on_the_default_ports_is_recognised(monkeypatch):
+    calls = []
+
+    def fake(url, timeout=2.0):
+        calls.append(url)
+        return {"status": "ok", "setup_required": False} if url.endswith("/health") else {}
+
+    monkeypatch.setattr(launch, "http_ok", fake)
+    assert launch.lyst_answers_at(8770, 8501)
+    monkeypatch.setattr(launch, "http_ok", lambda url, timeout=2.0: {"status": "ok"} if url.endswith("/health") else {})
+    assert not launch.lyst_answers_at(8770, 8501)   # something else answering /health is not a Lyst
+
+
+def test_port_owner_names_the_listener_or_says_nothing():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        s.listen()
+        who = launch.port_owner(s.getsockname()[1])
+        assert who == "" or f"PID {os.getpid()}" in who
 
 
 def test_start_check_reports_each_check(tmp_path):
@@ -325,3 +378,12 @@ def test_the_master_key_is_never_written_to_a_pipe(monkeypatch, tmp_path, capsys
     assert path.read_text().strip() == "ab" * 32 and (path.stat().st_mode & 0o777) == 0o600
     with pytest.raises(FileExistsError):
         cli._show_key("cd" * 32, str(path), "Recovery copy")  # never overwrites a saved key
+
+
+def test_open_in_browser_hands_the_full_address_to_macos(monkeypatch):
+    seen = []
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(launch.Path, "exists", lambda self: str(self) == "/usr/bin/open" or os.path.exists(self))
+    monkeypatch.setattr(launch.subprocess, "run", lambda args, **kw: seen.append(args) or subprocess.CompletedProcess(args, 0))
+    assert launch.open_in_browser("http://localhost:8502")
+    assert seen == [["/usr/bin/open", "http://localhost:8502"]]   # the scheme and port reach the browser as printed

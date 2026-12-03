@@ -26,6 +26,30 @@ RUN_FILE = "lyst.run.json"
 DEFAULT_API_PORT = 8770
 DEFAULT_UI_PORT = 8501
 STARTING_GRACE_S = 120   # a record younger than this whose processes are alive but not answering yet is "starting"
+UI_HOST = "localhost"    # every browser opens it; `lyst.localhost` does not resolve in Safari or on every system resolver
+
+
+def ui_url(port: int) -> str:
+    """The address a person opens for the interface on `port`."""
+    return f"http://{UI_HOST}:{port}"
+
+
+def open_in_browser(url: str) -> bool:
+    """Open the full `http://...` address in the default browser. On macOS this hands it to Launch Services (`open`),
+    the same path a clicked link takes, rather than Python's AppleScript route. False when no browser could be asked;
+    the address is printed either way."""
+    import sys
+    import webbrowser
+
+    if sys.platform == "darwin" and Path("/usr/bin/open").exists():
+        try:
+            return subprocess.run(["/usr/bin/open", url], capture_output=True, timeout=15).returncode == 0  # noqa: S603
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        return webbrowser.open(url)
+    except Exception:  # noqa: BLE001 - no browser here (a server, a container): the printed address is enough
+        return False
 
 
 @dataclass
@@ -64,14 +88,92 @@ def write_record(home: Path, rec: RunRecord) -> None:
 
 def clear_record(home: Path, *, launcher: int | None = None) -> None:
     """Remove the record; with `launcher`, only if it is still that launcher's (a newer start may have replaced it)."""
-    if launcher is not None:
-        rec = read_record(home)
-        if rec is not None and rec.launcher != launcher:
-            return
+    rec = read_record(home)
+    if launcher is not None and rec is not None and rec.launcher != launcher:
+        return
     try:
         run_file(home).unlink()
     except FileNotFoundError:
         pass
+    if rec is not None:
+        unregister(rec.launcher)
+
+
+# -- every Lyst this user runs on this computer ------------------------------------------------------------------------
+# A second clone (or a second LYST_HOME) has its own run record, so on its own it cannot see a Lyst started from another
+# folder. Each `lyst start` also leaves a copy of its record in one per-user folder, which is how a new start finds the
+# others instead of quietly moving to the next free ports.
+
+def instances_dir() -> Path:
+    return Path(os.environ.get("LYST_INSTANCES_DIR") or Path.home() / ".lyst" / "running")
+
+
+def register(rec: RunRecord) -> None:
+    try:
+        d = instances_dir()
+        d.mkdir(parents=True, exist_ok=True)
+        tmp = d / f"{rec.launcher}.tmp"
+        tmp.write_text(json.dumps(asdict(rec)))
+        os.replace(tmp, d / f"{rec.launcher}.json")
+    except OSError:
+        pass   # best effort: finding other copies is a convenience, never a reason not to start
+
+
+def unregister(launcher: int) -> None:
+    try:
+        (instances_dir() / f"{launcher}.json").unlink()
+    except OSError:
+        pass
+
+
+def other_instances(home: Path) -> list[RunRecord]:
+    """Lysts running on this computer from a different LYST_HOME, newest first. Leftover entries are removed."""
+    found = []
+    try:
+        entries = sorted(instances_dir().glob("*.json"))
+    except OSError:
+        return []
+    for path in entries:
+        try:
+            rec = RunRecord(**json.loads(path.read_text()))
+        except (OSError, ValueError, TypeError):
+            continue
+        if not is_lyst_process(rec.launcher):
+            try:
+                path.unlink()
+            except OSError:
+                pass
+            continue
+        if Path(rec.home).resolve() != Path(home).resolve():
+            found.append(rec)
+    return sorted(found, key=lambda r: r.started_at, reverse=True)
+
+
+def lyst_answers_at(api_port: int, ui_port: int) -> bool:
+    """True when a Lyst engine answers on api_port and an interface on ui_port (a Lyst from before the per-user folder
+    above, or one started some other way)."""
+    health = http_ok(f"http://127.0.0.1:{api_port}/health", timeout=1.0)
+    return (health is not None and "setup_required" in health
+            and http_ok(f"http://127.0.0.1:{ui_port}/_stcore/health", timeout=1.0) is not None)
+
+
+def port_owner(port: int) -> str:
+    """Which program listens on `port`, as `name (PID n)`, or '' when that cannot be told (no lsof, or not ours to see)."""
+    lsof = shutil.which("lsof") or ("/usr/sbin/lsof" if Path("/usr/sbin/lsof").exists() else None)
+    if not lsof:
+        return ""
+    try:
+        out = subprocess.run([lsof, "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fpc"], capture_output=True, text=True,  # noqa: S603
+                             timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    pid = name = ""
+    for line in out.splitlines():
+        if line.startswith("p") and not pid:
+            pid = line[1:]
+        elif line.startswith("c") and not name:
+            name = line[1:]
+    return f"{name or 'a program'} (PID {pid})" if pid else ""
 
 
 # -- how to name a command to this person ------------------------------------------------------------------------------
@@ -230,7 +332,7 @@ def inspect(home: Path) -> State:
         api = http_ok(f"http://127.0.0.1:{rec.api_port}/health")
         ui = http_ok(f"http://127.0.0.1:{rec.ui_port}/_stcore/health")
         if api is not None and ui is not None and alive.get(rec.launcher):
-            return State("running", rec, detail=f"Lyst is running at {rec.url}")
+            return State("running", rec, detail=f"Lyst is running at {ui_url(rec.ui_port)}")
         if time.time() - rec.started_at < STARTING_GRACE_S and alive.get(rec.launcher):
             return State("starting", rec, detail=f"Lyst is still starting (PID {rec.launcher}).")
         down = [name for name, ok in (("engine", api is not None), ("interface", ui is not None)) if not ok]

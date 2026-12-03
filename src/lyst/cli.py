@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from .config import load_settings
-from .launch import cmd, via_uv
+from .launch import UI_HOST, cmd, open_in_browser, ui_url, via_uv
 from .secrets.masterkey import MasterKeyMissing
 
 
@@ -273,7 +273,6 @@ def _wait_http(url: str, seconds: float, proc: subprocess.Popen | None = None) -
     return None
 
 
-UI_HOST = "lyst.localhost"   # resolves to the loopback address on macOS, Linux and in every browser
 
 
 def ui_address(env: dict[str, str]) -> tuple[str, bool]:
@@ -308,25 +307,55 @@ def _port(var: str, default: int, avoid: set[int]) -> tuple[int, str]:
     port = pick_port(default, avoid=avoid)
     if port is None:
         raise SystemExit(f"No free port found near {default}; set {var} to one that is free.")
-    return port, "" if port == default else f"port {default} was busy, so it uses {port}"
+    if port == default:
+        return port, ""
+    from .launch import port_owner
+
+    who = port_owner(default)
+    return port, f"port {default} is used by {who or 'another program'}, so it uses {port}"
+
+
+def _other_lyst(home: Path, *, open_browser: bool, alongside: bool) -> bool:
+    """A Lyst started from another folder (another clone, or another LYST_HOME) on this computer. Rather than quietly
+    starting a second one on the next free ports, say where the running one is and open it. True means: stop here."""
+
+    from .launch import DEFAULT_API_PORT, DEFAULT_UI_PORT, lyst_answers_at, other_instances
+
+    if alongside or os.environ.get("LYST_PORT") or os.environ.get("LYST_UI_PORT"):
+        return False   # the person asked for a second one, or chose the ports themselves
+    others = other_instances(home)
+    if others:
+        rec = others[0]
+        url, where = ui_url(rec.ui_port), f"with its data in {rec.home}, started {_ago(rec.started_at)}, PID {rec.launcher}"
+    elif lyst_answers_at(DEFAULT_API_PORT, DEFAULT_UI_PORT):
+        url, where = ui_url(DEFAULT_UI_PORT), "started from another folder"
+    else:
+        return False
+    print(f"Another Lyst is already running on this computer at {url}  ({where}).", file=sys.stderr)
+    print(("Opening it. " if open_browser else "Open that address to use it. ")
+          + f"To stop it, press Ctrl-C in its terminal (or run {cmd('stop')} in its folder). "
+          f"To run this copy as well, on other ports: {cmd('start --alongside')}.", file=sys.stderr)
+    if open_browser:
+        open_in_browser(url)
+    return True
 
 
 def _already_running(home: Path, *, open_browser: bool) -> bool:
     """Handle an existing Lyst on this LYST_HOME before starting another. True means: nothing more to do."""
-    import webbrowser
 
     from .launch import clear_record, inspect
 
     state = inspect(home)
     if state.status == "running":
         rec = state.record
-        print(f"Lyst is already running at {rec.url}  (started {_ago(rec.started_at)}, PID {rec.launcher}).", file=sys.stderr)
+        url = ui_url(rec.ui_port)
+        print(f"Lyst is already running at {url}  (started {_ago(rec.started_at)}, PID {rec.launcher}).", file=sys.stderr)
         print(("Opening it. " if open_browser else "") + f"{cmd('stop')} stops it.", file=sys.stderr)
         if open_browser:
-            webbrowser.open(rec.url)
+            open_in_browser(url)
         return True
     if state.status == "starting":
-        print(f"{state.detail} It will be at {state.record.url} in a moment; {cmd('status')} shows when.", file=sys.stderr)
+        print(f"{state.detail} It will be at {ui_url(state.record.ui_port)} in a moment; {cmd('status')} shows when.", file=sys.stderr)
         return True
     if state.status == "stale":
         clear_record(home)
@@ -367,18 +396,20 @@ def _stale_env_token(api: str, token: str | None) -> str | None:
             "the page ignores it and opens signed in as the owner. Lyst no longer needs it: `unset LYST_TOKEN`.")
 
 
-def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True) -> dict:
-    """One terminal: encryption, the demo if asked, the engine, the interface, and the browser at http://lyst.localhost:8501.
-    Safe to run again: an already-running Lyst is reused, busy default ports move, and Ctrl-C stops everything."""
+def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True, alongside: bool = False) -> dict:
+    """One terminal: encryption, the demo if asked, the engine, the interface, and the browser at http://localhost:8501.
+    Safe to run again: an already-running Lyst (this folder's, or one from another folder) is opened instead of starting
+    a second one, ports another program holds move, and Ctrl-C stops everything."""
     import signal
     import time
-    import webbrowser
 
-    from .launch import RunRecord, clear_record, write_record
+    from .launch import RunRecord, clear_record, register, write_record
     from .secrets import masterkey
 
     settings = load_settings()
     if _already_running(settings.home, open_browser=open_browser):
+        return {}
+    if _other_lyst(settings.home, open_browser=open_browser, alongside=alongside):
         return {}
     from .fresh import apply_requested, existing_data
 
@@ -394,9 +425,10 @@ def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True) -
               f"then {cmd('init --fresh')}.", file=sys.stderr)
     api_port, api_note = _port("LYST_PORT", 8770, set())
     ui_port, ui_note = _port("LYST_UI_PORT", 8501, {api_port})
-    url = f"http://{UI_HOST}:{ui_port}"
+    url = ui_url(ui_port)
     env = {**os.environ, "LYST_HOME": str(settings.home), "LYST_PORT": str(api_port), "LYST_UI_PORT": str(ui_port),
-           "LYST_API_URL": f"http://127.0.0.1:{api_port}", "LYST_LOCAL_OWNER": "1",
+           "LYST_API_URL": f"http://127.0.0.1:{api_port}", "LYST_LOCAL_OWNER": "1", "LYST_ENGINE_QUIET": "1",
+           "LYST_LOG_LEVEL": os.environ.get("LYST_LOG_LEVEL") or "WARNING",   # warnings and errors still show
            "STREAMLIT_SERVER_HEADLESS": "true", "STREAMLIT_BROWSER_GATHER_USAGE_STATS": "false"}
     root = Path(__file__).resolve().parents[2]
     rec = RunRecord(launcher=os.getpid(), api_port=api_port, ui_port=ui_port, url=url, home=str(settings.home),
@@ -411,12 +443,14 @@ def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True) -
     # also while the engine and interface are still coming up.
     old = {sig: signal.signal(sig, _stop) for sig in (signal.SIGINT, signal.SIGTERM)} if hold else {}
     write_record(settings.home, rec)
+    register(rec)
     print(f"Starting Lyst (data in {settings.home})...", file=sys.stderr)
     try:
         procs.append(subprocess.Popen([sys.executable, "-c", "from lyst.cli import main; main(['serve'])"], env=env, cwd=root,
                                       start_new_session=hold))
         rec.children["engine"] = procs[-1].pid
         write_record(settings.home, rec)
+        register(rec)
         health = _wait_http(f"http://127.0.0.1:{api_port}/health", 90, procs[-1])
         if stop["now"]:
             return {}
@@ -429,15 +463,19 @@ def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True) -
         app = Path(__file__).parent / "ui" / "app.py"
         procs.append(subprocess.Popen([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(ui_port),
                                        "--server.headless", "true", "--browser.serverAddress", UI_HOST,
-                                       "--server.address", "localhost"],
+                                       "--server.address", "localhost",
+                                       # Lyst prints its own address below; no file watching (and no Watchdog hint)
+                                       "--logger.hideWelcomeMessage", "true", "--server.fileWatcherType", "none",
+                                       "--logger.level", "warning"],
                                       env=ui_env, cwd=root, start_new_session=hold))
         rec.children["interface"] = procs[-1].pid
         write_record(settings.home, rec)
+        register(rec)
         if _wait_http(f"http://127.0.0.1:{ui_port}/_stcore/health", 90, procs[-1]) is None:
             if stop["now"]:
                 return {}
             raise SystemExit(f"The interface did not come up; the lines above say why. {cmd('start --check')} checks the usual causes.")
-        lines = [f"\nLyst is running at {url}",
+        lines = [f"\nLyst is running at {url}" + ("  (opening it in your browser)" if open_browser else ""),
                  f"  Engine     http://127.0.0.1:{api_port}" + (f"  ({api_note})" if api_note else ""),
                  f"  Interface  {url}" + (f"  ({ui_note})" if ui_note else ""),
                  f"  Data       {settings.home}"]
@@ -451,7 +489,7 @@ def start(*, demo: bool = False, open_browser: bool = True, hold: bool = True) -
         lines.append("")
         print("\n".join(lines), file=sys.stderr)
         if open_browser:
-            webbrowser.open(url)
+            open_in_browser(url)
         info = {"url": url, "api": f"http://127.0.0.1:{api_port}", "setup_required": bool(health.get("setup_required")),
                 "pids": [p.pid for p in procs]}
         if not hold:
@@ -491,7 +529,7 @@ def status_cmd(as_json: bool) -> int:
         print(json.dumps(state.as_dict()))
     elif state.status == "running":
         rec = state.record
-        print(f"Lyst is running at {rec.url}\n  Engine     http://127.0.0.1:{rec.api_port}\n  Data       {rec.home}\n"
+        print(f"Lyst is running at {ui_url(rec.ui_port)}\n  Engine     http://127.0.0.1:{rec.api_port}\n  Data       {rec.home}\n"
               f"  Started    {_ago(rec.started_at)}\n  PIDs       {rec.launcher} (lyst start), "
               + ", ".join(f"{pid} ({name})" for name, pid in rec.children.items()))
     elif state.status == "stale":
@@ -772,9 +810,11 @@ def run_eval(label: str, *, baseline: str | None = None, write_baseline: str | N
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="lyst")
     sub = p.add_subparsers(dest="cmd", required=True)
-    st = sub.add_parser("start", help="one terminal: encryption, the engine, the interface and the browser at http://lyst.localhost:8501")
+    st = sub.add_parser("start", help="one terminal: encryption, the engine, the interface and the browser at http://localhost:8501")
     st.add_argument("--demo", action="store_true", help="also seed the Northwind demo workspace on first run")
     st.add_argument("--no-browser", action="store_true")
+    st.add_argument("--alongside", action="store_true",
+                    help="start even when a Lyst from another folder already runs on this computer (it uses other ports)")
     st.add_argument("--check", action="store_true", help="only run the start checks (Python, data folder, key, database, ports)")
     st.add_argument("--json", action="store_true", help="with --check: the checks as JSON")
     stt = sub.add_parser("status", help="is Lyst running here, where, and under which PIDs")
@@ -941,7 +981,7 @@ def _dispatch(args) -> None:
     if args.cmd == "start" and args.check:
         sys.exit(start_checks(args.json))
     elif args.cmd == "start":
-        start(demo=args.demo, open_browser=not args.no_browser)
+        start(demo=args.demo, open_browser=not args.no_browser, alongside=args.alongside)
     elif args.cmd == "status":
         sys.exit(status_cmd(args.json))
     elif args.cmd == "stop":
