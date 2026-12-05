@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Rohn Springfield
 """The model gateway: every model call Lyst makes goes through ``Gateway.complete``.
 
-A Python port of Acumane's AcuRout (``docs/ACUROUT.md``, ``packages/agent-core/src/ai-gateway``):
+A Python port of Acumane's AcuRout (Acumane's ACUROUT.md and ``packages/agent-core/src/ai-gateway``):
 
 * **Admission.** A call takes a lease before its request starts: total calls in flight under the
   upstream limit, the pool under its limit, background never inside the interactive reserve, the
