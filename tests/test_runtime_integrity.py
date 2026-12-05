@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Rohn Springfield
-"""Task-runtime integrity: leases, fencing and cancellation under concurrency (docs/ENGINEERING_EXCELLENCE.md R1-R3)."""
+"""Task-runtime integrity: leases, fencing and cancellation under concurrency."""
 
 import threading
 import time

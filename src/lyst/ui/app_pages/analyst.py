@@ -293,7 +293,7 @@ VERDICT_SAID = {"correct": "Thanks. Lyst will rely on this answer with more conf
 
 
 def verdict(task: str) -> None:
-    """Was this right? One click records a person's verdict (docs/LEARNING.md); a wrong or partial answer can take a
+    """Was this right? One click records a person's verdict (lyst.feedback); a wrong or partial answer can take a
     correction. A new verdict replaces the earlier one, and Undo withdraws it."""
     aid = f"a_{task}"
     try:

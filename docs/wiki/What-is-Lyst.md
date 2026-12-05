@@ -74,6 +74,6 @@ The repository is explicit about limits, and so is this wiki:
 Lyst is built from Acumane, the same author's earlier platform. Its model gateway is a Python port of Acumane's
 AcuRout ([decision 0005](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0005-openrouter-on-acumane-rails.md)),
 its roles follow Acumane's membership model, and the reuse decisions are recorded in
-[docs/ACUMANE_AUDIT.md](https://github.com/MoRohn/lyst/blob/main/docs/ACUMANE_AUDIT.md).
+[docs/DESIGN.md](https://github.com/MoRohn/lyst/blob/main/docs/DESIGN.md).
 
 **Next:** [Getting started](Getting-Started.md)

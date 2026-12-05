@@ -1,6 +1,6 @@
 # Models and the gateway
 
-Lyst calls models the way Acumane does (its AcuRout gateway, `docs/ACUROUT.md` in Acumane), ported to
+Lyst calls models the way Acumane does (its AcuRout gateway, ACUROUT.md in the Acumane repository), ported to
 Python in `src/lyst/llm/`. OpenRouter is the main provider; a local OpenAI-compatible server is the
 alternative; with neither, Lyst runs on rules and templates and every number still comes from SQL.
 

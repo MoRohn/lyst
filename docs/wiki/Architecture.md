@@ -114,6 +114,6 @@ the claim-and-lease protocol already works across processes).
 | `site/` | The marketing website (a separate build) |
 
 [AGENTS.md](https://github.com/MoRohn/lyst/blob/main/AGENTS.md) is the map for coding agents and contributors.
-The full design is in [docs/ARCHITECTURE.md](https://github.com/MoRohn/lyst/blob/main/docs/ARCHITECTURE.md).
+The full design is in [docs/DESIGN.md](https://github.com/MoRohn/lyst/blob/main/docs/DESIGN.md).
 
 **Next:** [Security and governance](Security-and-Governance.md)

@@ -62,7 +62,7 @@ const THEMES = (process.env.THEMES || 'light').split(',');
   }
   fs.writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1));
   await browser.close();
-  // Known, recorded exceptions (docs/ux/DESIGN_SYSTEM.md, register): Home's metric sparklines have no SVG alt yet.
+  // Known, recorded exceptions (recorded here): Home's metric sparklines have no SVG alt yet.
   const ALLOW = new Set((process.env.ALLOW || 'svg-img-alt').split(',').filter(Boolean));
   const bad = report.filter(r => r.overflowX || r.exceptions.length || r.axe.some(a => !ALLOW.has(a.id)));
   if (bad.length) { console.error('FAILED:', bad.map(r => `${r.name}/${r.vp}/${r.theme}`).join(' ')); process.exit(1); }

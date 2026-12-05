@@ -72,7 +72,7 @@ assumption behind it. **Every number comes from a query, whether or not a model 
 
 Each number above is taken from the repository's own documents: the
 [README](https://github.com/MoRohn/lyst#readme), [docs/MODELS.md](https://github.com/MoRohn/lyst/blob/main/docs/MODELS.md),
-[docs/ARCHITECTURE.md](https://github.com/MoRohn/lyst/blob/main/docs/ARCHITECTURE.md) and
+[docs/DESIGN.md](https://github.com/MoRohn/lyst/blob/main/docs/DESIGN.md) and
 `src/lyst/domains/packages/`.
 
 ## See it

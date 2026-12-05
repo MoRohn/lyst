@@ -15,7 +15,7 @@ publishing, editing data, definitions or deliverables, deploying a capability) g
 | 4 | **Automate** | An approved, already-configured connection may refresh a stale input before an approved run |
 
 Each workspace has **daily budgets**. Only workspace admins change the level and budgets, and the change is audited
-([docs/ANTICIPATION.md](https://github.com/MoRohn/lyst/blob/main/docs/ANTICIPATION.md)).
+([src/lyst/anticipate](https://github.com/MoRohn/lyst/tree/main/src/lyst/anticipate)).
 
 ## Working ahead
 
@@ -51,7 +51,7 @@ deduplicated by id, with backoff and dead letters. Events never carry answer tex
 **Event rules** turn events into **activities**: notify, investigate, retry or propose a repair. Each rule is typed and
 versioned, with condition trees, correlation windows, suppression, a business calendar, a **ceiling**, a **daily cap**
 and a **dry run**. Activation is approval-gated, and the owner's permission is re-checked at execution
-([docs/EVENTS.md](https://github.com/MoRohn/lyst/blob/main/docs/EVENTS.md)).
+([src/lyst/events.py](https://github.com/MoRohn/lyst/blob/main/src/lyst/events.py)).
 
 <table><tr>
 <td width="50%"><img src="../images/work.png" alt="Brain, Work: needs you, activity filters and recurring"><br><b>Brain › Work</b>: needs you, activity and recurring runs</td>
@@ -75,7 +75,7 @@ The harness around each task decides what it sees, what it may touch and when it
 - **Failure classes** that propose a permanent harness rule for an admin to approve, with its effect measured after.
 
 Requests can also become a **project spec** whose requirements are met only by linked evidence
-([docs/HARNESS.md](https://github.com/MoRohn/lyst/blob/main/docs/HARNESS.md)).
+([src/lyst/harness.py](https://github.com/MoRohn/lyst/blob/main/src/lyst/harness.py)).
 
 ## Durable and fair
 

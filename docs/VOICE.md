@@ -57,7 +57,7 @@ Voice control (page) ──► Audio gateway ──► speech engine: browser | 
 | Audio gateway (engine order, capacity, circuit breaker, fallback, external gate) | Implemented & Verified |
 | Sessions, turns, preferences, settings, retention, redaction | Implemented & Verified |
 | HTTP API and duplex websocket with one-time ticket (test engine) | Implemented & Verified |
-| Browser speech (page recognises and speaks; server takes text turns and returns `speak_text`) | Partial: server side verified; the page component belongs to the UI |
+| Browser speech (page recognises and speaks; server takes text turns and returns `speak_text`) | Partial: server side verified; the page side is the agent bar component, not covered by an automated speech test |
 | PersonaPlex adapter (URL/query, framing, status probe, websocket relay) | Implemented but Unverified: never run against a real PersonaPlex server |
 | Spoken-number formatter, speaking styles, catch-up, stale read-back guard | Implemented & Verified |
 | OpenRouter speech-to-text (`POST /audio/transcriptions`) | Implemented but Unverified: request, response and call record tested against a stub; needs `LYST_VOICE_STT_MODEL` and a live check |
@@ -127,7 +127,7 @@ What the published server allows, and how Lyst uses it:
   server's single lock, not measured. Latency, VRAM per session and concurrency must be profiled on the target host
   before any number is stated.
 * Echo cancellation, noise suppression and voice-activity detection are left to the browser (`getUserMedia`
-  constraints); they are part of the page component, which is not built yet.
+  constraints), in the agent bar component (`src/lyst/ui/agent_bar_component/`).
 * Intent rules are English-only and word-based. A misheard question is re-asked; a phrase that starts with an action
   verb ("share why revenue fell") is treated as an action and sent to the screen, which is the safe side of the error.
 * Read-back covers analyst tasks. Spoken dashboard building, workflow control and chart-context follow-ups route
