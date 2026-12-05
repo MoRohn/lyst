@@ -15,7 +15,6 @@
   <a href="https://morohn.github.io/lyst/">Website</a> ·
   <a href="https://github.com/MoRohn/lyst/wiki"><b>Wiki</b></a> ·
   <a href="docs/CAPABILITY_MATRIX.md">What works today</a> ·
-  <a href="docs/DESIGN.md">Design</a> ·
   <a href="docs/SECURITY.md">Security</a>
 </p>
 
@@ -171,10 +170,10 @@ uv run python scripts/licenses.py                              # regenerate docs
 CI runs all four on every pull request and every push to main. Start with [AGENTS.md](AGENTS.md) for a map of the
 code; the product lives in `src/lyst/`, tests in `tests/`, documents in `docs/` and the website in `site/`.
 
-**More to read:** [Wiki](https://github.com/MoRohn/lyst/wiki) · [Design](docs/DESIGN.md) ·
+**More to read:** [Wiki](https://github.com/MoRohn/lyst/wiki) ·
 [Capability matrix](docs/CAPABILITY_MATRIX.md) · [Known gaps](docs/GAPS.md) ·
 [Security](docs/SECURITY.md) · [Models](docs/MODELS.md) · [Deployment](docs/DEPLOYMENT.md) ·
-[Operations](docs/OPERATIONS.md) · [Decisions](docs/decisions) · [All documents](docs/)
+[Operations](docs/OPERATIONS.md) · [All documents](docs/)
 
 ## License
 

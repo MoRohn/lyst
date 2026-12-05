@@ -101,6 +101,6 @@ Prefix each with `uv run` in a checkout. Ports move with `LYST_PORT` and `LYST_U
 Measured on the development machine and recorded in
 [docs/PERFORMANCE.md](https://github.com/MoRohn/lyst/blob/main/docs/PERFORMANCE.md), with the load test in
 `scripts/load_test.py`. Lyst runs one engine process per set of database files
-([docs/decisions/0001-duckdb-single-writer.md](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0001-duckdb-single-writer.md)).
+(docs/decisions/0001-duckdb-single-writer.md).
 
 **Next:** [API, SDK and integrations](API-SDK-and-Integrations.md)

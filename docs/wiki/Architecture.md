@@ -91,12 +91,12 @@ errors fail at once, model and data errors are reported as such, transient error
 
 | Decision | Reason |
 |---|---|
-| [DuckDB, one writer per file](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0001-duckdb-single-writer.md) | Embedded analytics with no network hop; one writer is enough for a single engine process |
-| [Rules first, model optional, numbers never from a model](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0002-rules-first-model-optional.md) | Correctness and cost do not depend on a provider |
-| [Streamlit is a client of the API](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0003-streamlit-is-a-client.md) | One place decides permissions; any client gets the same guarantees |
-| [AGPL-3.0-only](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0004-license.md) | Modifications offered as a network service stay open |
-| [OpenRouter on Acumane's rails](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0005-openrouter-on-acumane-rails.md) | Many providers behind one proven gateway |
-| [Users manage connections, Lyst manages secrets](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0006-credential-boundary.md) | No agent, skill or MCP tool can reach a credential |
+| DuckDB, one writer per file | Embedded analytics with no network hop; one writer is enough for a single engine process |
+| Rules first, model optional, numbers never from a model | Correctness and cost do not depend on a provider |
+| Streamlit is a client of the API | One place decides permissions; any client gets the same guarantees |
+| AGPL-3.0-only | Modifications offered as a network service stay open |
+| OpenRouter on Acumane's rails | Many providers behind one proven gateway |
+| Users manage connections, Lyst manages secrets | No agent, skill or MCP tool can reach a credential |
 
 **Not used, on purpose:** a separate metadata database (DuckDB holds it), an agent framework such as LangGraph (the
 plan is data and the runtime checkpoints it itself), or Celery and Ray (one process with worker threads is enough;
@@ -113,7 +113,7 @@ the claim-and-lease protocol already works across processes).
 | `scripts/` | License gate, API contract, load test and benchmarks |
 | `site/` | The marketing website (a separate build) |
 
-[AGENTS.md](https://github.com/MoRohn/lyst/blob/main/AGENTS.md) is the map for coding agents and contributors.
-The full design is in [docs/DESIGN.md](https://github.com/MoRohn/lyst/blob/main/docs/DESIGN.md).
+[AGENTS.md](https://github.com/MoRohn/lyst/blob/main/AGENTS.md) holds the commands for coding agents and contributors; the repository's
+rules are checks in `tests/test_repo_rules.py` and `tests/test_harness_boundaries.py`.
 
 **Next:** [Security and governance](Security-and-Governance.md)

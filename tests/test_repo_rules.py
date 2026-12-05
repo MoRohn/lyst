@@ -32,6 +32,11 @@ def _rel(path: Path) -> str:
     return str(path.relative_to(SRC))
 
 
+def _is_audit_record(f: Path) -> bool:
+    """docs/agent-text/ records what was deleted and why, so it names removed files and banned words on purpose."""
+    return f.relative_to(ROOT).parts[:2] == ("docs", "agent-text")
+
+
 # -- docs stay true -------------------------------------------------------------------------------------------------
 
 _DOC_PATH = re.compile(r"`((?:src|docs|tests|scripts|deploy|sdk|ui-src)/[\w./-]+?)(?:::(\w+))?[`:]")
@@ -44,7 +49,7 @@ def test_docs_name_only_files_tests_and_links_that_exist():
     file that moved is the first sign it no longer describes the code."""
     bad = []
     for f in _tracked("*.md"):
-        if f.relative_to(ROOT).parts[0] == "site":  # the website has its own build and link checks
+        if f.relative_to(ROOT).parts[0] == "site" or _is_audit_record(f):  # the site has its own link checks
             continue
         text, where = f.read_text(), str(f.relative_to(ROOT))
         for m in _DOC_PATH.finditer(text):
@@ -82,9 +87,10 @@ def test_code_comments_name_only_docs_that_exist():
 
 
 def test_root_instructions_stay_short():
-    """AGENTS.md carries only what no check here can catch. Growing it means a rule should have become a test."""
+    """AGENTS.md holds only how to run the checks. In a blinded ablation (docs/agent-text/SCORECARD.md) longer root
+    instructions and design docs did not improve agents' work and were never opened; a new rule becomes a test."""
     text = (ROOT / "AGENTS.md").read_text()
-    assert len(text.encode()) <= 4000, "AGENTS.md grew: turn the new rule into a test instead"
+    assert len(text.encode()) <= 1000, "AGENTS.md grew: turn the new rule into a test instead"
 
 
 _BANNED_CLAIMS = re.compile(r"super-?\s?intelligen|\bASI\b|\bAGI\b", re.I)
@@ -97,7 +103,7 @@ def test_lyst_is_never_described_as_super_intelligence():
     files = _tracked("*.md", "src/**.py", "site/src/**", "docs/**.html")
     bad = [str(f.relative_to(ROOT)) for f in files
            if f.suffix in {".md", ".py", ".astro", ".ts", ".tsx", ".html", ".mdx", ".json"}
-           and str(f.relative_to(ROOT)) not in allowed and _BANNED_CLAIMS.search(f.read_text(errors="ignore"))]
+           and str(f.relative_to(ROOT)) not in allowed and not _is_audit_record(f) and _BANNED_CLAIMS.search(f.read_text(errors="ignore"))]
     assert bad == []
     engine = (SRC / "analyst" / "engine.py").read_text()
     assert len(_BANNED_CLAIMS.findall(engine)) <= 3, "engine.py may name the words only to forbid them"
@@ -244,4 +250,14 @@ def test_ui_styles_never_target_streamlit_generated_classes():
     classes."""
     bad = [_rel(f) for f in (SRC / "ui").rglob("*") if f.suffix in {".py", ".css", ".js"}
            and "emotion-cache" in f.read_text(errors="ignore")]
+    assert bad == []
+
+
+def test_tests_that_write_memberships_directly_forget_cached_roles():
+    """The Guard caches roles and forgets them on every membership write it makes. A test that writes the memberships
+    table behind the Guard's back must call forget_roles() too, or it checks a stale role. 4 of 9 agents in the
+    ablation missed this; a check catches it where prose did not."""
+    writes = re.compile(r"(INSERT[^\"']*INTO|DELETE FROM|UPDATE)\s+memberships", re.I)
+    bad = [str(f.relative_to(ROOT)) for f in (ROOT / "tests").glob("test_*.py")
+           if f.name != "test_repo_rules.py" and writes.search(f.read_text()) and "forget_roles()" not in f.read_text()]
     assert bad == []

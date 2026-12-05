@@ -84,7 +84,7 @@ class Guard:
         self._touch_lock = threading.Lock()
         # Workspace roles, read 100-170 times per question. Every membership write in this process clears the cache
         # (forget_roles), so a removal or role change applies to the very next check. One engine process owns the
-        # database files (docs/decisions/0001-duckdb-single-writer.md), so no other process can change a membership underneath it.
+        # database files, so no other process can change a membership underneath it.
         self._roles: dict[tuple[str, str], str | None] = {}
         self._roles_lock = threading.Lock()
         self._roles_gen = 0

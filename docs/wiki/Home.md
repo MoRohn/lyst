@@ -71,8 +71,7 @@ assumption behind it. **Every number comes from a query, whether or not a model 
 | **1** encrypted DuckDB file | Per workspace, each with its own derived key |
 
 Each number above is taken from the repository's own documents: the
-[README](https://github.com/MoRohn/lyst#readme), [docs/MODELS.md](https://github.com/MoRohn/lyst/blob/main/docs/MODELS.md),
-[docs/DESIGN.md](https://github.com/MoRohn/lyst/blob/main/docs/DESIGN.md) and
+[README](https://github.com/MoRohn/lyst#readme), [docs/MODELS.md](https://github.com/MoRohn/lyst/blob/main/docs/MODELS.md) and
 `src/lyst/domains/packages/`.
 
 ## See it

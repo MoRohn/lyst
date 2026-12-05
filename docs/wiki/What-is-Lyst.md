@@ -17,8 +17,7 @@ explaining a movement, preparing the same brief again, checking whether the data
 number. Lyst keeps the two apart:
 
 - **Numbers come from queries.** Every figure is computed by SQL or Python over governed datasets and approved,
-  versioned metric definitions, then recomputed independently before it is shown
-  ([decision 0002](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0002-rules-first-model-optional.md)).
+  versioned metric definitions, then recomputed independently before it is shown.
 - **A model is optional.** Without one, Lyst runs on rules and templates. Adding one improves understanding and
   wording, never the numbers; if a model's text contains a number no tool produced, Lyst keeps its own text.
 - **Evidence travels with the answer.** Each answer shows the checks it passed, the dataset versions it read, the
@@ -72,8 +71,6 @@ The repository is explicit about limits, and so is this wiki:
 ## Where it came from
 
 Lyst is built from Acumane, the same author's earlier platform. Its model gateway is a Python port of Acumane's
-AcuRout ([decision 0005](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0005-openrouter-on-acumane-rails.md)),
-its roles follow Acumane's membership model, and the reuse decisions are recorded in
-[docs/DESIGN.md](https://github.com/MoRohn/lyst/blob/main/docs/DESIGN.md).
+AcuRout, and its roles follow Acumane's membership model.
 
 **Next:** [Getting started](Getting-Started.md)

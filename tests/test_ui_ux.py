@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Rohn Springfield
-"""Business-user defaults (docs/DESIGN.md, Interface): business depth first, trust explained in words, every
+"""Business-user defaults: business depth first, trust explained in words, every
 recommendation a button, plain words instead of system identifiers."""
 
 import json

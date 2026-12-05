@@ -59,7 +59,7 @@ Status words: **open** (not built), **waiting** (needs something only the owner 
 | # | Gap | Status | Notes |
 |---|---|---|---|
 | O1 | Docker Compose never run | waiting | Needs a host with Docker |
-| O2 | One engine process per set of database files | by design | `docs/DESIGN.md`; event dispatch and the outbox collector assume it too |
+| O2 | One engine process per set of database files | by design | Event dispatch and the outbox collector assume it too |
 | O4 | Every dataset version's table is kept, so disk grows with each sync | by design (Rohn, 2026-11-06) | Any stored answer can be re-run on the exact data it used |
 | O5 | The heartbeat cannot help if the whole process stalls longer than a lease; fencing keeps a stale worker from writing results, but a stalled step may run twice | by design | |
 | O6 | Workspace packs have no incremental export and are built in the engine process; dashboards are not published as snapshots | open | |
