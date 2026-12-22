@@ -29,6 +29,21 @@ REPLY = (
     "Sources disagree on search, which depends on the [INMA benchmark](https://www.inma.org/report).")
 
 
+TABLE = {
+    "title": "Cost per retained subscriber by channel",
+    "summary": "Email newsletters cost the least per retained subscriber, about $18 a year [1].",
+    "findings": ["Email keeps 62% of subscribers after a year [1].", "Paid social costs $95 per retained subscriber [2]."],
+    "columns": [{"name": "channel", "label": "Channel", "kind": "text"},
+                {"name": "cost_per_retained", "label": "Cost per retained subscriber", "kind": "currency",
+                 "unit": "USD per year"},
+                {"name": "retention_12m", "label": "12-month retention", "kind": "percent"},
+                {"name": "source", "label": "Source", "kind": "text"}],
+    "rows": [["Email newsletter", "$18", 62, "1"], ["Paid social", 95, "21.5%", "2"], ["Search", "40-50", None, "1, 2"]],
+    "sources": [{"n": 1, "title": "Digital News Report 2026", "url": "https://reutersinstitute.politics.ox.ac.uk/digital-news-report"},
+                {"n": 2, "title": "INMA subscription benchmarks", "url": "https://www.inma.org/report?utm_source=x"}],
+}
+
+
 def _completion(text: str = REPLY, annotations: list | None = None) -> dict:
     ann = annotations if annotations is not None else [
         {"type": "url_citation", "url_citation": {
@@ -85,11 +100,15 @@ def on_openrouter(tmp_path, monkeypatch):
     monkeypatch.setenv("LYST_OPENROUTER_API_KEY", "sk-or-test")
     monkeypatch.setenv("LYST_LLM_TIER", "economy")
     bodies: list[dict] = []
-    replies = {"classify": {"metrics": [], "phrase": "", "intent": "research"}, "research": _completion()}
+    replies = {"classify": {"metrics": [], "phrase": "", "intent": "research"}, "research": _completion(),
+               "data": _completion("```json\n" + json.dumps(TABLE) + "\n```", annotations=[])}
 
     def handler(request: httpx.Request):
         body = json.loads(request.content)
         bodies.append(body)
+        if body.get("tools") and "Collect the figures" in body["messages"][0]["content"]:
+            r = replies["data"]
+            return r if isinstance(r, httpx.Response) else httpx.Response(200, json=r)
         if body.get("tools"):
             r = replies["research"]
             return r if isinstance(r, httpx.Response) else httpx.Response(200, json=r)
@@ -189,3 +208,85 @@ def test_a_model_without_tool_support_moves_to_the_next_model():
     r = gw.complete([{"role": "user", "content": "q"}], models=["a/no-tools", "b/tools"], workload="research",
                     extra={"tools": [{"type": "openrouter:web_search"}]})
     assert seen == ["a/no-tools", "b/tools"] and r.raw["choices"][0]["message"]["annotations"]
+
+
+@pytest.mark.parametrize("text,yes", [
+    ("Can you put this data into a graphically presentation format?", True),
+    ("Retrieve the data from the sources you found, then save the data and create a report with the graphs", True),
+    ("Chart this", True),
+    ("Make a dashboard of revenue by region for the board and send it to the whole leadership team next week", False),
+    ("What about magazines?", False),
+])
+def test_follow_ups_that_ask_for_the_data_are_recognised(text, yes):
+    assert W.follows_up(text) is yes
+
+
+def test_a_table_is_checked_and_its_figures_read_as_numbers():
+    cols, rows = W.table_of(json.loads(json.dumps(TABLE)))
+    assert [c["kind"] for c in cols] == ["text", "currency", "percent", "text"]
+    assert rows[0] == ["Email newsletter", 18.0, 0.62, "1"]
+    assert rows[1][2] == pytest.approx(0.215) and rows[2][1] == 45.0 and rows[2][2] is None
+    assert W.table_of({"columns": [{"name": "a"}, {"name": "b"}], "rows": [["x", "y"]]}) is None  # nothing to chart
+
+
+@pytest.mark.parametrize("follow_up", [
+    "Can you put this data into a graphically presentation format?",
+    "Retrieve the data from the sources you found, then save the data and create a report with the graphs",
+])
+def test_a_follow_up_collects_the_figures_saves_them_and_charts_them(on_openrouter, follow_up):
+    app, owner, bodies, _ = on_openrouter
+    first = ask(app, owner, ASKED)
+    assert first["result"]["mode"] == "research" and "Chart this data" in first["result"]["actions"][0]
+    t = ask(app, owner, follow_up)
+    r = t["result"]
+    assert r["status"] == "complete" and r["mode"] == "research"
+    assert r["answer"].startswith("Email newsletters cost the least")
+    assert [c["title"] for c in r["charts"]] == ["Cost per retained subscriber by channel (USD per year)",
+                                                 "12-month retention by channel"]
+    assert r["charts"][0]["x"] == ["Email newsletter", "Search", "Paid social"] and r["charts"][1]["format"] == "percent"
+    assert r["tables"][0]["rows"][0] == ["Email newsletter", 18.0, 0.62, "1"]
+    # the sources carried forward, numbered as before, tracking removed
+    assert r["supporting"]["web_sources"][1]["url"] == "https://www.inma.org/report"
+    assert len(r["supporting"]["web_sources"]) == 2
+    # saved as a dataset anyone with access can chart or ask about again, each row with its source's address
+    name = r["supporting"]["research_data"]["dataset"]
+    assert name == "web_cost_per_retained_subscriber_by_channel"
+    rows = app.data.query(owner, "northwind", f'SELECT channel, retention_12m, source_url FROM "{name}" ORDER BY 1').rows
+    assert list(rows[0]) == ["Email newsletter", 0.62, "https://reutersinstitute.politics.ox.ac.uk/digital-news-report"]
+    # the earlier answer and its sources went to the model, with the request
+    sent = [b for b in bodies if b.get("tools")][-1]
+    assert "reutersinstitute" in sent["messages"][1]["content"] and follow_up[:20] in sent["messages"][1]["content"]
+    caps = [s["capability"] for s in app.runtime.trace(owner, t["id"])["steps"]]
+    assert "research_data" in caps
+
+
+def test_a_follow_up_with_no_figures_says_so(on_openrouter):
+    app, owner, _, replies = on_openrouter
+    ask(app, owner, ASKED)
+    replies["data"] = _completion("I could not find figures.", annotations=[])
+    r = ask(app, owner, "Chart this data")["result"]
+    assert r["status"] == "unverified" and r["answer"].startswith("Lyst could not collect the figures")
+
+
+def test_chart_requests_without_an_earlier_research_answer_are_unchanged(on_openrouter):
+    app, owner, bodies, _ = on_openrouter
+    r = ask(app, owner, "Can you put this data into a graphically presentation format?")["result"]
+    assert r.get("mode") != "research" or not r.get("charts")
+    assert not any("Collect the figures" in b["messages"][0]["content"] for b in bodies if b.get("tools"))
+
+
+def test_a_chart_request_that_names_a_dataset_reads_that_dataset(on_openrouter):
+    app, owner, _, _ = on_openrouter
+    ask(app, owner, ASKED)
+    r = ask(app, owner, "Chart the support staffing dataset")["result"]
+    assert r.get("mode") != "research"
+
+
+def test_the_saved_figures_can_be_asked_about_like_any_data(on_openrouter):
+    app, owner, _, replies = on_openrouter
+    ask(app, owner, ASKED)
+    ask(app, owner, "Chart this data and make a report")
+    replies["classify"] = {"metrics": [], "phrase": "", "intent": "conversation"}
+    r = ask(app, owner, "Tell me about the cost per retained subscriber by channel data")["result"]
+    assert r["mode"] == "explore", r.get("answer")
+    assert "web_cost_per_retained_subscriber_by_channel" in json.dumps(r["supporting"], default=str)

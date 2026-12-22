@@ -208,6 +208,16 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     text: str = args["question"]
     s = ctx.services
     resolved = s.semantic.resolve(ctx.actor, ctx.workspace_id, text)
+    if not resolved["metrics"] and not resolved["ambiguous"] and not ctx.request.get("workflow") and not _attached(ctx) \
+            and research_mod.follows_up(text) and s.runtime and s.llm.web_research_available(ctx.workspace_id):
+        # "Put this data into a graph" / "Retrieve the data from the sources you found and make a report" after a web
+        # research answer, before any reading of the workspace's own data: its figures are collected from its sources, saved as a dataset and charted (web_research.py)
+        parent = research_mod.latest(s.runtime.db, ctx.actor, ctx.workspace_id, ctx.task_id)
+        lowered = text.lower()
+        named = any(n and n.lower() in lowered for d in s.data.catalog(ctx.actor, ctx.workspace_id)
+                    for n in (d["name"], d["name"].replace("_", " "), d.get("title")))
+        if parent and not named:  # "chart the pnl dataset" is about that dataset, whatever came before
+            return research_mod.data_understanding(text, parent)
     if not resolved["ambiguous"] and not ctx.request.get("workflow") and close_mod.asks_for_close(text):
         # "Run the month-end close checks" / "Does the P&L tie to the ledger?" checks a period's data (close.py)
         return close_mod.understanding(text)
@@ -688,7 +698,7 @@ def _compiled_understanding(ctx: Context, text: str) -> dict[str, Any] | None:
 def contextualize(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     u = ctx.outputs["understand"]
     s = ctx.services
-    if u["intent"] in ("converse", "research", "brief", "close", "receivables", "profit", "annotations", "datasheet", "incidents", "quality_review", "track_record", "explore"):  # a reply reads the catalog; a brief or close finds its own period
+    if u["intent"] in ("converse", "research", "research_data", "brief", "close", "receivables", "profit", "annotations", "datasheet", "incidents", "quality_review", "track_record", "explore"):  # a reply reads the catalog; a brief or close finds its own period
         return {"metrics": [], "datasets": [], "memory": [], "period": None, "passages": [], "prior_answers": []}
     catalog = {d["name"]: d for d in s.data.catalog(ctx.actor, ctx.workspace_id)}
     metrics = []
@@ -766,11 +776,12 @@ def plan(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             s["agent"], s["phase"] = cap.agent, cap.phase
         return {"steps": steps, "blockers": [], "depth": "conversation", "verification": "none", "strategy": "conversation",
                 "success_criteria": ["the reply names only what exists in the workspace", "the reply states no figures"]}
-    if u["intent"] == "research":
+    if u["intent"] in ("research", "research_data"):
         # the outside world, from the web: nothing is computed from the workspace, so nothing to validate or learn as a
-        # workflow; the answer cites its sources
-        steps = [{"capability": "web_research", "key": "research", "args": {}, "after": ["plan"]},
-                 {"capability": "deliver", "key": "deliver", "args": {}, "after": ["research"]}]
+        # workflow; the answer cites its sources (a follow-up collects the figures as a dataset and charts them)
+        cap_name, key = (("web_research", "research") if u["intent"] == "research" else ("research_data", "research_data"))
+        steps = [{"capability": cap_name, "key": key, "args": {}, "after": ["plan"]},
+                 {"capability": "deliver", "key": "deliver", "args": {}, "after": [key]}]
         for s in steps:
             cap = ctx.services.registry.get(s["capability"])
             s["agent"], s["phase"] = cap.agent, cap.phase
@@ -2289,6 +2300,13 @@ def web_research(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     return research_mod.run(ctx)
 
 
+@capability(REGISTRY, "research_data", agent="business_analyst", phase="execute", permission="analyst.ask", mutating=True,
+            description="Collect the figures behind an earlier web research answer from its sources into a table, save it "
+                        "as a dataset (when the asker may add data) and chart it, as a report with every source.")
+def research_data(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
+    return research_mod.build(ctx)
+
+
 # The model writes only the opening of a computed answer; the explanation under it, the evidence and the charts stay
 # as computed, and every number it uses is checked against the computed results before its wording is shown.
 NARRATIVE_PROMPT = (
@@ -2335,6 +2353,8 @@ def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         return _clean(track_record_mod.result(ctx))
     if u["intent"] == "research":
         return _clean(research_mod.result(ctx))
+    if u["intent"] == "research_data":
+        return _clean(research_mod.data_result(ctx))
     if u["intent"] == "converse":
         return _clean(converse_mod.result(u["question"], o["reply"], narrative_by=o["reply"].get("narrative_by", "template")))
     v = o.get("validate", {"checks": [], "status": "passed"})
