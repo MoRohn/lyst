@@ -37,7 +37,8 @@ WORKLOAD_ROUTING: dict[str, dict] = {
     "reasoning": {"max_tokens": 8000},
     # a market-research answer from the web: the model searches (OpenRouter's web search tool), reads and writes a
     # cited answer of a few paragraphs, so it is a long reply that waits on searches, not a quick one
-    "research": {"provider": {"preferred_min_throughput": {"p50": 40, "p90": 20}}, "max_tokens": 4000},
+    # (12,000: a reasoning model such as Gemini spends ~2,600 thinking before it writes; at 4,000 answers were cut off)
+    "research": {"provider": {"preferred_min_throughput": {"p50": 40, "p90": 20}}, "max_tokens": 12000},
     "extract": {"max_tokens": 2000},
     "classify": {"max_tokens": 800},
     "enrich": {"max_tokens": 1500},

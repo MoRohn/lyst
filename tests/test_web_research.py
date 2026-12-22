@@ -214,7 +214,8 @@ def test_a_model_without_tool_support_moves_to_the_next_model():
     ("Can you put this data into a graphically presentation format?", True),
     ("Retrieve the data from the sources you found, then save the data and create a report with the graphs", True),
     ("Chart this", True),
-    ("Make a dashboard of revenue by region for the board and send it to the whole leadership team next week", False),
+    ("Compute the retrieved source data and produce a graphical illustrative output of the top channels", True),
+    ("What is the market size for news subscriptions in Canada?", False),
     ("What about magazines?", False),
 ])
 def test_follow_ups_that_ask_for_the_data_are_recognised(text, yes):
@@ -290,3 +291,85 @@ def test_the_saved_figures_can_be_asked_about_like_any_data(on_openrouter):
     r = ask(app, owner, "Tell me about the cost per retained subscriber by channel data")["result"]
     assert r["mode"] == "explore", r.get("answer")
     assert "web_cost_per_retained_subscriber_by_channel" in json.dumps(r["supporting"], default=str)
+
+
+
+# -- found live on the Mac (2026-12-22): cut-off answers, missed follow-ups, no charts on the first answer ---------
+
+def test_an_answer_cut_off_at_the_token_limit_is_retried_bigger_then_never_shown():
+    from lyst.llm.gateway import Gateway
+
+    seen = []
+
+    def handler(request: httpx.Request):
+        body = json.loads(request.content)
+        seen.append((body["model"], body["max_tokens"]))
+        if body["model"] == "a/thinker":  # spends the budget thinking: half an answer, cut at the limit
+            return httpx.Response(200, json={"choices": [{"message": {"content": "Owned channels deliver the"},
+                                                          "finish_reason": "length"}], "usage": {}})
+        return httpx.Response(200, json=_completion())
+
+    gw = Gateway(provider="openrouter", base_url="https://openrouter.test/api/v1", api_key="k",
+                 http=httpx.Client(transport=httpx.MockTransport(handler)), sleep=lambda s: None)
+    r = gw.complete([{"role": "user", "content": "q"}], models=["a/thinker", "b/writer"], workload="research",
+                    max_tokens=12000, extra={"tools": [{"type": "openrouter:web_search"}]}, whole=True)
+    assert seen[:2] == [("a/thinker", 12000), ("a/thinker", 24000)] and seen[2][0] == "b/writer"
+    assert r.text.startswith("Owned email newsletters")
+
+
+def test_the_research_budget_leaves_room_for_thinking():
+    from lyst.llm import policy
+
+    assert policy.WORKLOAD_ROUTING["research"]["max_tokens"] >= 12000
+
+
+FIGURES = {"title": "Cost per retained subscriber by channel",
+           "columns": [{"name": "channel", "label": "Channel", "kind": "text"},
+                       {"name": "cpa", "label": "Cost per acquisition", "kind": "currency", "unit": "USD"},
+                       {"name": "retention", "label": "12-month retention", "kind": "percent"},
+                       {"name": "source", "label": "Source", "kind": "text"}],
+           "rows": [["Search", "$42.50", 55, "1"], ["Social", 58, 30, "1"], ["Email", 12, 70, "2"]]}
+
+
+def test_the_first_answer_charts_and_tables_its_figures(on_openrouter):
+    app, owner, _, replies = on_openrouter
+    replies["research"] = _completion(REPLY + "\n\n```json\n" + json.dumps(FIGURES) + "\n```")
+    r = ask(app, owner, ASKED)["result"]
+    assert r["mode"] == "research" and "```" not in json.dumps(r["explanation"]) and "columns" not in r["answer"]
+    assert [c["title"] for c in r["charts"]] == ["Cost per acquisition by channel (USD)", "12-month retention by channel"]
+    assert r["charts"][0]["x"] == ["Email", "Search", "Social"] and r["charts"][1]["y"] == [0.3, 0.55, 0.7]
+    assert r["tables"][0]["rows"][0] == ["Search", 42.5, 0.55, "1"]
+    assert r["supporting"]["web_table"]["title"] == FIGURES["title"]
+    assert "Save this data" in r["actions"][0]
+
+
+def test_saving_the_first_answers_figures_needs_no_new_search(on_openrouter):
+    app, owner, bodies, replies = on_openrouter
+    replies["research"] = _completion(REPLY + "\n\n```json\n" + json.dumps(FIGURES) + "\n```")
+    ask(app, owner, ASKED)
+    calls = len([b for b in bodies if b.get("tools")])
+    r = ask(app, owner, "Save this data and make a report")["result"]
+    assert len([b for b in bodies if b.get("tools")]) == calls  # the checked table was reused as it was
+    assert r["status"] == "complete" and r["charts"] and r["supporting"]["research_data"]["dataset"] == \
+        "web_cost_per_retained_subscriber_by_channel"
+    rows = app.data.query(owner, "northwind", 'SELECT channel, cpa FROM "web_cost_per_retained_subscriber_by_channel" '
+                                              "ORDER BY cpa").rows
+    assert [list(x) for x in rows] == [["Email", 12.0], ["Search", 42.5], ["Social", 58.0]]
+
+
+def test_rohns_own_wording_after_research_collects_the_data(on_openrouter):
+    app, owner, _, _ = on_openrouter
+    ask(app, owner, ASKED)
+    t = ask(app, owner, "Compute the retrieved source data and produce a graphical illustrative output of the top channels")
+    assert t["result"]["status"] == "complete" and t["result"]["charts"]
+    assert "research_data" in [s["capability"] for s in app.runtime.trace(owner, t["id"])["steps"]]
+
+
+def test_a_follow_up_after_an_analysis_of_own_data_is_about_that_analysis(on_openrouter):
+    app, owner, _, replies = on_openrouter
+    ask(app, owner, ASKED)
+    replies["classify"] = {"metrics": ["revenue"], "phrase": "revenue", "intent": "value"}
+    assert ask(app, owner, "What was revenue last quarter?")["result"].get("mode") != "research"
+    replies["classify"] = {"metrics": [], "phrase": "", "intent": "conversation"}
+    r = ask(app, owner, "Can you chart this as a presentation?")["result"]
+    assert r.get("mode") != "research"

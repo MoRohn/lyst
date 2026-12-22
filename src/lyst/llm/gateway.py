@@ -388,7 +388,7 @@ class Gateway:
                  reasoning_effort: str | None = None, extra: dict | None = None,
                  reasoning_for: Callable[[str, str], dict | None] | None = None,
                  on_delta: Callable[[str | None], None] | None = None, stream_json: bool = False,
-                 timeout_s: float | None = None) -> CallResult:
+                 timeout_s: float | None = None, whole: bool = False) -> CallResult:
         """``reasoning_for(model, workload)`` may lower a model's reasoning for a quick call (``policy.quick_reasoning``).
         If the provider rejects that setting the model is remembered and never sent it again; the call moves to the
         next model, or, on the last (or only, pinned) model, retries it once without the setting.
@@ -469,13 +469,23 @@ class Gateway:
                     content = msg.get("content") or ""
                     # A reasoning model can spend the whole budget before the answer, or stop mid-JSON: one retry with a
                     # larger budget on the same model, recorded as "truncated", rather than a cut-off answer.
-                    if choice.get("finish_reason") == "length" and not length_retried and (json_mode or not content.strip()):
+                    cut = choice.get("finish_reason") == "length"
+                    if cut and not length_retried and (json_mode or whole or not content.strip()):
                         length_retried = True
                         rec.outcome = "truncated"
                         self.on_call(rec)
-                        max_tokens = min(4096, (max_tokens or 1024) * 3)
+                        # a call that must come back whole (``whole``: a researched answer) doubles a budget that is
+                        # already large, as reasoning models spend thousands of tokens before they write
+                        max_tokens = (min(32000, (max_tokens or 1024) * 2) if whole
+                                      else min(4096, (max_tokens or 1024) * 3))
                         attempt -= 1
                         continue
+                    if cut and whole:
+                        # still cut off with the larger budget: a half answer is never shown; the next model tries
+                        rec.outcome = "truncated"
+                        self.on_call(rec)
+                        last_error = f"{model}: the answer was cut off at the token limit"
+                        break
                     if not content.strip() and not msg.get("tool_calls"):
                         # a stop with no text (the model spent its answer thinking, or returned nothing): never a reply;
                         # the next model in the walk is tried, and with none left the call fails like any other
