@@ -89,7 +89,7 @@ def attach(lyst) -> None:
     from .needs import NeedsService  # noqa: PLC0415 - needs-you lane
 
     lyst.needs = NeedsService(lyst.stores, lyst.guard, lyst.runtime, lyst.semantic, lyst.data,
-                              collab=getattr(lyst, "collab", None))
+                              collab=getattr(lyst, "collab", None), llm=getattr(lyst, "llm", None))
     from .apps import AppService  # noqa: PLC0415 - AI SDK lane
 
     lyst.apps = AppService(lyst.stores, lyst.guard, lyst.data, lyst.semantic, lyst.llm)

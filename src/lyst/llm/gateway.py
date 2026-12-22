@@ -387,7 +387,8 @@ class Gateway:
                  pool: str | None = None, json_mode: bool = False, max_tokens: int | None = None,
                  reasoning_effort: str | None = None, extra: dict | None = None,
                  reasoning_for: Callable[[str, str], dict | None] | None = None,
-                 on_delta: Callable[[str | None], None] | None = None, stream_json: bool = False) -> CallResult:
+                 on_delta: Callable[[str | None], None] | None = None, stream_json: bool = False,
+                 timeout_s: float | None = None) -> CallResult:
         """``reasoning_for(model, workload)`` may lower a model's reasoning for a quick call (``policy.quick_reasoning``).
         If the provider rejects that setting the model is remembered and never sent it again; the call moves to the
         next model, or, on the last (or only, pinned) model, retries it once without the setting.
@@ -430,9 +431,9 @@ class Gateway:
                 try:
                     if on_delta is None:
                         resp = self.http.post(f"{self.base_url}/chat/completions", headers=self._headers(tenant),
-                                              json=body, timeout=self.timeout_s)
+                                              json=body, timeout=timeout_s or self.timeout_s)
                     else:
-                        resp, streamed = self._stream(body, tenant, on_delta)
+                        resp, streamed = self._stream(body, tenant, on_delta, timeout_s)
                     status = resp.status_code
                     if streamed is not None and streamed.get("error"):
                         # an error inside a 200 stream (the provider failed mid-reply): retried like a 5xx, or a 429
@@ -496,6 +497,11 @@ class Gateway:
                         break
                     attempt -= 1
                     continue
+                if outcome == "rejected" and status == 404 and (extra or {}).get("tools") and model != models[-1]:
+                    # no endpoint of this model takes tools (OpenRouter answers 404): a tool call, such as web
+                    # research, goes on to the next model in the tier instead of failing
+                    last_error = f"{model}: no endpoint supports the tools asked for"
+                    break
                 if outcome == "rejected":
                     raise RequestRejected(f"{model} rejected the request ({status})")
                 if outcome == "credits":
@@ -515,8 +521,8 @@ class Gateway:
                     self.sleep(retry_delay(attempt, retry_after, self.rng))
         raise Exhausted(f"every model failed; last: {last_error}")
 
-    def _stream(self, body: dict[str, Any], tenant: str,
-                on_delta: Callable[[str | None], None]) -> tuple[httpx.Response, dict[str, Any] | None]:
+    def _stream(self, body: dict[str, Any], tenant: str, on_delta: Callable[[str | None], None],
+                timeout_s: float | None = None) -> tuple[httpx.Response, dict[str, Any] | None]:
         """One streamed request. Returns the response and, for a 200, the reply assembled into the shape of a plain
         completion (``choices[0].message.content``, ``finish_reason``, ``usage``, ``model``, ``provider``), so the
         caller treats both alike. A provider error sent inside the stream is returned under ``error``."""
@@ -524,7 +530,7 @@ class Gateway:
         if self.provider != "openrouter":  # OpenAI-compatible servers report usage in the last chunk only on request
             body["stream_options"] = {"include_usage": True}
         with self.http.stream("POST", f"{self.base_url}/chat/completions", headers=self._headers(tenant), json=body,
-                              timeout=self.timeout_s) as resp:
+                              timeout=timeout_s or self.timeout_s) as resp:
             if resp.status_code != 200:
                 resp.read()
                 return resp, None

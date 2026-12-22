@@ -22,6 +22,7 @@ Rules marked **checked** are also enforced by a test, so breaking one fails CI r
 - Datasheets and annotation guideline drafts: `src/lyst/analyst/datasheet.py`.
 - Incident and change review (time to restore, change failure rate, change links): `src/lyst/analyst/incidents.py`.
 - Workspace data quality review (no dataset named): `src/lyst/analyst/quality_review.py`.
+- Market research from the web (OpenRouter web search, cited sources): `src/lyst/analyst/web_research.py`.
 - A first question with a cadence ("every Monday") also asks for the schedule: `src/lyst/analyst/repeat.py`.
 - Forecast track record ("How accurate were your last forecasts?"): `src/lyst/analyst/track_record.py`.
 - A question that asks to watch ("Watch operating margin in EMEA") also requests the monitor: `src/lyst/analyst/watch.py`.

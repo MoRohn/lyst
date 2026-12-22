@@ -63,13 +63,14 @@ def _words(text: str) -> set[str]:
 
 
 class NeedsService:
-    def __init__(self, stores: Stores, guard: Guard, runtime, semantic, data, collab=None) -> None:
+    def __init__(self, stores: Stores, guard: Guard, runtime, semantic, data, collab=None, llm=None) -> None:
         self.stores = stores
         self.guard = guard
         self.runtime = runtime
         self.semantic = semantic
         self.data = data
         self.collab = collab
+        self.llm = llm  # offers web research when no metric matches and the models run through OpenRouter
 
     # -- reading ------------------------------------------------------------------------------------------------
 
@@ -164,6 +165,15 @@ class NeedsService:
                 out.append({"id": f"use:{m.name}", "kind": "ask", "label": f"Use {_low(m.title)}",
                             "detail": m.description or f"The approved metric {m.title}.",
                             "question": f"{question.rstrip(' ?.')} (as {_low(m.title)})?"})
+            try:
+                web = self.llm is not None and self.llm.web_research_available(ws)
+            except Exception:  # noqa: BLE001 - an offer, never a reason the choices fail to show
+                web = False
+            if web:  # a question about the market, not the workspace's figures: answered from cited web sources
+                out.insert(0, {"id": "research", "kind": "ask", "label": "Research it on the web",
+                               "detail": "Lyst searches public sources through OpenRouter and answers with citations. "
+                                         "Nothing from your data is used.",
+                               "question": f"Research on the web: {question.strip()}"})
             if rank >= RANK["editor"] and self._admins(ws, actor.user_id):
                 out.append({"id": "define:", "kind": "request", "label": "Ask an admin to define the metric I mean",
                             "detail": "An admin is asked to add it; nothing changes until they do."})
