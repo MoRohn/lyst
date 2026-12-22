@@ -4,7 +4,6 @@
 
     uv run python scripts/audit_specializations.py           # print the summary
     uv run python scripts/audit_specializations.py --write   # also write docs/quality/specializations-audit.json
-                                                              # and docs/SPECIALIZATIONS_AUDIT.md
 
 Uses a throwaway home with an ephemeral key; no model provider is called (the run is rules-only, so it is
 reproducible and free).
@@ -46,8 +45,7 @@ def main() -> None:
         (ROOT / "docs" / "quality").mkdir(parents=True, exist_ok=True)
         stable = {k: v for k, v in report.items() if k != "seconds"}
         (ROOT / "docs" / "quality" / "specializations-audit.json").write_text(json.dumps(stable, indent=1) + "\n")
-        (ROOT / "docs" / "SPECIALIZATIONS_AUDIT.md").write_text(audit.markdown(report))
-        print("wrote docs/quality/specializations-audit.json and docs/SPECIALIZATIONS_AUDIT.md")
+        print("wrote docs/quality/specializations-audit.json")
 
 
 if __name__ == "__main__":

@@ -83,7 +83,7 @@ const { messages, sendMessage, addToolApprovalResponse } = useChat({
 - **Approvals in the chat.** A step that needs a person arrives as an AI SDK tool approval, applied only as the person
   who sent it, through the usual role checks.
 - **Live answer component and Lyst Apps**, built and tested, reached through the API today
-  ([docs/AI_SDK.md](https://github.com/MoRohn/lyst/blob/main/docs/AI_SDK.md)).
+  ([src/lyst/uistream.py](https://github.com/MoRohn/lyst/blob/main/src/lyst/uistream.py)).
 
 ## Events and webhooks
 

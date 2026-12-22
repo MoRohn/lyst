@@ -3,7 +3,7 @@
 """The task harness: a contract per task, a change receipt per run, and failures that upgrade the harness.
 
 The model proposes; the task runtime decides what runs, with which budget, and whether the result counts. This
-module adds four things to that runtime (docs/HARNESS.md):
+module adds four things to that runtime:
 
 * **Contract.** At submission every task gets a frozen, hashed contract: the goal (the question as asked), inputs,
   the expected output, constraints (autonomy, step, time and cost budgets, retry cap, approvals, refused tools,
@@ -904,7 +904,7 @@ class HarnessService:
             "evidence": ("yes", "an answer is complete only when its validation checks pass; the evidence graph traces "
                                 "each figure to its query and dataset version", "src/lyst/evidence.py, engine validate"),
             "approvals": ("yes", f"{gated} steps waited for a person in the last {days} days; a closed graph lane never "
-                                 "opens without approval", "runtime _approval_gate; docs/GRAPH_RUNS.md"),
+                                 "opens without approval", "runtime _approval_gate; src/lyst/graphs.py"),
             "bounded_loops": ("yes", "every task has step, time and cost budgets and a retry cap; steps retry a "
                                      "transient failure once; graph branches stop after max attempts",
                               "runtime _run_task, retry; harness default_budget_usd"),

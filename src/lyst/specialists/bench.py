@@ -80,7 +80,7 @@ CASES: list[tuple[str, set[str]]] = [
 
 # Paraphrases written after the vocabulary above, without its keywords. On first run the router got 5 of 10 right;
 # the misses were fixed by adding vocabulary to the profiles, so this set is no longer unseen. A set written by
-# someone other than the catalog's author is still needed for an honest accuracy figure (docs/SPECIALIZATIONS.md).
+# someone other than the catalog's author is still needed for an honest accuracy figure.
 PARAPHRASES: list[tuple[str, set[str]]] = [
     ("Our AWS invoice jumped, which teams are responsible?", {"cloud_finops_analyst", "cloud_infrastructure_analyst"}),
     ("Are people leaving the company faster than last year?", {"workforce_analytics_analyst"}),

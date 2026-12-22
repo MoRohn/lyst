@@ -3,7 +3,7 @@
 Working register for the eighth master prompt. It holds the repository assessment, what each pull request delivered
 (existing limitation, root cause, solution, tests, verified result, performance impact, remaining risks), and what is
 still open. Statements describe code on `main` plus the PR named. Other registers keep their scope:
-`docs/PLATFORM.md` (iteration 7), `docs/ENGINEERING_EXCELLENCE.md`, `docs/PRODUCT_EXCELLENCE.md`, `docs/GAPS.md`.
+`docs/GAPS.md`.
 
 Rohn's emphasis for this cycle: decision intelligence and scenario modeling; inference and resource optimization;
 continuous evaluation; operational autonomy and resilience. A sibling thread owns onboarding, domain packages, the

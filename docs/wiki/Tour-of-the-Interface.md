@@ -5,8 +5,7 @@ that rise over the page, the system typeface and motion that respects reduced-mo
 tokens drives every widget and chart, every screen is checked with WCAG 2.2 AA scanning, and layouts adapt to
 desktop, tablet and phone. Ids, codes and errors read in plain words.
 
-The interface is a Streamlit app that talks to the engine only over HTTP; it never opens a database
-([decision 0003](https://github.com/MoRohn/lyst/blob/main/docs/decisions/0003-streamlit-is-a-client.md)).
+The interface is a Streamlit app that talks to the engine only over HTTP; it never opens a database.
 
 ## Home
 

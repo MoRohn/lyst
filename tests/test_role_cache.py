@@ -63,3 +63,17 @@ def test_memberships_are_written_only_where_the_cache_is_forgotten():
     assert found == ["portability.py", "security/__init__.py"]
     for rel in found:
         assert "forget_roles()" in (SRC / rel).read_text()
+
+
+def test_undoing_an_import_forgets_the_roles_it_granted(seeded):
+    """The import rollback deletes memberships through a generic per-table sweep that no pattern can see; 1 of 9
+    agents in the agent-text ablation missed it. This pins it by behaviour."""
+    lyst, owner = seeded
+    sam = lyst.guard.create_user("sam@northwind.test", "Sam")
+    lyst.guard.add_member(owner, WS, sam.user_id, "viewer")
+    out = lyst.portability.export(owner, WS, passphrase="pass phrase here")
+    blob = lyst.portability.export_path(owner, WS, out["id"]).read_bytes()
+    lyst.portability.import_pack(owner, blob, passphrase="pass phrase here", workspace_id="copy", name="Copy")
+    assert lyst.guard.role(sam, "copy") == "viewer"
+    lyst.portability._remove("copy")  # noqa: SLF001 - the rollback an import runs when loading fails
+    assert lyst.guard.role(sam, "copy") is None

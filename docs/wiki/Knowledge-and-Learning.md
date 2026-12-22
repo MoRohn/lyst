@@ -42,7 +42,7 @@ search and pick from. **Brain › More › Graph** links datasets, metrics, term
 Any verdict can be withdrawn, which restores reuse. A **learning report** (`GET /learning`) counts verdicts, reuse,
 rule effect and memory health from stored records. Three scripted scenarios (reuse, dispute, withdraw) are in the
 evaluation baseline, so **CI fails if the learning loop stops working**
-([docs/LEARNING.md](https://github.com/MoRohn/lyst/blob/main/docs/LEARNING.md)).
+([src/lyst/learning.py](https://github.com/MoRohn/lyst/blob/main/src/lyst/learning.py)).
 
 ## One analyst, many specializations
 
@@ -51,7 +51,7 @@ and analytics, statistics and science, AI and ML, software, cloud and infrastruc
 operations, marketing and customer, media and information, scientific and industrial, emerging technology). They
 share one library of methods and verification rules, and a router picks the profiles a request needs. Each
 profile's representative task runs end to end on sample data in the test suite, which is **not the same as
-validation on your data** ([docs/SPECIALIZATIONS.md](https://github.com/MoRohn/lyst/blob/main/docs/SPECIALIZATIONS.md)).
+validation on your data** ([docs/GAPS.md](https://github.com/MoRohn/lyst/blob/main/docs/GAPS.md)).
 
 ## Testing its own methods
 
@@ -70,6 +70,6 @@ after another role approves**. Skill discovery reuses an existing skill before d
 **Runs** splits a goal written one job per line into branches. Builders run them in parallel as ordinary Lyst tasks;
 an independent Checker grades each attempt against requirements a program can fail; a failed branch is repaired at
 most three times, then escalated or merged. A graph edge that fails twice becomes a learned constraint on the
-planner ([docs/GRAPH_RUNS.md](https://github.com/MoRohn/lyst/blob/main/docs/GRAPH_RUNS.md)).
+planner ([src/lyst/graphs.py](https://github.com/MoRohn/lyst/blob/main/src/lyst/graphs.py)).
 
 **Next:** [Autonomy and automation](Autonomy-and-Automation.md)
