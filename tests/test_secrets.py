@@ -93,7 +93,10 @@ def test_env_file_refuses_secret_shaped_names(tmp_path, monkeypatch, caplog):
     env.write_text("LYST_LLM_TIER=economy\nLYST_OPENROUTER_API_KEY=sk-or-leak\nPG_PASSWORD=x\nLYST_OPENBAO_SECRET_ID=y\n")
     monkeypatch.setenv("LYST_ENV_FILE", str(env))
     for k in ("LYST_LLM_TIER", "LYST_OPENROUTER_API_KEY", "PG_PASSWORD", "LYST_OPENBAO_SECRET_ID"):
-        monkeypatch.delenv(k, raising=False)
+        # set, then removed: monkeypatch records only a variable that existed, so one load_env_file sets would
+        # otherwise outlive this test (LYST_LLM_TIER=economy leaked into the Home key sheet's default level)
+        monkeypatch.setenv(k, "unset")
+        monkeypatch.delenv(k)
     with caplog.at_level("WARNING"):
         load_env_file()
     import os

@@ -22,7 +22,7 @@ WORKLOADS = ("chat", "long_form", "structured", "extract", "classify", "reasonin
 
 DEFAULT_POOL: dict[str, Pool] = {
     "chat": "interactive", "long_form": "interactive", "structured": "interactive", "reasoning": "interactive",
-    "agent": "interactive", "extract": "background", "classify": "background", "embed": "background",
+    "agent": "interactive", "research": "interactive", "extract": "background", "classify": "background", "embed": "background",
     "enrich": "background",
 }
 
@@ -35,6 +35,9 @@ WORKLOAD_ROUTING: dict[str, dict] = {
     "long_form": {"provider": {"preferred_min_throughput": {"p50": 40, "p90": 20}}, "max_tokens": 8000},
     "structured": {"provider": {"preferred_min_throughput": {"p50": 40, "p90": 20}}, "max_tokens": 4000},
     "reasoning": {"max_tokens": 8000},
+    # a market-research answer from the web: the model searches (OpenRouter's web search tool), reads and writes a
+    # cited answer of a few paragraphs, so it is a long reply that waits on searches, not a quick one
+    "research": {"provider": {"preferred_min_throughput": {"p50": 40, "p90": 20}}, "max_tokens": 4000},
     "extract": {"max_tokens": 2000},
     "classify": {"max_tokens": 800},
     "enrich": {"max_tokens": 1500},

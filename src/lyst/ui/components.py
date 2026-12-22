@@ -357,6 +357,8 @@ def _badge(r: dict[str, Any], where: Any = st) -> None:
         where.badge("Needs your input", color="orange", icon=":material/help:")
     elif r.get("mode") == "conversation":  # a reply computed nothing, so it is never shown as verified
         where.badge("Reply", color="blue", icon=":material/chat:")
+    elif r.get("mode") == "research" and r["status"] == "complete":  # cited public sources, not checked figures
+        where.badge("Web research", color="blue", icon=":material/travel_explore:")
     elif level == "verified":
         where.badge("Verified", color="green", icon=":material/verified:")
     elif level:

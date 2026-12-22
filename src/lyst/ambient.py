@@ -74,7 +74,8 @@ def lifecycle(task: dict[str, Any], steps: list[dict[str, Any]] | None = None, e
     if status == "done":
         if outcome in (None, "complete"):
             talk = (result or {}).get("mode") == "conversation"  # a reply computed nothing, so it is not "verified"
-            return {"state": "Completed", "detail": "Replied" if talk else
+            web = (result or {}).get("mode") == "research"  # cited from the web, not computed and verified
+            return {"state": "Completed", "detail": "Replied" if talk else "Researched on the web" if web else
                     "Finished and verified" if outcome == "complete" else "Finished",
                     "source": "task.status=done"}
         return {"state": "Needs Attention", "detail": {"needs_input": "Needs your input", "unverified": "Finished but not verified"}

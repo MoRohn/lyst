@@ -228,6 +228,8 @@ def level_label(r: dict[str, Any]) -> str:
         return "Needs your input"
     if r.get("mode") == "conversation":
         return "Reply"
+    if r.get("mode") == "research" and r.get("status") == "complete":
+        return "Web research"
     return str((r.get("confidence") or {}).get("level") or "").capitalize()
 
 

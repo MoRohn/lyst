@@ -31,7 +31,7 @@ from ..config import LLMSettings
 from ..security import redact
 from ..store import Stores
 from . import policy
-from .gateway import CallRecord, Gateway, GatewayError
+from .gateway import CallRecord, CallResult, Gateway, GatewayError
 
 
 class LLMUnavailable(RuntimeError):
@@ -231,7 +231,8 @@ class LLMClient:
 
     def _chat(self, workspace_id: str, messages: list[dict[str, str]], *, purpose: str, task_id: str | None,
               json_mode: bool, max_tokens: int | None, workload: str, pool: str | None, on_delta=None,
-              stream_json: bool = False) -> str:
+              stream_json: bool = False, extra: dict | None = None, timeout_s: float | None = None,
+              full: bool = False):
         for gate in self.gates:
             reason = gate(workspace_id, task_id)
             if reason:
@@ -267,13 +268,44 @@ class LLMClient:
                     reasoning_for = lambda model, _w: policy.quick_reasoning(model, "quick")  # noqa: E731
                 r = self.gateway.complete(messages, models=models, workload=workload, tenant=workspace_id,
                                           pool=pool, json_mode=json_mode, max_tokens=max_tokens, reasoning_for=reasoning_for,
-                                          on_delta=on_delta, stream_json=stream_json)
+                                          on_delta=on_delta, stream_json=stream_json, extra=extra, timeout_s=timeout_s)
                 span.set_attribute("lyst.model", r.model)
-                return r.text
+                return r if full else r.text
         except GatewayError as exc:
             raise LLMUpstreamError(str(exc)) from exc
         except httpx.HTTPError as exc:
             raise LLMUpstreamError(f"{type(exc).__name__}: {exc}") from exc
+
+    # -- web research: OpenRouter's web search tool, for questions about the outside world --------------------------
+
+    def web_research_available(self, workspace_id: str) -> bool:
+        """Whether a question about markets, industries or the outside world may be researched on the web: the models
+        run through OpenRouter (its ``openrouter:web_search`` tool does the searching), a model is allowed for this
+        workspace, and the installation has not turned web research off (``LYST_WEB_RESEARCH=0``)."""
+        if self.settings.provider != "openrouter" or not self.allowed_for(workspace_id):
+            return False
+        return str(self._setting("LYST_WEB_RESEARCH", "1")).strip().lower() not in ("0", "off", "false", "no")
+
+    def research(self, workspace_id: str, messages: list[dict[str, str]], *, purpose: str = "research",
+                 task_id: str | None = None, max_tokens: int | None = None, max_results: int = 5,
+                 max_total_results: int = 20) -> CallResult:
+        """One answer written with OpenRouter's web search tool: the model searches as often as it needs (each search
+        at most ``max_results`` pages, ``max_total_results`` over the call), reads the results and answers. Returns
+        the whole ``CallResult``: ``raw`` holds the reply's ``url_citation`` annotations, the sources it used.
+        Consent, policy gates, budgets, redaction and accounting are the same as for any other call."""
+        if not self.web_research_available(workspace_id):
+            raise LLMPolicyBlocked("web research needs models through OpenRouter, allowed for this workspace")
+        tool = {"type": "openrouter:web_search",
+                "parameters": {"max_results": max_results, "max_total_results": max_total_results}}
+        self._local.task_id, self._local.purpose = task_id, purpose
+        self._local.step = obs.step_seq.get() if task_id else None
+        self._local.user_id = self._owner_of(task_id)
+        try:
+            return self._chat(workspace_id, messages, purpose=purpose, task_id=task_id, json_mode=False,
+                              max_tokens=max_tokens, workload="research", pool="interactive",
+                              extra={"tools": [tool]}, timeout_s=150.0, full=True)
+        finally:
+            self._local.user_id = None
 
     @property
     def embed_model(self) -> str | None:

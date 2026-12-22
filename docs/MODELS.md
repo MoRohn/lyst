@@ -15,6 +15,7 @@ alternative; with neither, Lyst runs on rules and templates and every number sti
 | `LYST_CATALOG_AUTO` | `0` stops the daily background refresh of OpenRouter's model list (air-gapped installations) |
 | `LYST_LLM_BASE_URL`, `LYST_LLM_MODEL` | A local server instead (Ollama `http://localhost:11434/v1`, llama.cpp, vLLM) |
 | `LYST_EMBED_MODEL` | An embedding model at the same provider (OpenRouter slug or a local model name). Turns on semantic search over documents and memory; the same external-provider policy and redaction apply |
+| `LYST_WEB_RESEARCH` | `0` turns off market research from the web. On by default with OpenRouter: a question about the outside world that no approved metric covers is answered with OpenRouter's web search tool (`openrouter:web_search`, the engine OpenRouter picks: the provider's own search or Exa), with cited sources. Each search adds OpenRouter's search price (about $0.005-$0.02) to the model's tokens |
 | `LYST_EXTERNAL_LLM_DEFAULT` | Whether new workspaces may use an external provider (on by default with OpenRouter) |
 | `LYST_AI_*` | Admission limits, same names and defaults as Acumane's `AI_GATEWAY_*` |
 
