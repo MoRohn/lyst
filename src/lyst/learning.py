@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Rohn Springfield
-"""Is Lyst getting better? One report, counted from stored records only (docs/LEARNING.md).
+"""Is Lyst getting better? One report, counted from stored records only.
 
 - **Answers**: the verdicts people gave, and how many analyses stand confirmed or disputed.
 - **Workflows**: how much work reuses a verified workflow, and which are held back and why (a person disputed an

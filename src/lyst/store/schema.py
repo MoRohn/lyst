@@ -1484,7 +1484,7 @@ CONTROL.append((
 
 # Harness lane (migrations 100-109): a frozen contract per task (goal, inputs, output, constraints, done_when), one
 # immutable change receipt per run, every classified failure, and the harness rules proposed from repeated failures.
-# A rule is proposed, then active only once a person approves it, and retired by a person (docs/HARNESS.md).
+# A rule is proposed, then active only once a person approves it, and retired by a person.
 CONTROL.append((
     100,
     """

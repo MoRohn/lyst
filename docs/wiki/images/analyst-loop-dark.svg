@@ -80,5 +80,5 @@
 <rect x="760" y="516" width="86" height="22" rx="11" fill="#10302C"/>
 <text x="803" y="531" font-size="12" font-weight="700" fill="#7FD4C2" text-anchor="middle">Project</text>
 <text x="858" y="531" font-size="12.5" font-weight="400" fill="#E6EDF0" text-anchor="start">build or automate; the Studio</text>
-<text x="740" y="600" font-size="11.5" font-weight="400" fill="#9AA8B1" text-anchor="start">Source: docs/ARCHITECTURE.md › The analyst loop</text>
+<text x="740" y="600" font-size="11.5" font-weight="400" fill="#9AA8B1" text-anchor="start">Source: docs/wiki/Architecture.md › The analyst loop</text>
 </svg>

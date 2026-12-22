@@ -4,7 +4,7 @@
 
     uv run python scripts/wiki_graphics.py        # writes docs/wiki/images/*.svg
 
-Every label comes from docs/ARCHITECTURE.md and the README; change the words there first, then here.
+Every label comes from docs/wiki/Architecture.md and the README; change the words there first, then here.
 """
 
 from __future__ import annotations
@@ -269,7 +269,7 @@ def analyst_loop(c) -> str:
         o.append(f'<rect x="{x0 + 20}" y="{yy - 15}" width="86" height="22" rx="11" fill="{c["brand_soft"]}"/>')
         o.append(t(x0 + 63, yy, a, 12, 700, "brand", "middle", c=c))
         o.append(t(x0 + 118, yy, b, 12.5, 400, "ink", c=c))
-    o.append(t(x0, 600, "Source: docs/ARCHITECTURE.md › The analyst loop", 11.5, 400, "muted", c=c))
+    o.append(t(x0, 600, "Source: docs/wiki/Architecture.md › The analyst loop", 11.5, 400, "muted", c=c))
     o.append("</svg>")
     return "\n".join(o)
 
