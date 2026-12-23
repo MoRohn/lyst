@@ -690,8 +690,10 @@ def computed_findings(cols: list[dict[str, Any]], rows: list[list[Any]]) -> list
     """Comparisons Lyst computes from the collected table itself: for each measure (the two ends of a range read as
     one), the best item (the highest, or the lowest where lower is better, such as a cost or churn), with any items
     tied with it, how far it is ahead of the next and the worst; then which item is best on most of the measures."""
-    from .visual import _measure_points  # noqa: PLC0415
+    from .visual import _measure_points, distinct_rows  # noqa: PLC0415
     from .visual import measures as measures_of
+
+    rows = distinct_rows(cols, rows)
 
     out: list[str] = []
     leads: dict[str, int] = {}

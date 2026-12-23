@@ -354,6 +354,29 @@ def _names(items: list[str]) -> str:
     return f"{len(items)} options"
 
 
+def distinct_rows(cols: list[dict[str, Any]], rows: list[list[Any]]) -> list[list[Any]]:
+    """The rows with each item's name made unique: two rows named alike ("Meta Lead Ads" for B2C and for B2B) take
+    the first text column that tells them apart ("Meta Lead Ads (B2B)"), else a number, so no two items are drawn on
+    one row of a chart or named twice in a title."""
+    names = [str(r[0]) for r in rows]
+    if len(set(n.lower() for n in names)) == len(names):
+        return rows
+    texts = [i for i, c in enumerate(cols) if i and c.get("kind") == "text" and c.get("name") not in ("source", "sources")]
+    out = [list(r) for r in rows]
+    groups: dict[str, list[int]] = {}
+    for k, n in enumerate(names):
+        groups.setdefault(n.lower(), []).append(k)
+    for idx in groups.values():
+        if len(idx) < 2:
+            continue
+        col = next((i for i in texts if len({str(rows[k][i] or "").strip().lower() for k in idx}) == len(idx)
+                    and all(str(rows[k][i] or "").strip() for k in idx)), None)
+        for n, k in enumerate(idx, 1):
+            extra = " ".join(str(rows[k][col]).split())[:40] if col is not None else str(n)
+            out[k][0] = f"{names[k]} ({extra})"
+    return out
+
+
 def _measure_points(m: dict[str, Any], rows: list[list[Any]]) -> list[tuple[str, float, float]]:
     """(item, low, high) for each row with a figure; a row with only one end uses it for both."""
     pts = []
@@ -379,6 +402,7 @@ def table_charts(cols: list[dict[str, Any]], rows: list[list[Any]]) -> tuple[lis
     tiles: list[tuple[str, str, str | None]] = []
     if not cols or not rows:
         return charts, tiles
+    rows = distinct_rows(cols, rows)
     label = cols[0]["label"]
     n_items = len({str(r[0]) for r in rows if r and r[0] is not None})
     years = all(_YEARISH.match(str(r[0]).strip()) for r in rows if r and r[0] is not None) and len(rows) >= 3
@@ -432,9 +456,11 @@ def table_charts(cols: list[dict[str, Any]], rows: list[list[Any]]) -> tuple[lis
             continue
         lead = (f"{named[0]} has the {most} {word}" if len(tied) == 1 else
                 f"{_names(named)} tie for the {most} {word}")
-        title = f"{lead} ({show(best[1], best[2])})"
+        bracketed = word.rstrip().endswith(")")  # "monthly price (2,500 contacts)": the figure follows a comma instead
+        title = f"{lead}, {show(best[1], best[2])}" if bracketed else f"{lead} ({show(best[1], best[2])})"
         if len(tied) < len(pts):
-            title += f"; {nick[worst[0]]} has the {'highest' if low else 'lowest'} ({show(worst[1], worst[2])})"
+            title += (f"; {nick[worst[0]]} has the {'highest' if low else 'lowest'}"
+                      + (f", {show(worst[1], worst[2])}" if bracketed else f" ({show(worst[1], worst[2])})"))
         xs = [p[0] for p in pts]
         if is_range:
             chart = {"type": "bar", "title": title, "x": xs, "format": kind, "range": True,
@@ -446,8 +472,10 @@ def table_charts(cols: list[dict[str, Any]], rows: list[list[Any]]) -> tuple[lis
             chart = ranked_bar(title, [(p[0], p[1]) for p in pts], kind, low_wins=low, unit=unit) or {}
             if chart and len(tied) > 1:
                 chart["highlight"] = tied
-        if unit and chart:
+        if unit and chart and not chart.get("horizontal"):  # a horizontal chart's y axis holds the names, not the unit
             chart["y_label"] = unit
+        elif chart:
+            chart.pop("y_label", None)
         if chart:
             charts.append(chart)
         ranked.append((len(pts) + 100, chart, tile))
@@ -459,7 +487,7 @@ def table_charts(cols: list[dict[str, Any]], rows: list[list[Any]]) -> tuple[lis
                            "y": [p[2] for p in order], "format": "percent", "highlight": order[0][0],
                            "parts_of_whole": True})
         elif not is_range and kind in ("currency", "number") and all(v > 0 for v in values) and 3 <= len(pts) <= 8 \
-                and re.search(r"\b(revenue|sales|spend|size|market|volume|units|shipments|users|subscribers|count)\b",
+                and not _PER_UNIT.search(f"{c.get('label', '')} {c.get('unit') or ''}") and re.search(r"\b(revenue|sales|spend|size|market|volume|units|shipments|users|subscribers|count)\b",
                               str(c.get("label", "")), re.I):
             share = share_chart(f"{best[0]} holds {best[2] / total:.0%} of the {word} listed",
                                 [(p[0], p[2]) for p in pts], kind)
@@ -470,6 +498,10 @@ def table_charts(cols: list[dict[str, Any]], rows: list[list[Any]]) -> tuple[lis
         if t not in tiles:
             tiles.append(t)
     return [ch for ch in charts if _drawable(ch)], tiles[:5]
+
+
+# a figure per something (revenue per subscriber, price per seat, an average): its parts make no whole to share out
+_PER_UNIT = re.compile(r"\b(?:per|each|average|avg|mean|median|rate|ratio|price|cost|arpu|cpa|cpc|cpm)\b|/", re.I)
 
 
 def _drawable(c: dict[str, Any]) -> bool:
@@ -494,6 +526,7 @@ def table_recommendation(cols: list[dict[str, Any]], rows: list[list[Any]]) -> s
     items, or no item stands out."""
     from .web_research import lower_is_better  # noqa: PLC0415
 
+    rows = distinct_rows(cols, rows)
     ranks: dict[str, list[float]] = {}
     leads: dict[str, list[str]] = {}
     names: list[str] = []
@@ -528,10 +561,8 @@ def table_recommendation(cols: list[dict[str, Any]], rows: list[list[Any]]) -> s
 
     if used == 1:
         return f"On these figures, go with {item}: it has the best {led[0]}." if led else None
-    if led and len(led) == used:
-        why = f"it is best on {join(led)}"
-    elif led:
-        why = f"it is best on {join(led)} and ranks best overall across {join(names)}"
+    if led:
+        why = f"it is best on {join(led)}" + (f" ({len(led)} of the {used} measures)" if len(led) < used else "")
     else:
         why = f"it ranks best overall across {join(names)}"
     return f"On these figures, go with {item}: {why}."

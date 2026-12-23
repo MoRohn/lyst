@@ -311,3 +311,26 @@ def test_researched_answers_think_at_a_low_effort_so_they_are_not_cut_off(monkey
     monkeypatch.setattr(catalog, "find", lambda m: infos.get(m))
     assert policy.bounded_reasoning("g/thinks") == {"effort": "low"}
     assert policy.bounded_reasoning("s/plain") is None and policy.bounded_reasoning("unknown/model") is None
+
+
+def test_rows_named_alike_stay_apart_and_per_unit_figures_get_no_share_donut():
+    # live, 2026-12-23 (run 2): "Meta Lead Ads" twice, told apart by a qualifier column, drew two ranges on one row
+    cols = [{"name": "ch", "label": "Channel", "kind": "text"}, {"name": "q", "label": "Qualifier", "kind": "text"},
+            {"name": "lo", "label": "CPA, low", "kind": "currency"}, {"name": "hi", "label": "CPA, high", "kind": "currency"},
+            {"name": "rps", "label": "Revenue per subscriber", "kind": "currency"}]
+    rows = [["Meta Lead Ads", "B2C", 1.5, 5, 10], ["Meta Lead Ads", "B2B", 4, 9, 20], ["Organic", None, 0, 0, 48.76],
+            ["Podcast reads", None, 8, 15, 5]]
+    charts, tiles = V.table_charts(cols, rows)
+    assert charts[0]["x"] == ["Organic", "Meta Lead Ads (B2C)", "Meta Lead Ads (B2B)", "Podcast reads"]
+    assert not any(c["type"] == "donut" for c in charts)  # a share of a per-subscriber figure means nothing
+    assert V.table_recommendation(cols, rows) == "On these figures, go with Organic: it is best on CPA and revenue per subscriber."
+
+
+def test_a_measure_with_brackets_in_its_name_gets_no_second_pair_of_brackets():
+    cols = [{"name": "p", "label": "Platform", "kind": "text"},
+            {"name": "price", "label": "Monthly price (2,500 contacts)", "kind": "currency"},
+            {"name": "rating", "label": "Deliverability rating (out of 5)", "kind": "number", "unit": "stars"}]
+    rows = [["Brevo", 25, 4.5], ["Klaviyo", 45, 5], ["Mailchimp", 60, 3]]
+    charts, _ = V.table_charts(cols, rows)
+    assert charts[0]["title"] == ("Brevo has the lowest monthly price (2,500 contacts), $25; Mailchimp has the highest, $60")
+    assert "((" not in charts[1]["title"] and ") (" not in charts[1]["title"]
