@@ -382,10 +382,84 @@ def latest(runtime_db, actor, ws: str, task_id: str | None, *, minutes: int = 18
             "table": (sup.get("research_data") or {}).get("table") or sup.get("web_table")}
 
 
+# words that say how to present or what to do, not what about: "create a new visual report" names no subject
+_ASK_WORDS = set("""
+a about above add after again all also an analyse analysis analyze and any are as ask at based be below build but by can
+chart charted charts compare compile compute could create data dataset deck detail details do does done earlier each
+figure figures find focus focused focusing for from full generate get give graph graphic graphical graphically graphs have
+how i illustrate illustrated illustrative in infographic info information instead into is it its just keep let like list
+make me more my new next now of on one only or other our out over pdf please plot plots polished presentation produce
+put rather redo report reports research researched retrieve same save see short shorter show showing slide slides so some
+source sources summarise summarised summarize summarized summary table than that the them then these this those to top up
+us use version visual visualise visualize visuals want was we what which with would you your
+""".split())
+_WORD = re.compile(r"[a-z][a-z0-9'-]{2,}")
+_BACK_WORDS = re.compile(r"\b(?:the|these|those|their|its|this|that|each|both|same)\s+(?:\w+\s+){0,2}(?:providers?|"
+                         r"channels?|companies|company|vendors?|brands?|players?|options?|items?|competitors?|markets?|"
+                         r"platforms?|services?|products?|countries|regions?|segments?|ones?|list|figures|data|results?|"
+                         r"answer|report|research)\b|\b(?:them|they|it)\b", re.I)
+
+
+def _stem(w: str) -> str:
+    w = w.lower().strip("'-")
+    for suf in ("ies", "es", "s"):
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            return w[:-len(suf)] + ("y" if suf == "ies" else "")
+    return w
+
+
+def _vocab(parent: dict[str, Any]) -> set[str]:
+    parts = [parent.get("question") or "", parent.get("answer") or ""]
+    for b in parent.get("explanation") or []:
+        if isinstance(b, dict):
+            parts += [b.get("heading") or "", b.get("text") or "", " ".join(map(str, b.get("items") or []))]
+    t = parent.get("table") or {}
+    parts.append(str(t.get("title") or ""))
+    parts += [f"{c.get('label', '')} {c.get('name', '')} {c.get('unit') or ''}" for c in t.get("columns") or []]
+    parts += [" ".join(str(v) for v in r if isinstance(v, str)) for r in t.get("rows") or []]
+    return {_stem(w) for w in _WORD.findall(" ".join(parts).lower().replace("_", " "))}
+
+
+def new_subject(text: str, parent: dict[str, Any]) -> list[str]:
+    """The words of a follow-up that name a subject the earlier answer and its table never covered ("products and
+    service names" after a table of channels); empty when it only asks for the same figures shown another way."""
+    seen = _vocab(parent)
+    out: list[str] = []
+    for w in _WORD.findall((text or "").lower()):
+        st = _stem(w)
+        if w in _ASK_WORDS or st in _ASK_WORDS or st in seen or st in out:
+            continue
+        out.append(st)
+    return out
+
+
+def relation(text: str, parent: dict[str, Any]) -> str:
+    """How a follow-up relates to the earlier research answer: "same" (its figures again, another way: reuse the
+    checked table), "focus" (a new focus on the same subject, such as the providers' products: collect new figures with
+    the earlier answer as context) or "new" (a question of its own that does not refer back: researched on its own)."""
+    fresh = new_subject(text, parent)
+    if not fresh:
+        return "same"
+    if _REFERS_BACK.search(text or "") or _BACK_WORDS.search(text or "") or len(fresh) < 3:
+        return "focus"
+    return "new"
+
+
+_SUMMARY = re.compile(r"\b(?:summar\w*|short(?:er)?|brief(?:er|ly)?|concise|condensed?|one[- ]pag\w*|tl;?dr|key points|"
+                      r"high[- ]level|at a glance|quick(?: version| view)?|less (?:text|detail|wordy)|simpler|simplif\w*)\b",
+                      re.I)
+
+
+def wants_summary(text: str) -> bool:
+    """Whether the request asks for a shorter, summarised result rather than the full report."""
+    return bool(_SUMMARY.search(text or ""))
+
+
 def data_understanding(text: str, parent: dict[str, Any]) -> dict[str, Any]:
     return {**understanding(text, method="rules", why=f"This follows the web research answer to \u201c{parent['question']}\u201d, "
                                                      "so Lyst collected the figures from its sources."),
-            "intent": "research_data", "parent": parent}
+            "intent": "research_data", "parent": parent, "relation": relation(text, parent),
+            "focus": new_subject(text, parent)[:8], "summarized": wants_summary(text)}
 
 
 def _earlier_text(parent: dict[str, Any]) -> str:
@@ -484,7 +558,11 @@ def build(ctx) -> dict[str, Any]:
                 {"role": "user", "content": untrusted("earlier_answer", _earlier_text(parent)) + "\n"
                  + untrusted("user_request", u["question"])}]
     base = {"parent": parent["task_id"], "searched_at": today, "sources": list(parent.get("sources") or [])}
-    if parent.get("table") and not _WANTS_MORE.search(u["question"]):
+    if u.get("relation") == "focus" or (u.get("focus") and u.get("relation") != "same"):
+        # "the products and service names from the providers": figures the earlier table does not hold, so they are
+        # collected afresh around that focus, with the earlier answer as context (never the earlier table again)
+        messages[0]["content"] += FOCUS_ADDENDUM.format(focus=", ".join(u.get("focus") or []))
+    elif parent.get("table") and not _WANTS_MORE.search(u["question"]):
         # the earlier answer already carries its figures, checked: saved and charted as they are, with no new call
         t = parent["table"]
         got = {"title": t["title"], "summary": parent["answer"], "findings": [], "columns": t["columns"],
@@ -521,6 +599,13 @@ def build(ctx) -> dict[str, Any]:
         return {**base, "ok": False, "error": "the sources did not give figures that could be put in a table"
                 + ("" if got else " (the model did not return a table)")}
     return _with_report(_save(base, got, shaped[0], shaped[1], srcs, ctx, parent, today, csv_bytes), ctx, parent)
+
+
+FOCUS_ADDENDUM = (
+    "\nThe request asks for a different focus from the earlier answer's figures (it names: {focus}). Build the table "
+    "around what the request asks for, not around the earlier answer's figures: one row per thing it asks about (for "
+    "example each provider's named products or services), with the figures sources state for each (prices, users, "
+    "shares, ratings, sizes, launch years); at least one column of figures. Search again for it.")
 
 
 _WANTS_MORE = re.compile(r"\b(?:more|other|additional|new|different|also|plus|instead)\b.{0,30}\b(?:data|figures|"
@@ -664,6 +749,10 @@ def _blocks_of(got: dict[str, Any]) -> list[dict[str, Any]]:
     return out[:6]
 
 
+SUMMARY_ADDENDUM = ("\nThe asker wants it summarized: a summary of two sentences at most, two sections at most, each a "
+                    "short list of up to three items, two recommendations at most and one limitation.")
+
+
 def _with_report(out: dict[str, Any], ctx, parent: dict[str, Any]) -> dict[str, Any]:
     """When the follow-up asks for a report, write one around the table: Lyst's own comparisons always, the model's
     analysis when a model answers (one call, no web search), else the earlier answer's sections as they are."""
@@ -678,7 +767,10 @@ def _with_report(out: dict[str, Any], ctx, parent: dict[str, Any]) -> dict[str, 
                               "recommendations": [], "limitations": [], "by": None}
     material = (_earlier_text(parent) + "\n\nTable: " + str(out.get("title")) + "\n" + _table_text(cols, rows)
                 + "\n\nComputed by Lyst from the table:\n" + "\n".join(f"- {f}" for f in figures))
-    messages = [{"role": "system", "content": REPORT_PROMPT.format(today=date.today().isoformat())},
+    prompt = REPORT_PROMPT.format(today=date.today().isoformat())
+    if u.get("summarized"):
+        prompt += SUMMARY_ADDENDUM
+    messages = [{"role": "system", "content": prompt},
                 {"role": "user", "content": untrusted("report_material", material) + "\n"
                  + untrusted("user_request", u["question"])}]
     try:
@@ -687,11 +779,17 @@ def _with_report(out: dict[str, Any], ctx, parent: dict[str, Any]) -> dict[str, 
     except (LLMUnavailable, AttributeError) as exc:
         report["error"] = str(exc)[:200]
         got = None
+    if u.get("summarized"):
+        report["sections"], report["computed"] = report["sections"][:2], figures[:3]
     if isinstance(got, dict) and (sections := _blocks_of(got)):
+        if u.get("summarized"):
+            sections = sections[:2]
         report |= {"title": " ".join(str(got.get("title") or report["title"] or "").split())[:140] or report["title"],
                    "summary": str(got.get("summary") or "").strip() or report["summary"], "sections": sections,
-                   "recommendations": [str(x).strip() for x in got.get("recommendations") or [] if str(x).strip()][:4],
-                   "limitations": [str(x).strip() for x in got.get("limitations") or [] if str(x).strip()][:4],
+                   "recommendations": [str(x).strip() for x in got.get("recommendations") or []
+                                       if str(x).strip()][:2 if u.get("summarized") else 4],
+                   "limitations": [str(x).strip() for x in got.get("limitations") or []
+                                   if str(x).strip()][:1 if u.get("summarized") else 4],
                    "by": "model"}
     return out | {"report": report}
 
@@ -735,7 +833,8 @@ def data_result(ctx) -> dict[str, Any]:
             "charts, table and sources.")})
     else:
         if w.get("findings"):
-            explanation.append({"kind": "bullets", "heading": "What the figures show", "items": w["findings"]})
+            explanation.append({"kind": "bullets", "heading": "What the figures show",
+                                "items": w["findings"][:3 if u.get("summarized") else 5]})
         explanation.append({"kind": "text", "heading": "The data", "text": saved + " The PDF, slides and workbook "
                             "downloads carry the charts, the table and the sources as a report."})
     evidence = [f"[{x['n']}] {x['title']}" + (f" ({x['domain']})" if x.get("domain") and x["domain"] not in x["title"] else "")
@@ -770,6 +869,6 @@ def data_result(ctx) -> dict[str, Any]:
     return out
 
 
-__all__ = ["DATA_PROMPT", "PROMPT", "asks", "blocks", "build", "charts_of", "data_result", "data_understanding", "domain",
+__all__ = ["DATA_PROMPT", "new_subject", "relation", "wants_summary", "PROMPT", "asks", "blocks", "build", "charts_of", "data_result", "data_understanding", "domain",
            "computed_findings", "figures_block", "lower_is_better", "follows_up", "latest", "result", "run", "sources_of", "table_of",
            "understanding", "wants_report"]

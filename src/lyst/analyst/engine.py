@@ -217,7 +217,9 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         lowered = text.lower()
         named = any(n and n.lower() in lowered for d in s.data.catalog(ctx.actor, ctx.workspace_id)
                     for n in (d["name"], d["name"].replace("_", " "), d.get("title")))
-        if parent and not named:  # "chart the pnl dataset" is about that dataset, whatever came before
+        # "chart the pnl dataset" is about that dataset, whatever came before; and a request with a subject of its own
+        # that does not refer back ("make a visual report on EV sales in Europe") is a new question, not this one's data
+        if parent and not named and research_mod.relation(text, parent) != "new":
             return research_mod.data_understanding(text, parent)
     if not resolved["ambiguous"] and not ctx.request.get("workflow") and close_mod.asks_for_close(text):
         # "Run the month-end close checks" / "Does the P&L tie to the ledger?" checks a period's data (close.py)

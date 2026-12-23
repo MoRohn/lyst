@@ -490,7 +490,9 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
                     Paragraph(e(_stamp(result, task, level=False)), small)]], colWidths=[pill, width - pill], hAlign="LEFT")
     badge.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), col(tone)), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                                ("LEFTPADDING", (1, 0), (1, 0), 8)]))
-    story += [badge, Spacer(1, 6), Paragraph(av.TITLES["answer"].upper(), kicker), Paragraph(e(result.get("answer", "")), headline)]
+    story += [badge, Spacer(1, 6)]
+    at_top = len(story)  # a graphical report's tiles and charts go here, under the title, before the words
+    story += [Paragraph(av.TITLES["answer"].upper(), kicker), Paragraph(e(result.get("answer", "")), headline)]
     story += [Paragraph(e(line), base) for line in av.explanation_lines(result)]
     if result.get("brief") and result["brief"] != result.get("answer"):
         story.append(Paragraph(e(result["brief"]), base))
@@ -502,6 +504,7 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
         box.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), col("#FFF4E0")), ("BOX", (0, 0), (-1, -1), 0.5, col(WARN))]))
         story += [Spacer(1, 6), box]
     vis = result.get("visual") or {}
+    visual_block: list = []
     if vis.get("kpis"):  # a graphical report: the headline figures as tiles, then every chart with what to notice
         kp = vis["kpis"][:5]
         tw = width / len(kp)
@@ -513,7 +516,7 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
                                    ("LINEBEFORE", (1, 0), (-1, -1), 2, colors.white),
                                    ("LINEABOVE", (0, 0), (-1, 0), 2, col(ACCENT)),
                                    ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
-        story += [Spacer(1, 8), tiles]
+        visual_block += [tiles, Spacer(1, 4)]
     if vis.get("slides"):
         notes = {st_.get("chart"): st_.get("notes") or [] for st_ in vis["slides"]}
         for i, c in enumerate(charts):
@@ -521,8 +524,9 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
                 min(78 * mm, 18 * mm + 9 * mm * len(c["x"])) if c.get("horizontal") and not c.get("series") else 78 * mm)
             block = [drawing(c, width, tall), Spacer(1, 3)]
             block += bullets(notes.get(i) or [], small) or [Paragraph(e(av.chart_alt(c)), small)]
-            story += [Spacer(1, 10), KeepTogether(block + [Spacer(1, 4)])]
+            visual_block += [Spacer(1, 6), KeepTogether(block + [Spacer(1, 4)])]
         charts = []
+    story[at_top:at_top] = visual_block
     if ml := av.model_lines(result):
         story += section("model") + bullets(ml)
     if result.get("evidence"):

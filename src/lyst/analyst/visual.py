@@ -39,6 +39,7 @@ _VISUAL_REPORT = re.compile(
     r"(?:\w+ ){0,2}(?:charts?|graphs?|visuals?|visualizations?|plots?)\b"
     r"|\b(?:charts?|graphs?|plots?|visuals?)\b[^.?!]{0,30}\b(?:report|briefing|summary|overview)\b",
     re.I)
+_SHORT = re.compile(r"\b(?:summar\w*|short(?:er)?|brief|concise|one[- ]pag\w*|at a glance|key points|high[- ]level)\b", re.I)
 _DASHBOARD = re.compile(r"\b(dashboards?|scorecards?)\b", re.I)
 
 
@@ -447,7 +448,8 @@ def apply(ctx, out: dict[str, Any]) -> dict[str, Any]:
     for ch in extra + own:
         if not any(_same(ch, k) for k in charts):
             charts.append(ch)
-    charts = charts[:8]
+    # "summarized": the few charts that carry the answer, not every view
+    charts = charts[:4 if u.get("summarized") or _SHORT.search(str(u.get("question") or "")) else 8]
     out["charts"] = charts
     title = str(u.get("question") or out.get("question") or "")
     slides = [{"title": ch["title"], "chart": i, "notes": _notes(ch)} for i, ch in enumerate(charts)]
