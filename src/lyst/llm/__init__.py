@@ -232,7 +232,7 @@ class LLMClient:
     def _chat(self, workspace_id: str, messages: list[dict[str, str]], *, purpose: str, task_id: str | None,
               json_mode: bool, max_tokens: int | None, workload: str, pool: str | None, on_delta=None,
               stream_json: bool = False, extra: dict | None = None, timeout_s: float | None = None,
-              full: bool = False):
+              full: bool = False, whole: bool = False):
         for gate in self.gates:
             reason = gate(workspace_id, task_id)
             if reason:
@@ -268,7 +268,8 @@ class LLMClient:
                     reasoning_for = lambda model, _w: policy.quick_reasoning(model, "quick")  # noqa: E731
                 r = self.gateway.complete(messages, models=models, workload=workload, tenant=workspace_id,
                                           pool=pool, json_mode=json_mode, max_tokens=max_tokens, reasoning_for=reasoning_for,
-                                          on_delta=on_delta, stream_json=stream_json, extra=extra, timeout_s=timeout_s)
+                                          on_delta=on_delta, stream_json=stream_json, extra=extra, timeout_s=timeout_s,
+                                          whole=whole)
                 span.set_attribute("lyst.model", r.model)
                 return r if full else r.text
         except GatewayError as exc:
@@ -303,7 +304,7 @@ class LLMClient:
         try:
             return self._chat(workspace_id, messages, purpose=purpose, task_id=task_id, json_mode=False,
                               max_tokens=max_tokens, workload="research", pool="interactive",
-                              extra={"tools": [tool]}, timeout_s=150.0, full=True)
+                              extra={"tools": [tool]}, timeout_s=240.0, full=True, whole=True)
         finally:
             self._local.user_id = None
 
