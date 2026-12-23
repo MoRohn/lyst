@@ -431,8 +431,9 @@ def test_a_report_request_writes_a_report_around_the_charts(on_openrouter):
     assert heads == ["What the figures show", "Cost", "Retention", "Recommendations", "Limits of the evidence",
                      "Method and data"]
     computed = r["explanation"][0]["items"]
-    assert computed[0].startswith("Cost per retained subscriber: Paid social is highest at $95, 2.1\u00d7 the next "
-                                  "(Search, $45); Email newsletter is lowest at $18")
+    # a cost is better lower: the cheapest channel is named best
+    assert computed[0].startswith("Cost per retained subscriber (lower is better): Email newsletter is best at $18, "
+                                  "2.5\u00d7 less than the next (Search, $45); Paid social is worst at $95")
     assert computed[1].startswith("12-month retention: Email newsletter is highest at 62%, 2.9\u00d7 the next")
     assert r["explanation"][3]["kind"] == "numbered" and len(r["charts"]) == 2 and r["tables"]
     assert r["supporting"]["research_data"]["report"]["by"] == "model"
@@ -440,7 +441,7 @@ def test_a_report_request_writes_a_report_around_the_charts(on_openrouter):
     # no new web search for the report: one plain model call over the table and its sources
     assert sum(1 for b in bodies if b.get("tools")) == n_research
     sent = [b for b in bodies if "Write a short report" in b["messages"][0]["content"]][-1]
-    assert "Paid social is highest at $95" in sent["messages"][1]["content"]
+    assert "Email newsletter is best at $18" in sent["messages"][1]["content"]
     assert wr.wants_report("create a report with the graphs") and not wr.wants_report("Chart this data")
 
 
@@ -454,3 +455,23 @@ def test_a_report_still_answers_when_no_model_writes_it(on_openrouter):
     assert r["supporting"]["research_data"]["dataset"]
     check = next(c for c in r["confidence"]["checks"] if c["name"] == "report written")
     assert not check["passed"]
+
+
+def test_a_report_on_a_report_keeps_the_question_first_researched(on_openrouter):
+    app, owner, bodies, _ = on_openrouter
+    ask(app, owner, ASKED)
+    first = ask(app, owner, "Save this data and make a report")["result"]
+    assert first["supporting"]["research_data"]["question"] == ASKED
+    ask(app, owner, "Make a report again")
+    sent = [b for b in bodies if "Write a short report" in b["messages"][0]["content"]][-1]
+    assert "Earlier question: " + ASKED in sent["messages"][1]["content"]
+
+
+def test_churn_and_cost_rank_lower_as_better():
+    from lyst.analyst import web_research as wr
+
+    cols = [{"name": "channel", "label": "Channel", "kind": "text"},
+            {"name": "churn_impact", "label": "Churn impact", "kind": "percent"}]
+    got = wr.computed_findings(cols, [["Mobile app", -0.15], ["Email", -0.24]])
+    assert got[0].startswith("Churn impact (lower is better): Email is best at -24%")
+    assert not wr.lower_is_better({"label": "Paid conversion rate", "name": "rate", "kind": "percent"})

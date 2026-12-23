@@ -373,7 +373,9 @@ def latest(runtime_db, actor, ws: str, task_id: str | None, *, minutes: int = 18
     if not isinstance(r, dict) or r.get("status") != "complete" or r.get("mode") != "research":
         return None
     sup = r.get("supporting") or {}
-    return {"task_id": rows[0]["id"], "question": r.get("question") or "", "answer": r.get("answer") or "",
+    # a follow-up's answer (saved data, a report) keeps the question first researched, so the next one builds on it
+    question = (sup.get("research_data") or {}).get("question") or r.get("question") or ""
+    return {"task_id": rows[0]["id"], "question": question, "answer": r.get("answer") or "",
             "explanation": r.get("explanation") or [], "sources": sup.get("web_sources") or [],
             "table": (sup.get("research_data") or {}).get("table") or sup.get("web_table")}
 
@@ -588,33 +590,55 @@ def _fmt(v: float, kind: str, unit: str | None = None) -> str:
     return t + (f" {unit}" if unit and len(unit) <= 24 else "")
 
 
+_LOWER_BETTER = re.compile(r"\b(?:cost|costs|cpa|cac|cpm|cpc|price|spend|expense|churn|attrition|cancel\w*|bounce|"
+                           r"drop[- ]?off|loss|latency|wait|time to)\b", re.I)
+
+
+def lower_is_better(col: dict[str, Any]) -> bool:
+    """Whether a smaller figure is the better one in this column: a cost, a price, churn, a drop-off."""
+    return bool(_LOWER_BETTER.search(" ".join(str(col.get(k) or "") for k in ("label", "name", "unit")).replace("_", " ")))
+
+
 def computed_findings(cols: list[dict[str, Any]], rows: list[list[Any]]) -> list[str]:
-    """Comparisons Lyst computes from the collected table itself: for each figure column, the highest item, how far
-    it is ahead of the next and the lowest; then which item leads most of the measures."""
+    """Comparisons Lyst computes from the collected table itself: for each figure column, the best item (the highest,
+    or the lowest where lower is better, such as a cost or churn), how far it is ahead of the next and the worst; then
+    which item is best on most of the measures."""
     out: list[str] = []
     leads: dict[str, int] = {}
     measures = 0
     for i, c in enumerate(cols):
         if i == 0 or c["kind"] == "text":
             continue
-        pts = sorted(((str(r[0]), float(r[i])) for r in rows if isinstance(r[i], (int, float))), key=lambda p: -p[1])
+        low_wins = lower_is_better(c)
+        pts = sorted(((str(r[0]), float(r[i])) for r in rows if isinstance(r[i], (int, float))),
+                     key=lambda p: p[1] if low_wins else -p[1])
         if len(pts) < 2:
             continue
         measures += 1
         (top, tv), (nxt, nv), (low, lv) = pts[0], pts[1], pts[-1]
         leads[top] = leads.get(top, 0) + 1
-        line = f"{c['label']}: {top} is highest at {_fmt(tv, c['kind'], c.get('unit'))}"
-        if tv > 0 and nv > 0 and tv / nv >= 1.1:
-            line += f", {tv / nv:.1f}\u00d7 the next ({nxt}, {_fmt(nv, c['kind'], c.get('unit'))})"
-        elif nv != tv:
-            line += f", ahead of {nxt} ({_fmt(nv, c['kind'], c.get('unit'))})"
-        if len(pts) > 2 or low != nxt:
-            line += f"; {low} is lowest at {_fmt(lv, c['kind'], c.get('unit'))}"
+        f = lambda v, c=c: _fmt(v, c["kind"], c.get("unit"))  # noqa: E731
+        if low_wins:
+            line = f"{c['label']} (lower is better): {top} is best at {f(tv)}"
+            if tv > 0 and nv > 0 and nv / tv >= 1.1:
+                line += f", {nv / tv:.1f}\u00d7 less than the next ({nxt}, {f(nv)})"
+            elif nv != tv:
+                line += f", ahead of {nxt} ({f(nv)})"
+            if len(pts) > 2 or low != nxt:
+                line += f"; {low} is worst at {f(lv)}"
+        else:
+            line = f"{c['label']}: {top} is highest at {f(tv)}"
+            if tv > 0 and nv > 0 and tv / nv >= 1.1:
+                line += f", {tv / nv:.1f}\u00d7 the next ({nxt}, {f(nv)})"
+            elif nv != tv:
+                line += f", ahead of {nxt} ({f(nv)})"
+            if len(pts) > 2 or low != nxt:
+                line += f"; {low} is lowest at {f(lv)}"
         out.append(line + f" ({len(pts)} items with a figure).")
     if measures >= 2 and leads:
         best, n = max(leads.items(), key=lambda kv: kv[1])
         if n >= 2:
-            out.append(f"{best} leads {n} of the {measures} measures compared.")
+            out.append(f"{best} is best on {n} of the {measures} measures compared.")
     return out[:8]
 
 
@@ -736,6 +760,7 @@ def data_result(ctx) -> dict[str, Any]:
                        + (rep.get("error") or "no reply")})
     out["supporting"]["research_data"] = {"parent_task": w.get("parent"), "dataset": w.get("dataset"),
                                           "version": w.get("saved"),
+                                          "question": u["parent"].get("question"),
                                           "report": ({"title": rep.get("title"), "by": rep.get("by")} if rep else None),
                                           "table": {"title": w["title"], "columns": cols, "rows": rows}}
     if w.get("dataset"):
@@ -744,5 +769,5 @@ def data_result(ctx) -> dict[str, Any]:
 
 
 __all__ = ["DATA_PROMPT", "PROMPT", "asks", "blocks", "build", "charts_of", "data_result", "data_understanding", "domain",
-           "computed_findings", "figures_block", "follows_up", "latest", "result", "run", "sources_of", "table_of",
+           "computed_findings", "figures_block", "lower_is_better", "follows_up", "latest", "result", "run", "sources_of", "table_of",
            "understanding", "wants_report"]
