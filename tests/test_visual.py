@@ -114,8 +114,9 @@ def test_web_research_asked_as_slides_charts_its_figures_as_a_story(on_openroute
     t = ask(app, owner, "Make a slide deck on " + ASKED[0].lower() + ASKED[1:])
     r = t["result"]
     assert r["mode"] == "research" and r["visual"]["format"] == "slides"
-    assert [c["title"] for c in r["charts"]] == ["Email has the lowest cost per acquisition at $12",
-                                                 "Email has the highest 12-month retention at 70%"]
+    assert [c["title"] for c in r["charts"]] == [
+        "Email has the lowest cost per acquisition ($12); Social has the highest ($58)",
+        "Email has the highest 12-month retention (70%); Social has the lowest (30%)"]
     assert r["charts"][0]["x"] == ["Email", "Search", "Social"] and r["charts"][0]["highlight"] == "Email"
     # the research prompt asked for a full figures table, because slides were asked for
     assert "slides or a graphical report" in [b for b in bodies if b.get("tools")][-1]["messages"][0]["content"]
@@ -181,3 +182,88 @@ def test_a_new_question_after_research_is_researched_on_its_own(on_openrouter): 
     caps = [s["capability"] for s in app.runtime.trace(owner, t["id"])["steps"]]
     assert "web_research" in caps and "research_data" not in caps
     assert t["result"]["question"].startswith("Make a visual report on electric vehicle")
+
+
+# a real research table as it comes back (live, 2026-12-23): ranges as low/high columns, a measure only one
+# item reports, ties at zero, a notes column
+MESSY_COLS = [{"name": "channel", "label": "Acquisition channel", "kind": "text"},
+              {"name": "cps_low", "label": "Cost per subscriber, low", "kind": "currency", "unit": "USD"},
+              {"name": "cps_high", "label": "Cost per subscriber, high", "kind": "currency", "unit": "USD"},
+              {"name": "open_low", "label": "First-30-day open rate (low)", "kind": "percent"},
+              {"name": "open_high", "label": "First-30-day open rate (high)", "kind": "percent"},
+              {"name": "retention", "label": "90-day retention", "kind": "percent"},
+              {"name": "notes", "label": "Notes", "kind": "text"},
+              {"name": "source", "label": "Source", "kind": "text"}]
+MESSY_ROWS = [["Organic newsletter swaps", 0, 0, None, None, 0.62, "free", "1"],
+              ["Referral program (digital rewards)", 0, 0, None, None, 0.7, "", "2"],
+              ["Meta Lead Ads / TikTok Spark Ads", 1, 2.5, None, None, 0.35, "", "3"],
+              ["beehiiv Boosts (network offers)", 1.6, 2.4, None, None, 0.4, "", "1"],
+              ["SparkLoop / beehiiv Boosts (all-in)", 2, 3.5, 0.35, 0.45, 0.55, "", "2"],
+              ["Referral program (physical rewards)", 5, 20, None, None, 0.66, "", "4"],
+              ["Sponsored placements / podcast host reads", 6, 15, None, None, 0.5, "", "4"],
+              ["LinkedIn lead-gen ads (B2B)", 15, 40, None, None, None, "", "5"],
+              ["Direct paid-subscriber acquisition", 20, 80, None, None, 0.8, "", "5"]]
+
+
+def test_a_messy_research_table_makes_one_range_chart_per_range_and_no_one_bar_charts():
+    charts, tiles = V.table_charts(MESSY_COLS, MESSY_ROWS)
+    titles = [c["title"] for c in charts]
+    # the two ends of the cost range are one range chart, not two near-identical bar charts
+    assert len(charts) == 2 and charts[0]["range"] and charts[0]["series"][0]["name"] == "Low end"
+    assert titles[0] == ("Organic newsletter swaps and Referral program (digital rewards) tie for the lowest cost per "
+                         "subscriber ($0); Direct paid-subscriber acquisition has the highest ($20–$80)")
+    assert charts[0]["highlight"] == ["Organic newsletter swaps", "Referral program (digital rewards)"]
+    # the open rate only one item reports is a tile, not a one-bar chart
+    assert not any("open rate" in t for t in titles)
+    # tiles lead with the figure, then what it is, then who holds it; no item repeated as two tiles of one range
+    assert tiles[0] == ("Lowest cost per subscriber", "$0", "Organic newsletter swaps and Referral program (digital rewards)")
+    assert ("First-30-day open rate", "35%–45%", "Only SparkLoop / beehiiv Boosts (all-in) has a figure") in tiles
+    assert len({t[0] for t in tiles}) == len(tiles) == 3
+    # the slide notes read the range as a range
+    assert V._notes(charts[0])[0] == "Organic newsletter swaps: $0"
+
+
+def test_ranges_with_other_names_pair_up_and_unrelated_columns_do_not():
+    cols = [{"name": "x", "label": "Tool", "kind": "text"},
+            {"name": "a", "label": "Low price", "kind": "currency"}, {"name": "b", "label": "High price", "kind": "currency"},
+            {"name": "c", "label": "Seats (min)", "kind": "number"}, {"name": "d", "label": "Seats (max)", "kind": "number"},
+            {"name": "e", "label": "Time to value", "kind": "number"}, {"name": "f", "label": "Rating", "kind": "number"}]
+    got = [(m["label"], m["lo"], m["hi"]) for m in V.measures(cols)]
+    assert got == [("Price", 1, 2), ("Seats", 3, 4), ("Time to value", 5, 5), ("Rating", 6, 6)]
+
+
+def test_every_chart_drawn_has_points_and_a_figure_that_is_not_zero():
+    cols = MESSY_COLS[:3]
+    rows = [["A", 0, 0], ["B", 0, 0], ["C", 0, 0]]
+    assert V.table_charts(cols, rows)[0] == []
+
+
+def test_a_recommendation_slide_leads_with_a_recommendation_computed_from_the_figures(on_openrouter):  # noqa: F811
+    app, owner, _, replies = on_openrouter
+    fig = {"title": "Newsletter growth channels", "columns": MESSY_COLS,
+           "rows": [[r[0], *[(v * 100 if c["kind"] == "percent" and isinstance(v, float) else v) for c, v in
+                             zip(MESSY_COLS[1:], r[1:], strict=True)]] for r in MESSY_ROWS]}
+    replies["research"] = _completion(REPLY + "\n\n```json\n" + json.dumps(fig) + "\n```")
+    replies["data"] = _completion("```json\n" + json.dumps(fig) + "\n```", annotations=[])
+    ask(app, owner, ASKED)
+    t = ask(app, owner, "Produce a new high quality recommendation presentation slide with visuals")
+    r = t["result"]
+    assert r["visual"]["format"] == "slides"
+    assert r["visual"]["recommendation"].startswith("On these figures, go with Referral program (digital rewards)")
+    assert [c.get("range") for c in r["charts"]][:1] == [True] and len(r["charts"]) == 2
+    assert r["visual"]["kpis"][0]["value"] == "$0"
+    from openpyxl import load_workbook
+    from pptx import Presentation
+    from pypdf import PdfReader
+
+    _, deck = app.artifacts.get(owner, app.artifacts.build(owner, t, "pptx")["id"])
+    slides = Presentation(io.BytesIO(deck)).slides
+    first = " ".join(sh.text_frame.text for sh in slides[0].shapes if sh.has_text_frame)
+    assert "RECOMMENDATION" in first and "Referral program (digital rewards)" in first
+    rng = next(sh.chart for s in slides for sh in s.shapes if sh.has_chart)
+    assert rng.chart_type == 57 and list(rng.plots[0].categories)[-1] == "Organic newsletter swaps"  # bars, best on top
+    _, pdf = app.artifacts.get(owner, app.artifacts.build(owner, t, "pdf")["id"])
+    text = " ".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
+    assert text.index("RECOMMENDATION") < text.index("Lowest cost per subscriber") < text.index("ANSWER")
+    _, xlsx = app.artifacts.get(owner, app.artifacts.build(owner, t, "xlsx")["id"])
+    assert load_workbook(io.BytesIO(xlsx)).sheetnames

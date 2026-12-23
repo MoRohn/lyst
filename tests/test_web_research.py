@@ -260,10 +260,12 @@ def test_a_follow_up_collects_the_figures_saves_them_and_charts_them(on_openrout
     assert r["answer"].startswith("Email newsletters are the cheapest" if "report" in follow_up else
                                   "Email newsletters cost the least")
     # asked for it as a presentation or with graphs: each chart says what it shows, best first (visual.py)
-    assert [c["title"] for c in r["charts"]] == ["Email newsletter has the lowest cost per retained subscriber at $18",
-                                                 "Email newsletter has the highest 12-month retention at 62%"]
+    assert [c["title"] for c in r["charts"]] == [
+        "Email newsletter has the lowest cost per retained subscriber ($18); Paid social has the highest ($95)",
+        "Email newsletter has the highest 12-month retention (62%); Paid social has the lowest (21.5%)"]
     assert r["charts"][0]["x"] == ["Email newsletter", "Search", "Paid social"] and r["charts"][1]["format"] == "percent"
-    assert r["charts"][0]["highlight"] == "Email newsletter" and r["visual"]["kpis"][0]["value"] == "Email newsletter"
+    assert r["charts"][0]["highlight"] == "Email newsletter" and r["visual"]["kpis"][0]["value"] == "$18"
+    assert r["visual"]["kpis"][0]["note"] == "Email newsletter"
     assert r["tables"][0]["rows"][0] == ["Email newsletter", 18.0, 0.62, "1"]
     # the sources carried forward, numbered as before, tracking removed
     assert r["supporting"]["web_sources"][1]["url"] == "https://www.inma.org/report"
@@ -355,8 +357,9 @@ def test_the_first_answer_charts_and_tables_its_figures(on_openrouter):
     replies["research"] = _completion(REPLY + "\n\n```json\n" + json.dumps(FIGURES) + "\n```")
     r = ask(app, owner, ASKED)["result"]
     assert r["mode"] == "research" and "```" not in json.dumps(r["explanation"]) and "columns" not in r["answer"]
-    assert [c["title"] for c in r["charts"]] == ["Cost per acquisition by channel (USD)", "12-month retention by channel"]
-    assert r["charts"][0]["x"] == ["Email", "Search", "Social"] and r["charts"][1]["y"] == [0.3, 0.55, 0.7]
+    assert [c["title"] for c in r["charts"]] == ["Email has the lowest cost per acquisition ($12); Social has the highest ($58)",
+                                                 "Email has the highest 12-month retention (70%); Social has the lowest (30%)"]
+    assert r["charts"][0]["x"] == ["Email", "Search", "Social"] and r["charts"][1]["y"] == [0.7, 0.55, 0.3]
     assert r["tables"][0]["rows"][0] == ["Search", 42.5, 0.55, "1"]
     assert r["supporting"]["web_table"]["title"] == FIGURES["title"]
     assert "Save this data" in r["actions"][0]

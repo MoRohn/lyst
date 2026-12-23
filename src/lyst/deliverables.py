@@ -505,6 +505,15 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
         story += [Spacer(1, 6), box]
     vis = result.get("visual") or {}
     visual_block: list = []
+    if vis.get("recommendation"):  # asked for a recommendation: it leads, above the figures that back it
+        rec = Table([[[Paragraph("<b>RECOMMENDATION</b>", ParagraphStyle("reck", parent=small, textColor=col(ACCENT))),
+                       Paragraph(f"<b>{e(vis['recommendation'])}</b>", ParagraphStyle("rec", parent=base, fontSize=13,
+                                                                                         leading=17))]]],
+                    colWidths=[width], hAlign="LEFT")
+        rec.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.8, col(ACCENT)), ("BACKGROUND", (0, 0), (-1, -1), col(SURFACE)),
+                                 ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                                 ("LEFTPADDING", (0, 0), (-1, -1), 9)]))
+        visual_block += [rec, Spacer(1, 6)]
     if vis.get("kpis"):  # a graphical report: the headline figures as tiles, then every chart with what to notice
         kp = vis["kpis"][:5]
         tw = width / len(kp)
@@ -521,8 +530,12 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
         notes = {st_.get("chart"): st_.get("notes") or [] for st_ in vis["slides"]}
         for i, c in enumerate(charts):
             tall = 62 * mm if c.get("type") == "donut" else (
-                min(78 * mm, 18 * mm + 9 * mm * len(c["x"])) if c.get("horizontal") and not c.get("series") else 78 * mm)
-            block = [drawing(c, width, tall), Spacer(1, 3)]
+                min(78 * mm, 18 * mm + 9 * mm * len(c["x"])) if (c.get("horizontal") and not c.get("series")) or c.get("range")
+                else 78 * mm)
+            # the takeaway title wraps as a paragraph (a long one would run off the page inside the drawing)
+            block = [Paragraph(f"<b>{e(str(c.get('title') or ''))}</b>",
+                               ParagraphStyle("ctitle", parent=base, fontSize=10.5, leading=13.5)), Spacer(1, 3),
+                     drawing(c, width, tall - 14, title=False), Spacer(1, 3)]
             block += bullets(notes.get(i) or [], small) or [Paragraph(e(av.chart_alt(c)), small)]
             visual_block += [Spacer(1, 6), KeepTogether(block + [Spacer(1, 4)])]
         charts = []
@@ -701,7 +714,12 @@ def story_deck(result: dict[str, Any], task: dict[str, Any]) -> bytes:
          11, bold=True, color=ACCENT)
     text(sl, L, Inches(0.95), W, Inches(1.5), [title], 40 if len(title) < 45 else 32, bold=True, anchor=MSO_ANCHOR.TOP)
     lead = str(result.get("answer") or "")
-    text(sl, L, Inches(2.55), W, Inches(1.4), [lead], fit([lead], 20, 14, 260), color=MUTED)
+    if rec := vis.get("recommendation"):  # asked for a recommendation: it is the slide's message
+        rect(sl, L, Inches(2.45), W, Inches(1.55), SURFACE, line=ACCENT, rounded=True)
+        text(sl, L + Inches(0.3), Inches(2.55), W - Inches(0.6), Inches(0.3), ["RECOMMENDATION"], 11, bold=True, color=ACCENT)
+        text(sl, L + Inches(0.3), Inches(2.9), W - Inches(0.6), Inches(1.05), [rec], fit([rec], 22, 15, 220), bold=True)
+    else:
+        text(sl, L, Inches(2.55), W, Inches(1.4), [lead], fit([lead], 20, 14, 260), color=MUTED)
     if vis.get("kpis"):
         tiles(sl, vis["kpis"], Inches(4.25), Inches(2.25))
     text(sl, L, Inches(6.85), W, Inches(0.4), [av.trust_line(result) or ""], 10, color=MUTED)
