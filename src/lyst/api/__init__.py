@@ -1264,6 +1264,16 @@ def create_app(lyst: Lyst | None = None, *, start_workers: bool = True, oidc: OI
     def task_trace(request: Request, task_id: str, user: User):
         return L(request).runtime.trace(user, task_id)
 
+    @app.get("/v1/tasks/{task_id}/activity")
+    def task_activity(request: Request, task_id: str, user: User):
+        """What Lyst is doing and has done on this task, line by line (steps, governed queries, model calls,
+        events), for the live activity log while it runs. Built from the same records as the trace."""
+        from ..worklog import build  # noqa: PLC0415
+
+        rt = L(request).runtime
+        t = rt.get(user, task_id)
+        return {"task_id": task_id, "status": t["status"], "lines": build(t, rt.trace(user, task_id), rt.services.registry)}
+
     @app.post("/v1/tasks/{task_id}/follow-up", status_code=202)
     def follow_up(request: Request, task_id: str, body: FollowUpIn, user: User):
         """Apply a follow-up ("break that down by region", "compare it to last year", "make this a dashboard",

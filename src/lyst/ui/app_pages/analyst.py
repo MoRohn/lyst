@@ -2,6 +2,8 @@
 # Copyright (C) 2026 Rohn Springfield
 """Home: where you ask Lyst. Ask; see what Lyst is doing; read a verified answer at the depth you need; continue."""
 
+from datetime import datetime
+
 import pandas as pd
 import streamlit as st
 
@@ -198,6 +200,7 @@ def progress(task: str) -> None:
     current = next((s for s in steps if s["status"] == "running"), steps[-1] if steps else None)
     label = PHASES.get(current["phase"], current["phase"]) if current else "Starting"
     st.html(working(label, done, len(steps)))
+    activity_log(task, live=True)
     if t["status"] == "awaiting_approval":
         st.info("A step needs an admin's approval before Lyst continues.", icon=":material/approval:")
         st.page_link("app_pages/brain.py", label="Review it in Brain › Work", icon=":material/arrow_forward:",
@@ -232,6 +235,72 @@ def working(label: str, done: int, total: int) -> str:
             f'<div class="lyst-work-step">{kit._esc(label)}<span>{done} of {total}</span></div>'
             f'<div class="lyst-work-line" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{pct}" '
             f'aria-label="{done} of {total} steps"><i style="width:{max(pct, 4)}%"></i></div></div>')
+
+
+LOG_CSS = """<style>
+/* Activity: every step, governed query and model call as it happens, newest at the foot; the box keeps its scroll
+   pinned to the newest line (column-reverse) so a long run reads like a live log */
+.lyst-log {display: flex; flex-direction: column-reverse; max-height: 22rem; overflow-y: auto; gap: .1rem;
+  font-size: var(--lyst-size-sm); line-height: 1.4;}
+.lyst-log-row {display: grid; grid-template-columns: 3.2rem .9rem 1fr; align-items: baseline; padding: .18rem 0;}
+.lyst-log-row time {color: var(--lyst-text-muted); font-size: var(--lyst-size-xs); font-variant-numeric: tabular-nums;}
+.lyst-log-row i {width: .45rem; height: .45rem; border-radius: 50%; background: var(--lyst-text-muted); align-self: start;
+  margin-top: .45em;}
+.lyst-log-row.ok i {background: var(--lyst-good);} .lyst-log-row.warn i {background: var(--lyst-warn);}
+.lyst-log-row.bad i {background: var(--lyst-bad);} .lyst-log-row.run.step i {background: var(--lyst-accent);}
+.lyst-log-row.off i {background: transparent; border: 1px solid var(--lyst-text-muted);}
+.lyst-log-row.sub {padding-left: 1rem;} .lyst-log-row.sub b {font-weight: 400;}
+.lyst-log-row b {font-weight: var(--lyst-weight-medium);} .lyst-log-row.sub i {width: .3rem; height: .3rem; margin-top: .55em;}
+.lyst-log-row span {color: var(--lyst-text-muted);}
+.lyst-log-row code {display: block; grid-column: 3; color: var(--lyst-text-muted); font-size: var(--lyst-size-xs);
+  font-family: var(--lyst-font-code, ui-monospace, SFMono-Regular, Menlo, monospace); background: none; padding: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.lyst-log-live {color: var(--lyst-text-muted); font-size: var(--lyst-size-xs); padding-top: .3rem;}
+@media (max-width: 640px) {.lyst-log-row {grid-template-columns: 2.8rem .8rem 1fr;} .lyst-log-row.sub {padding-left: .4rem;}}
+</style>"""
+
+
+def _clock(at: str, start: datetime) -> str:
+    """Time since the request, as m:ss: when each line happened in the run, not on a wall clock in another zone."""
+    try:
+        s = max(0, int((datetime.fromisoformat(at) - start).total_seconds()))
+    except ValueError:
+        return ""
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def log_html(lines: list[dict], live: bool) -> str:
+    """The activity lines as a list: a step's queries and model calls sit indented under it; SQL shows on one line,
+    whole on hover."""
+    if not lines:
+        return LOG_CSS + '<div class="lyst-log-live">Waiting for the first step…</div>'
+    start = datetime.fromisoformat(lines[0]["at"])
+    rows = []
+    for x in lines:
+        sub = " sub" if x["kind"] in ("query", "model") else ""
+        detail = f' <span>· {kit._esc(x["detail"])}</span>' if x.get("detail") else ""
+        code = (f'<code title="{kit._esc(x["code"]).replace(chr(34), "&quot;")}">{kit._esc(x["code"])}</code>'
+                if x.get("code") else "")
+        rows.append(f'<div class="lyst-log-row {x["tone"]} {x["kind"]}{sub}"><time>{_clock(x["at"], start)}</time><i></i>'
+                    f'<div><b>{kit._esc(x["text"])}</b>{detail}{code}</div></div>')
+    foot = ('<div class="lyst-log-live" aria-hidden="true">Live · updates every second</div>' if live else "")
+    return (LOG_CSS + f'<div class="lyst-log" role="log" aria-live="off" aria-label="Activity">{"".join(reversed(rows))}</div>'
+            + foot)
+
+
+def activity_log(task: str, live: bool) -> None:
+    """What Lyst is doing, line by line, in a fold the person can open or close; it stays as they left it while the
+    task runs. Open while the task runs, folded on a stopped or failed task."""
+    try:
+        lines = api.get(f"/v1/tasks/{task}/activity")["lines"]
+    except APIError:
+        return  # the log is extra detail; the progress line above still says what is happening
+    steps = sum(1 for x in lines if x["kind"] == "step" and x["tone"] == "run")
+    queries = sum(1 for x in lines if x["kind"] == "query")
+    with st.expander("Activity", expanded=live, key=f"worklog_{task}", icon=":material/list_alt:"):
+        st.caption(f"{steps} step{'s' * (steps != 1)} started · {queries} governed quer{'ies' if queries != 1 else 'y'}"
+                   + (f" · {n} model call{'s' * (n != 1)}" if (n := sum(1 for x in lines if x['kind'] == 'model')) else ""))
+        st.html(log_html(lines, live))
 
 
 def _secs(ms: int | None) -> str:
@@ -552,6 +621,7 @@ def task_view(task: str) -> None:
         return
     if t["status"] in ("failed", "cancelled"):
         st.error(t.get("error") or "This task was stopped before it finished.", icon=":material/error:")
+        activity_log(task, live=False)
         b = st.columns([1.3, 1.3, 5])
         if t["status"] == "failed" and b[0].button("Try again", type="primary", icon=":material/refresh:", width="stretch"):
             kit.guarded(lambda: api.post(f"/v1/tasks/{task}/retry"), "Running it again")

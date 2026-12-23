@@ -40,6 +40,7 @@ GET /v1/specializations/library | query: - | body: -
 GET /v1/specializations/overview | query: - | body: -
 GET /v1/specializations/{sid} | query: - | body: -
 GET /v1/tasks/{task_id} | query: - | body: -
+GET /v1/tasks/{task_id}/activity | query: - | body: -
 GET /v1/tasks/{task_id}/artifacts | query: - | body: -
 GET /v1/tasks/{task_id}/contract | query: - | body: -
 GET /v1/tasks/{task_id}/evidence | query: - | body: -
