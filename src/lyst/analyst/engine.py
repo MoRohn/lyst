@@ -523,6 +523,16 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         intent = "forecast"
     horizon = reasoning.horizon_of(text)
     depth = reasoning.depth_of(text, intent, horizon)
+    if not resolved["metrics"] and not resolved["ambiguous"] and not unknown_member and not ctx.request.get("workflow") \
+            and intent in ("value", "explain", "trend", "breakdown", "forecast") and not _attached(ctx) \
+            and not _OWN.search(text) and s.llm.web_research_available(ctx.workspace_id):
+        # a question for a figure that no approved metric answers and that is not about the asker's own organisation
+        # ("Which distribution channel delivers the lowest cost per retained news media consumer?") is about the
+        # outside world: researched on the web with cited sources and charts, never stopped on "No approved metric
+        # matches" with a choice to make. A question about "our"/"my" figures still says which metric is missing.
+        return research_mod.understanding(text, method=method, why="No metric or dataset in your workspace answers "
+                                          "this, and it asks about the market rather than your own figures, so Lyst "
+                                          "researched it on the web.")
     return {"question": text, "intent": intent, "metrics": resolved["metrics"], "matched": resolved["matched"],
             "ambiguous": resolved["ambiguous"], "precedence": resolved.get("precedence") or {}, "by": by, "dataset": dataset, "method": method,
             "sql": text if intent == "sql" else None, "skill": skill["name"] if skill else None,
@@ -540,6 +550,9 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             "quarters": ([int(pair.group(1)), pair.group(2), int(pair.group(3)), pair.group(4)] if pair else None),
             "significance": bool(_SIGNIFICANT.search(text)) and intent in ("value", "explain")}
 
+
+# a question about the asker's own organisation: only its own data can answer it, so it is never sent to the web
+_OWN = re.compile(r"\b(?:our|ours|ourselves|we|we're|we've|us|my|mine)\b", re.I)
 
 _GENERIC = re.compile(r"^(the |our |my |top |key |main |all |some |any |a |an )*(metrics?|kpis?|numbers?|figures?|"
                       r"performance|results?|data|stats?|statistics|things?|business|company|dashboard|report)$", re.I)

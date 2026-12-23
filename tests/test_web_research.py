@@ -182,10 +182,10 @@ def test_web_research_can_be_turned_off(on_openrouter, monkeypatch):
 def test_no_metric_offers_web_research_in_needs_you(on_openrouter):
     app, owner, _, replies = on_openrouter
     replies["classify"] = {"metrics": [], "phrase": "", "intent": "value"}  # the model did not see it as research
-    t = ask(app, owner, "What was EBITDA last quarter?")
+    t = ask(app, owner, "What was our EBITDA last quarter?")  # about our own figures: not sent to the web unasked
     v = app.needs.view(owner, t["id"])
     first = v["choices"][0]
-    assert first["id"] == "research" and first["question"] == "Research on the web: What was EBITDA last quarter?"
+    assert first["id"] == "research" and first["question"] == "Research on the web: What was our EBITDA last quarter?"
     out = app.needs.resolve(owner, t["id"], choice="research")
     app.runtime.drain()
     assert app.runtime.get(owner, out["task_id"])["result"]["mode"] == "research"
@@ -373,3 +373,29 @@ def test_a_follow_up_after_an_analysis_of_own_data_is_about_that_analysis(on_ope
     replies["classify"] = {"metrics": [], "phrase": "", "intent": "conversation"}
     r = ask(app, owner, "Can you chart this as a presentation?")["result"]
     assert r.get("mode") != "research"
+
+
+# -- 2026-12-23: a fresh market question still stopped on "No approved metric matches" and a Needs you choice ---------
+
+ROHN = "Which distribution channel delivers the best value, lowest cost per retained news media consumer?"
+
+
+@pytest.mark.parametrize("classified", [
+    {"metrics": [], "phrase": "", "intent": "value"},  # the model read "best value, lowest cost" as a figure to compute
+    {"metrics": [], "phrase": "", "intent": "explain"},
+    {},  # or gave nothing useful
+])
+def test_a_market_question_goes_straight_to_research_whatever_the_classifier_says(on_openrouter, classified):
+    app, owner, _, replies = on_openrouter
+    replies["classify"] = classified
+    t = ask(app, owner, ROHN)
+    r = t["result"]
+    assert r["status"] == "complete" and r["mode"] == "research", r["answer"]
+    assert app.needs.view(owner, t["id"])["needs"] is False or not app.needs.view(owner, t["id"])["needs"]
+
+
+def test_a_question_about_our_own_figures_still_asks_which_metric(on_openrouter):
+    app, owner, _, replies = on_openrouter
+    replies["classify"] = {"metrics": [], "phrase": "", "intent": "value"}
+    r = ask(app, owner, "What was our EBITDA last quarter?")["result"]
+    assert r["status"] == "needs_input" and r.get("mode") != "research"
