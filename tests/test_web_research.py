@@ -43,6 +43,17 @@ TABLE = {
                 {"n": 2, "title": "INMA subscription benchmarks", "url": "https://www.inma.org/report?utm_source=x"}],
 }
 
+REPORT = {
+    "title": "Which channel keeps news subscribers for the least",
+    "summary": "Email newsletters are the cheapest channel per retained subscriber at $18 a year, about a fifth of "
+               "paid social's $95 [1][2].",
+    "sections": [{"heading": "Cost", "text": "Email costs $18 per retained subscriber a year against $95 for paid social [1][2]."},
+                 {"heading": "Retention", "items": ["Email keeps 62% after a year [1].", "Paid social keeps 21.5% [2]."]},
+                 {"heading": "", "text": "dropped: no heading"}],
+    "recommendations": ["Grow the newsletter list before buying social reach."],
+    "limitations": ["Search has no retention figure in either source."],
+}
+
 
 def _completion(text: str = REPLY, annotations: list | None = None) -> dict:
     ann = annotations if annotations is not None else [
@@ -101,7 +112,7 @@ def on_openrouter(tmp_path, monkeypatch):
     monkeypatch.setenv("LYST_LLM_TIER", "economy")
     bodies: list[dict] = []
     replies = {"classify": {"metrics": [], "phrase": "", "intent": "research"}, "research": _completion(),
-               "data": _completion("```json\n" + json.dumps(TABLE) + "\n```", annotations=[])}
+               "data": _completion("```json\n" + json.dumps(TABLE) + "\n```", annotations=[]), "report": REPORT}
 
     def handler(request: httpx.Request):
         body = json.loads(request.content)
@@ -112,6 +123,10 @@ def on_openrouter(tmp_path, monkeypatch):
         if body.get("tools"):
             r = replies["research"]
             return r if isinstance(r, httpx.Response) else httpx.Response(200, json=r)
+        if "Write a short report" in body["messages"][0]["content"]:
+            r = replies["report"]
+            return r if isinstance(r, httpx.Response) else httpx.Response(
+                200, json={"choices": [{"message": {"content": json.dumps(r)}}], "usage": {}})
         text = json.dumps(replies["classify"]) if body.get("response_format") else "ok"
         return httpx.Response(200, json={"choices": [{"message": {"content": text}}], "usage": {}})
 
@@ -241,7 +256,9 @@ def test_a_follow_up_collects_the_figures_saves_them_and_charts_them(on_openrout
     t = ask(app, owner, follow_up)
     r = t["result"]
     assert r["status"] == "complete" and r["mode"] == "research"
-    assert r["answer"].startswith("Email newsletters cost the least")
+    # asked for a report, the reply is the report written around the same table
+    assert r["answer"].startswith("Email newsletters are the cheapest" if "report" in follow_up else
+                                  "Email newsletters cost the least")
     assert [c["title"] for c in r["charts"]] == ["Cost per retained subscriber by channel (USD per year)",
                                                  "12-month retention by channel"]
     assert r["charts"][0]["x"] == ["Email newsletter", "Search", "Paid social"] and r["charts"][1]["format"] == "percent"
@@ -399,3 +416,41 @@ def test_a_question_about_our_own_figures_still_asks_which_metric(on_openrouter)
     replies["classify"] = {"metrics": [], "phrase": "", "intent": "value"}
     r = ask(app, owner, "What was our EBITDA last quarter?")["result"]
     assert r["status"] == "needs_input" and r.get("mode") != "research"
+
+
+def test_a_report_request_writes_a_report_around_the_charts(on_openrouter):
+    from lyst.analyst import web_research as wr
+
+    app, owner, bodies, _ = on_openrouter
+    ask(app, owner, ASKED)
+    ask(app, owner, "Chart this data")  # the table now rides on the latest answer
+    n_research = sum(1 for b in bodies if b.get("tools"))
+    r = ask(app, owner, "Save this data and make a report")["result"]
+    assert r["status"] == "complete" and r["answer"].startswith("Email newsletters are the cheapest channel")
+    heads = [b["heading"] for b in r["explanation"]]
+    assert heads == ["What the figures show", "Cost", "Retention", "Recommendations", "Limits of the evidence",
+                     "Method and data"]
+    computed = r["explanation"][0]["items"]
+    assert computed[0].startswith("Cost per retained subscriber: Paid social is highest at $95, 2.1\u00d7 the next "
+                                  "(Search, $45); Email newsletter is lowest at $18")
+    assert computed[1].startswith("12-month retention: Email newsletter is highest at 62%, 2.9\u00d7 the next")
+    assert r["explanation"][3]["kind"] == "numbered" and len(r["charts"]) == 2 and r["tables"]
+    assert r["supporting"]["research_data"]["report"]["by"] == "model"
+    assert any(c["name"] == "report written" and c["passed"] for c in r["confidence"]["checks"])
+    # no new web search for the report: one plain model call over the table and its sources
+    assert sum(1 for b in bodies if b.get("tools")) == n_research
+    sent = [b for b in bodies if "Write a short report" in b["messages"][0]["content"]][-1]
+    assert "Paid social is highest at $95" in sent["messages"][1]["content"]
+    assert wr.wants_report("create a report with the graphs") and not wr.wants_report("Chart this data")
+
+
+def test_a_report_still_answers_when_no_model_writes_it(on_openrouter):
+    app, owner, _, replies = on_openrouter
+    ask(app, owner, ASKED)
+    replies["report"] = httpx.Response(500, json={"error": "down"})
+    r = ask(app, owner, "Retrieve the data from the sources you found, then save the data and create a report with the graphs")["result"]
+    assert r["status"] == "complete" and r["charts"] and r["tables"]
+    assert r["explanation"][0]["heading"] == "What the figures show"
+    assert r["supporting"]["research_data"]["dataset"]
+    check = next(c for c in r["confidence"]["checks"] if c["name"] == "report written")
+    assert not check["passed"]
