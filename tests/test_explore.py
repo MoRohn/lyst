@@ -321,7 +321,8 @@ def test_a_summary_of_the_data_is_computed_with_charts_never_a_reply_that_cannot
         assert "tier" in r["answer"] and "amount" in r["answer"]
         assert not any(w in r["answer"].lower() for w in ("cannot", "can't", "unable"))
         titles = [c["title"] for c in r["charts"]]
-        assert r["supporting"]["charts_inline"] == 4
+        # asked "with graphical info", every chart shows (visual.py); otherwise the first four
+        assert r["supporting"]["charts_inline"] == (min(6, len(titles)) if "graphical" in q else 4), q
         assert any(x.startswith("Rows of Support tickets per") for x in titles), titles
         assert "Most common tier in Support tickets" in titles and "How amount is spread across Support tickets" in titles
         sample = r["tables"][0]  # a few of the table's own rows, under the finding (the screens show them inline)
