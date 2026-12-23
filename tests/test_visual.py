@@ -133,3 +133,51 @@ def test_figures_over_years_are_a_line_and_shares_of_a_whole_a_donut():
             {"name": "share", "label": "Market share", "kind": "percent"}]
     charts, _ = V.table_charts(cols, [["A", 0.5], ["B", 0.3], ["C", 0.2]])
     assert [c["type"] for c in charts] == ["bar", "donut"] and charts[1]["x"] == ["A", "B", "C"]
+
+
+# -- follow-ups that ask for something new (Rohn, 2026-12-23: "Follow-up questions, new requests are resulting in Lyst
+# just providing the same visuals ... even when user requests a new visual and more summarized")
+
+ROHNS = ("I want the summarized, new visual focused on the products and service names from the providers. "
+         "Create a new visual report")
+
+
+def test_a_follow_up_is_read_as_the_same_figures_a_new_focus_or_a_new_question():
+    from lyst.analyst import web_research as W
+
+    parent = {"question": ASKED, "answer": "Email newsletters cost the least per retained subscriber.",
+              "explanation": [], "table": {"title": FIGURES["title"], "columns": FIGURES["columns"],
+                                           "rows": [["Search", 42.5, 0.55, "1"], ["Social", 58, 0.3, "1"]]}}
+    assert W.relation("Chart this data as slides", parent) == "same"
+    assert W.relation("Make it a shorter visual report", parent) == "same"
+    assert W.relation(ROHNS, parent) == "focus"
+    assert W.relation("Now break it down by the providers' pricing", parent) == "focus"
+    assert W.relation("Make a visual report on electric vehicle sales in Europe by brand", parent) == "new"
+    assert W.wants_summary(ROHNS) and not W.wants_summary("Create a new visual report")
+
+
+def test_a_follow_up_with_a_new_focus_collects_new_figures_and_keeps_it_short(on_openrouter):  # noqa: F811
+    app, owner, bodies, replies = on_openrouter
+    replies["research"] = _completion(REPLY + "\n\n```json\n" + json.dumps(FIGURES) + "\n```")
+    ask(app, owner, ASKED)
+    calls = sum(1 for b in bodies if b.get("tools"))
+    t = ask(app, owner, ROHNS)
+    r = t["result"]
+    # the earlier table was not shown again: the figures were collected afresh around the new focus
+    assert sum(1 for b in bodies if b.get("tools")) == calls + 1
+    sent = [b for b in bodies if b.get("tools")][-1]["messages"][0]["content"]
+    assert "different focus" in sent and "product" in sent
+    assert r["status"] == "complete" and r["visual"]["format"] == "report" and len(r["charts"]) <= 4
+    report_call = [b for b in bodies if "Write a short report" in b["messages"][0]["content"]][-1]
+    assert "summarized" in report_call["messages"][0]["content"]
+    assert len([b for b in r["explanation"] if b.get("heading") not in ("Method and data",)]) <= 6
+
+
+def test_a_new_question_after_research_is_researched_on_its_own(on_openrouter):  # noqa: F811
+    app, owner, _, replies = on_openrouter
+    replies["research"] = _completion(REPLY + "\n\n```json\n" + json.dumps(FIGURES) + "\n```")
+    ask(app, owner, ASKED)
+    t = ask(app, owner, "Make a visual report on electric vehicle market share in Europe by brand")
+    caps = [s["capability"] for s in app.runtime.trace(owner, t["id"])["steps"]]
+    assert "web_research" in caps and "research_data" not in caps
+    assert t["result"]["question"].startswith("Make a visual report on electric vehicle")

@@ -566,6 +566,30 @@ def quality_ref(r: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
+def visual_result(r: dict[str, Any], key: str) -> None:
+    """The answer's visual result: headline tiles (slides or a graphical report), then the artifact it opens in place,
+    else its charts (a grid when there are several). Every chart is also an artifact under the details."""
+    sup = r.get("supporting", {}) or {}
+    vis = r.get("visual") or {}
+    if vis.get("kpis"):
+        from lyst.ui import visuals  # noqa: PLC0415
+
+        st.html(visuals.stats([(k["label"], k["value"], k.get("note")) for k in vis["kpis"]]))
+    if open_inline(r, key):
+        return
+    inline = sup.get("charts_inline")  # 0: one sentence says it all, the chart waits in the details
+    shown = r.get("charts", [])[:min(6 if vis else 4, 1 if inline is None else int(inline))]
+    if len(shown) > 1:  # several views: a grid, two to a row
+        cols = st.columns(2)
+        for i, c in enumerate(shown):
+            with cols[i % 2]:
+                chart(c)
+    elif shown:
+        chart(shown[0])
+    if not r.get("charts") and inline != 0 and (bc := breakdown_chart(r)):
+        chart(bc)
+
+
 def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
     """One result in three layers, never re-run. Layer 1, always visible: the finding, how far it can be trusted,
     anything a reader must not miss (caveats show at every layer), one chart and what to do. Layer 2 (“Why, and
@@ -582,8 +606,13 @@ def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
         if top[1].button("Brief", icon=":material/summarize:", type="tertiary", key=f"brief_{key}", width="content",
                          help="The two-line version, with what to do and a PDF to forward"):
             brief(r, pdf, key)
+        # the visual result first, right under the question: the headline tiles, then the artifact the answer made or
+        # points to (opened in place, the thing itself), else its charts; the words that explain them follow
+        review = (r.get("open") or quality_ref(r) or {}).get("kind") == "quality"
+        if not review:
+            visual_result(r, key)
         lead, rest = lead_and_rest(r["brief"] if exec_ else r["answer"])
-        st.markdown("#### " + md(lead))  # the finding, first; the answer box's CSS sizes it for the width
+        st.markdown("#### " + md(lead))  # the finding; the answer box's CSS sizes it for the width
         body = "\n\n".join(x for x in (md(rest) if rest else "", "" if exec_ else explanation_markdown(r)) if x)
         if body:  # the supporting text: short paragraphs, or a list when the findings are parallel or ranked
             st.markdown(body)
@@ -596,26 +625,8 @@ def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
             cav = [c for c in cav if not c.startswith(("Check not passed: duplicates", "Check not passed: nulls"))]
         if cav:
             st.warning(bullets(cav), icon=":material/info:")
-        # an answer that made (or points to) an artifact opens it right here, the thing itself rather than a
-        # description of it; otherwise one chart in the flow of the finding. Every chart is also an artifact under
-        # the details, to open on its own
-        vis = r.get("visual") or {}
-        if vis.get("kpis"):  # slides or a graphical report: the headline figures first, as tiles
-            from lyst.ui import visuals  # noqa: PLC0415
-
-            st.html(visuals.stats([(k["label"], k["value"], k.get("note")) for k in vis["kpis"]]))
-        if not open_inline(r, key):
-            inline = sup.get("charts_inline")  # 0: one sentence says it all, the chart waits in the details
-            shown = r.get("charts", [])[:min(6 if vis else 4, 1 if inline is None else int(inline))]
-            if len(shown) > 1:  # a summary of a dataset shows what it holds as a small grid of charts
-                cols = st.columns(2)
-                for i, c in enumerate(shown):
-                    with cols[i % 2]:
-                        chart(c)
-            elif shown:
-                chart(shown[0])
-            if not r.get("charts") and inline != 0 and (bc := breakdown_chart(r)):
-                chart(bc)
+        if review:  # a data quality review table is work to do, so it follows the finding it explains
+            open_inline(r, key)
         for t in r.get("tables") or []:  # a few of the table's own rows: what the answer describes, as it is stored
             if t.get("inline"):
                 table(t)
