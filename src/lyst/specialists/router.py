@@ -71,7 +71,7 @@ TASK_RULES: list[tuple[str, re.Pattern]] = [(k, re.compile(p, re.I)) for k, p in
     ("security_investigation", r"\b(security|suspicious|malicious|breach\w*|intrusion|telemetry|threat\w*|forensic\w*|fraud\w*)\b"),
     ("compliance_review", r"\b(complian\w*|regulat\w*|audit\w*|policy|policies|gdpr|soc 2|wcag|sox|definitions? .{0,30}conflict\w*|conflicting definitions?)\b"),
     ("code_analysis", r"\b(code|codebase|repository|repo|tests? fail\w*|technical debt|architecture risks?|pull requests?)\b"),
-    ("performance_analysis", r"\b(latency|throughput|slow(er)? (quer(y|ies)|requests?|pages?|responses?|endpoints?|jobs?|builds?)|performance|utili[sz]ation|bottleneck\w*|reliab\w*)\b"),
+    ("performance_analysis", r"\b(latency|throughput|slow(er)? (quer(y|ies)|requests?|pages?|responses?|endpoints?|jobs?|builds?)|(?<!sales )(?<!business )(?<!financial )(?<!revenue )(?<!commercial )(?<!company )(?<!team )(?<!regional )performance|utili[sz]ation|bottleneck\w*|reliab\w*)\b"),
     ("model_evaluation", r"\b(evaluat\w* .{0,40}(model|agent|llm|classifier|workflow|eval\w*|results|predictions|retrieval)|benchmark\w*|accuracy|precision|recall|pass rate|model performance|tool selection)\b"),
     ("document_extraction", r"\b(extract\w*|pdf|contracts?|invoices?|documents?)\b"),
     ("text_analytics", r"\b(themes?|comments|feedback|tickets? text|sentiment|topics?|mentions|complain\w*|what (do|are) (people|customers|users) say\w*)\b"),

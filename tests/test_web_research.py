@@ -259,9 +259,11 @@ def test_a_follow_up_collects_the_figures_saves_them_and_charts_them(on_openrout
     # asked for a report, the reply is the report written around the same table
     assert r["answer"].startswith("Email newsletters are the cheapest" if "report" in follow_up else
                                   "Email newsletters cost the least")
-    assert [c["title"] for c in r["charts"]] == ["Cost per retained subscriber by channel (USD per year)",
-                                                 "12-month retention by channel"]
+    # asked for it as a presentation or with graphs: each chart says what it shows, best first (visual.py)
+    assert [c["title"] for c in r["charts"]] == ["Email newsletter has the lowest cost per retained subscriber at $18",
+                                                 "Email newsletter has the highest 12-month retention at 62%"]
     assert r["charts"][0]["x"] == ["Email newsletter", "Search", "Paid social"] and r["charts"][1]["format"] == "percent"
+    assert r["charts"][0]["highlight"] == "Email newsletter" and r["visual"]["kpis"][0]["value"] == "Email newsletter"
     assert r["tables"][0]["rows"][0] == ["Email newsletter", 18.0, 0.62, "1"]
     # the sources carried forward, numbered as before, tracking removed
     assert r["supporting"]["web_sources"][1]["url"] == "https://www.inma.org/report"

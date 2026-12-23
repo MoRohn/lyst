@@ -481,7 +481,7 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
 
     level = av.level_label(result)
     tone = {"Verified": GOOD, "Needs your input": WARN}.get(level, WARN if level else MUTED)
-    story: list = [Paragraph(e(result.get("question", "Analysis")), h1)]
+    story: list = [Paragraph(e((result.get("visual") or {}).get("title") or result.get("question", "Analysis")), h1)]
     # the badge is as wide as its label, so "Verified with warnings" stays on one line next to the stamp
     from reportlab.pdfbase.pdfmetrics import stringWidth  # noqa: PLC0415
 
@@ -501,6 +501,28 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
         box = Table([[[Paragraph("<b>Read first</b>", base)] + bullets(cav)]], colWidths=[width])
         box.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), col("#FFF4E0")), ("BOX", (0, 0), (-1, -1), 0.5, col(WARN))]))
         story += [Spacer(1, 6), box]
+    vis = result.get("visual") or {}
+    if vis.get("kpis"):  # a graphical report: the headline figures as tiles, then every chart with what to notice
+        kp = vis["kpis"][:5]
+        tw = width / len(kp)
+        big = ParagraphStyle("kpi", parent=base, fontName="Helvetica-Bold", fontSize=15, leading=18, textColor=col(ACCENT))
+        cells = [[Paragraph(e(k.get("value") or ""), big), Paragraph(f"<b>{e(k.get('label') or '')}</b>", cellst),
+                  Paragraph(e(k.get("note") or ""), small)] for k in kp]
+        tiles = Table([cells], colWidths=[tw] * len(kp), hAlign="LEFT")
+        tiles.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), col(SURFACE)), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                   ("LINEBEFORE", (1, 0), (-1, -1), 2, colors.white),
+                                   ("LINEABOVE", (0, 0), (-1, 0), 2, col(ACCENT)),
+                                   ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
+        story += [Spacer(1, 8), tiles]
+    if vis.get("slides"):
+        notes = {st_.get("chart"): st_.get("notes") or [] for st_ in vis["slides"]}
+        for i, c in enumerate(charts):
+            tall = 62 * mm if c.get("type") == "donut" else (
+                min(78 * mm, 18 * mm + 9 * mm * len(c["x"])) if c.get("horizontal") and not c.get("series") else 78 * mm)
+            block = [drawing(c, width, tall), Spacer(1, 3)]
+            block += bullets(notes.get(i) or [], small) or [Paragraph(e(av.chart_alt(c)), small)]
+            story += [Spacer(1, 10), KeepTogether(block + [Spacer(1, 4)])]
+        charts = []
     if ml := av.model_lines(result):
         story += section("model") + bullets(ml)
     if result.get("evidence"):
@@ -580,9 +602,196 @@ def pdf_briefing(result: dict[str, Any], task: dict[str, Any]) -> bytes:
 
 # ---------------------------------------------------------------------------- Slides
 
+def story_deck(result: dict[str, Any], task: dict[str, Any]) -> bytes:
+    """Slides asked for as slides (``result["visual"]``): a title slide with the headline figures as tiles, one
+    native, editable chart a slide with its takeaway as the title and what to notice beside it, what it means and
+    what to do, the table of figures, and the method on one closing slide. The audit trail (every query and check)
+    stays in the PDF and the workbook."""
+    from pptx import Presentation  # noqa: PLC0415
+    from pptx.dml.color import RGBColor  # noqa: PLC0415
+    from pptx.enum.shapes import MSO_SHAPE  # noqa: PLC0415
+    from pptx.enum.text import MSO_ANCHOR  # noqa: PLC0415
+    from pptx.util import Emu, Inches, Pt  # noqa: PLC0415
+
+    from .export_charts import slide_chart  # noqa: PLC0415
+
+    rgb = lambda hx: RGBColor.from_string(hx.lstrip("#").upper())  # noqa: E731
+    vis = result.get("visual") or {}
+    charts = [c for c in result.get("charts") or [] if c.get("x")]
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+    title = str(vis.get("title") or result.get("question") or "Analysis")
+    prs.core_properties.title = title
+    prs.core_properties.author = "Lyst"
+    blank = prs.slide_layouts[6]
+    sup = result.get("supporting") or {}
+    conf = result.get("confidence") or {}
+    L, W = Inches(0.7), Inches(11.93)  # noqa: N806
+    usable = [t for t in (result.get("tables") or [])[:1] if t.get("rows") and len(t["columns"]) <= 8]
+    total = len(vis.get("slides") or []) + 3 + len(usable)
+
+    def text(sl, x, y, w, h, lines: list[Any], size: float = 16, *, bold: bool = False, color: str = TEXT,
+             bullet: bool = False, anchor=None, spacing: float = 0.45):
+        tf = sl.shapes.add_textbox(x, y, w, h).text_frame
+        tf.word_wrap = True
+        if anchor is not None:
+            tf.vertical_anchor = anchor
+        for i, line in enumerate(lines):
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            run = p.add_run()
+            run.text = ("•  " if bullet else "") + str(line)
+            run.font.size, run.font.bold = Pt(size), bold
+            run.font.color.rgb = rgb(color)
+            p.space_after = Pt(size * spacing)
+        return tf
+
+    def fit(lines: list[Any], big: float, small: float, room: int) -> float:
+        n = sum(len(str(x)) for x in lines) + 60 * len(lines)
+        return big if n <= room else max(small, big * (room / n) ** 0.5)
+
+    def rect(sl, x, y, w, h, fill: str, *, line: str | None = None, rounded: bool = False):
+        sh = sl.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE, x, y, w, h)
+        sh.fill.solid()
+        sh.fill.fore_color.rgb = rgb(fill)
+        if line:
+            sh.line.color.rgb = rgb(line)
+        else:
+            sh.line.fill.background()
+        if rounded:
+            sh.adjustments[0] = 0.08
+        sh.shadow.inherit = False
+        return sh
+
+    def page(heading: str, n: int, kicker: str | None = None):
+        sl = prs.slides.add_slide(blank)
+        rect(sl, 0, 0, prs.slide_width, Inches(0.12), ACCENT)
+        if kicker:
+            text(sl, L, Inches(0.32), W, Inches(0.3), [kicker.upper()], 11, bold=True, color=ACCENT)
+        text(sl, L, Inches(0.6), W, Inches(1.0), [heading], 26 if len(heading) < 70 else 21, bold=True)
+        text(sl, L, Inches(7.02), Inches(9), Inches(0.3), [f"Lyst · {title}"[:110]], 9, color=MUTED)
+        text(sl, Inches(11.6), Inches(7.02), Inches(1.1), Inches(0.3), [f"{n} / {total}"], 9, color=MUTED)
+        return sl
+
+    def tiles(sl, kpis: list[dict[str, Any]], y, h) -> None:
+        n = max(1, min(5, len(kpis)))
+        gap = Inches(0.22)
+        w = Emu(int((W - gap * (n - 1)) / n))
+        for i, k in enumerate(kpis[:5]):
+            x = L + (w + gap) * i
+            rect(sl, x, y, w, h, SURFACE, line=BORDER, rounded=True)
+            rect(sl, x, y + Inches(0.18), Inches(0.07), h - Inches(0.36), ACCENT)
+            val = str(k.get("value") or "")
+            text(sl, x + Inches(0.25), y + Inches(0.12), w - Inches(0.35), Inches(0.75), [val],
+                 30 if len(val) <= 9 else 24 if len(val) <= 14 else 18, bold=True, color=ACCENT if i == 0 else TEXT)
+            text(sl, x + Inches(0.25), y + Inches(0.9), w - Inches(0.35), Inches(0.45), [k.get("label") or ""], 12,
+                 bold=True, color=TEXT)
+            if k.get("note"):
+                text(sl, x + Inches(0.25), y + Inches(1.32), w - Inches(0.35), h - Inches(1.4), [k["note"]], 10.5,
+                     color=MUTED)
+
+    # 1. title: what this is, the answer in one sentence, the headline figures as tiles
+    sl = prs.slides.add_slide(blank)
+    rect(sl, 0, 0, Inches(0.35), prs.slide_height, ACCENT)
+    level = av.level_label(result)
+    text(sl, L, Inches(0.55), W, Inches(0.35), [(level or "Analysis").upper() + "  ·  " + _stamp(result, task, level=False)],
+         11, bold=True, color=ACCENT)
+    text(sl, L, Inches(0.95), W, Inches(1.5), [title], 40 if len(title) < 45 else 32, bold=True, anchor=MSO_ANCHOR.TOP)
+    lead = str(result.get("answer") or "")
+    text(sl, L, Inches(2.55), W, Inches(1.4), [lead], fit([lead], 20, 14, 260), color=MUTED)
+    if vis.get("kpis"):
+        tiles(sl, vis["kpis"], Inches(4.25), Inches(2.25))
+    text(sl, L, Inches(6.85), W, Inches(0.4), [av.trust_line(result) or ""], 10, color=MUTED)
+
+    # 2. one chart a slide: the takeaway as the title, what to notice beside the chart
+    n = 1
+    for i, st in enumerate(vis.get("slides") or []):
+        if not isinstance(st.get("chart"), int) or st["chart"] >= len(charts):
+            continue
+        c = charts[st["chart"]]
+        n += 1
+        sl = page(str(st.get("title") or c.get("title") or "Chart"), n, f"{i + 1} of {len(vis['slides'])}")
+        notes = [x for x in st.get("notes") or [] if x]
+        cw = Inches(8.55) if notes else W
+        slide_chart(sl, {**c, "title": ""}, L, Inches(1.65), cw, Inches(5.2))
+        if notes:
+            px = L + cw + Inches(0.3)
+            pw = W - cw - Inches(0.3)
+            rect(sl, px, Inches(1.75), pw, Inches(5.0), SURFACE, rounded=True)
+            text(sl, px + Inches(0.25), Inches(1.95), pw - Inches(0.5), Inches(0.4), ["WHAT TO NOTICE"], 11, bold=True,
+                 color=ACCENT)
+            text(sl, px + Inches(0.25), Inches(2.45), pw - Inches(0.5), Inches(4.2), notes, fit(notes, 15, 11, 380),
+                 bullet=True, spacing=0.7)
+
+    # 3. what it means and what to do
+    n += 1
+    sl = page("What it means", n, "Summary")
+    text(sl, L, Inches(1.65), Inches(7.4), Inches(1.2), [lead], fit([lead], 18, 13, 240), bold=True)
+    takeaways = [str(st.get("title")) for st in (vis.get("slides") or [])[:6] if st.get("title")]
+    text(sl, L, Inches(2.95), Inches(7.4), Inches(0.35), ["KEY TAKEAWAYS"], 11, bold=True, color=ACCENT)
+    text(sl, L, Inches(3.35), Inches(7.4), Inches(3.5), takeaways, fit(takeaways, 15, 11, 520), bullet=True, spacing=0.55)
+    side = [("WHY IT MATTERS", result.get("implications") or []), ("WHAT TO DO", result.get("actions") or [])]
+    y = Inches(1.75)
+    for head, items in side:
+        if not items:
+            continue
+        rect(sl, Inches(8.45), y, Inches(4.18), Inches(2.45), SURFACE, rounded=True)
+        text(sl, Inches(8.65), y + Inches(0.15), Inches(3.8), Inches(0.35), [head], 11, bold=True, color=ACCENT)
+        text(sl, Inches(8.65), y + Inches(0.55), Inches(3.8), Inches(1.8), items[:3], fit(items[:3], 13, 10, 260),
+             bullet=True)
+        y += Inches(2.6)
+
+    # 4. the figures, when the answer has a table (the research table, a split)
+    for t in usable:
+        rows = t["rows"][:10]
+        kinds = av.table_kinds(result, t["columns"])
+        n += 1
+        sl = page(str(t.get("title") or "The figures"), n, "The figures")
+        shape = sl.shapes.add_table(len(rows) + 1, len(t["columns"]), L, Inches(1.7), W, Inches(0.42) * (len(rows) + 1))
+        for j, c_ in enumerate(t["columns"]):
+            cell_ = shape.table.cell(0, j)
+            cell_.text = av.heading(c_)
+            cell_.fill.solid()
+            cell_.fill.fore_color.rgb = rgb(ACCENT)
+            cell_.text_frame.paragraphs[0].runs[0].font.size = Pt(12)
+        for i, r_ in enumerate(rows, start=1):
+            for j, v in enumerate(r_[:len(t["columns"])]):
+                cell_ = shape.table.cell(i, j)
+                cell_.text = av.cell(v, kinds[j])
+                cell_.fill.solid()
+                cell_.fill.fore_color.rgb = rgb("#FFFFFF" if i % 2 else SURFACE)
+                para = cell_.text_frame.paragraphs[0]
+                if para.runs:
+                    para.runs[0].font.size = Pt(11)
+                    para.runs[0].font.color.rgb = rgb(TEXT)
+
+    # 5. how it was made, on one slide
+    n += 1
+    sl = page("How this was made", n, "Method")
+    checks = conf.get("checks") or []
+    passed = sum(1 for c_ in checks if c_.get("passed"))
+    lines = []
+    if checks:
+        lines.append(f"Checks: {passed} of {len(checks)} passed ({conf.get('basis') or 'validation checks'}).")
+    lines += [f"Source: {av.source_line(x)}" for x in av.sources(result)[:3]]
+    lines += [f"Web source [{x.get('n')}]: {x.get('title')} ({x.get('domain') or x.get('url')})"
+              for x in (sup.get("web_sources") or [])[:6]]
+    lines += [f"Assumption: {a}" for a in (sup.get("assumptions") or [])[:4]]
+    if ml := av.model_lines(result):
+        lines.append(f"{av.TITLES['model']}: {ml[0]}")
+    if sup.get("queries"):
+        lines.append(f"{len(sup['queries'])} governed queries; each one, with every check, is in the PDF and the workbook.")
+    text(sl, L, Inches(1.7), W, Inches(5.1), lines, fit(lines, 14, 9.5, 1400), bullet=True, color=TEXT)
+    buf = io.BytesIO()
+    prs.save(buf)
+    return buf.getvalue()
+
+
 def deck(result: dict[str, Any], task: dict[str, Any]) -> bytes:
     """The answer as a deck: cover, the answer, evidence, each chart as a native (editable) chart, what it means
-    and what to do, tables, hypotheses, the artifacts made, what stands behind it, and the method."""
+    and what to do, tables, hypotheses, the artifacts made, what stands behind it, and the method. Slides asked for
+    as slides or a graphical report are laid out as a storyboard instead (``story_deck``)."""
+    if (result.get("visual") or {}).get("slides"):
+        return story_deck(result, task)
     from pptx import Presentation  # noqa: PLC0415
     from pptx.dml.color import RGBColor  # noqa: PLC0415
     from pptx.enum.shapes import MSO_SHAPE  # noqa: PLC0415

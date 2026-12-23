@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Rohn Springfield
+"""Visual answers: a request for slides, a graphical report or an infographic gets a storyboard of governed charts
+with takeaway titles and headline tiles, and its slides and PDF are laid out as a presentation.
+
+The case that started it: "Make a slide deck on revenue by region" came back as one sentence and one bar chart, and
+its slides download was eleven slides of which one held a chart and the rest the queries and checks."""
+
+from __future__ import annotations
+
+import io
+import json
+
+import pytest
+
+from lyst.analyst import visual as V
+
+from .conftest import ask
+from .test_web_research import ASKED, FIGURES, REPLY, _completion, on_openrouter  # noqa: F401 - the fixture
+
+
+@pytest.mark.parametrize("text,want", [
+    ("Make a slide deck on revenue by region", "slides"),
+    ("Build a presentation about support tickets", "slides"),
+    ("Put this in PowerPoint", "slides"),
+    ("Create a graphical report of our sales performance", "report"),
+    ("Make an infographic of revenue by channel", "report"),
+    ("Give me a report with charts on operating margin", "report"),
+    ("Visualize revenue by product line", "report"),
+    ("What was revenue last quarter?", None),
+    ("Build a weekly revenue report", None),
+    ("Plot revenue by month", None),
+])
+def test_visual_requests_are_recognised(text, want):
+    assert V.asks(text) == want
+
+
+def test_a_slide_deck_request_gets_a_storyboard_of_governed_charts(seeded):
+    lyst, owner = seeded
+    t = ask(lyst, owner, "Make a slide deck on revenue by region")
+    r = t["result"]
+    assert r["status"] == "complete" and r["answer"].startswith("Revenue was $25.41M in Q3 2026")
+    kinds = [c["type"] for c in r["charts"]]
+    # the eight quarters, the share, the ranking, then against a year earlier, each member's trend and the forecast
+    assert len(r["charts"]) >= 6 and {"line", "donut", "bar", "forecast"} <= set(kinds)
+    titles = [c["title"] for c in r["charts"]]
+    assert "Revenue up 36.0% over 8 quarters, to $25.41M in Q3 2026" in titles
+    assert "North America made up 37% of revenue in Q3 2026" in titles
+    paired = next(c for c in r["charts"] if c["type"] == "bar" and c.get("series"))
+    assert paired["title"].startswith("APAC grew fastest on a year earlier") and paired["highlight"] == "APAC"
+    vis = r["visual"]
+    assert vis["format"] == "slides" and vis["title"] == "Revenue by region"
+    assert [k["value"] for k in vis["kpis"][:3]] == ["$25.41M", "+1.3%", "+11.8%"]
+    assert len(vis["slides"]) == len(r["charts"]) and all(s["notes"] for s in vis["slides"])
+    assert r["supporting"]["charts_inline"] == 6
+    # every view is a governed query that validation saw, and nothing failed
+    caps = [s["capability"] for s in lyst.runtime.trace(owner, t["id"])["steps"]]
+    assert caps.count("metric_breakdown") >= 3 and "horizon_series" in caps and "forecast_metric" in caps
+    assert all(c["passed"] for c in r["confidence"]["checks"] if c.get("severity") == "error")
+
+
+def test_the_slides_and_pdf_are_laid_out_as_a_presentation(seeded):
+    from openpyxl import load_workbook
+    from pptx import Presentation
+    from pypdf import PdfReader
+
+    lyst, owner = seeded
+    t = ask(lyst, owner, "Make a slide deck on revenue by region")
+    r = t["result"]
+    _, deck = lyst.artifacts.get(owner, lyst.artifacts.build(owner, t, "pptx")["id"])
+    slides = Presentation(io.BytesIO(deck)).slides
+    texts = [" ".join(sh.text_frame.text for sh in s.shapes if sh.has_text_frame) for s in slides]
+    assert "Revenue by region" in texts[0] and "$25.41M" in texts[0]  # title slide with its tiles
+    charts = [sum(1 for sh in s.shapes if sh.has_chart) for s in slides]
+    assert charts[1:1 + len(r["charts"])] == [1] * len(r["charts"])  # one chart a slide, straight after the title
+    assert any("WHAT TO NOTICE" in x for x in texts) and "What it means" in texts[-3] and "How this was made" in texts[-1]
+    assert len(slides) == len(r["charts"]) + 4  # title, charts, what it means, the figures, the method
+    donut = next(sh.chart for s in slides for sh in s.shapes if sh.has_chart and sh.chart.chart_type == -4120)
+    assert list(donut.plots[0].categories) == ["North America", "EMEA", "APAC", "LATAM"]
+    _, pdf = lyst.artifacts.get(owner, lyst.artifacts.build(owner, t, "pdf")["id"])
+    text = " ".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
+    assert "Revenue by region" in text and "Largest region" in text and "North America made up 37%" in text
+    _, xlsx = lyst.artifacts.get(owner, lyst.artifacts.build(owner, t, "xlsx")["id"])
+    wb = load_workbook(io.BytesIO(xlsx))
+    assert len(wb.sheetnames) >= len(r["charts"]) + 1
+
+
+def test_a_question_that_asks_for_no_visual_is_unchanged(seeded):
+    lyst, owner = seeded
+    r = ask(lyst, owner, "What was revenue by region last quarter?")["result"]
+    assert "visual" not in r and len(r["charts"]) == 1
+
+
+def test_a_graphical_report_is_not_a_dashboard_and_sales_performance_is_not_latency(seeded):
+    lyst, owner = seeded
+    r = ask(lyst, owner, "Create a graphical report of our sales performance")["result"]
+    assert r["status"] == "complete" and not r.get("open") and r["visual"]["format"] == "report"
+    assert not r["answer"].startswith("Not verified") and len(r["charts"]) >= 5
+
+
+def test_a_measure_where_lower_is_better_is_worded_that_way(seeded):
+    lyst, owner = seeded
+    r = ask(lyst, owner, "Make an infographic of support tickets")["result"]
+    titles = [c["title"] for c in r["charts"]]
+    assert any(t.startswith("Email made up") for t in titles)  # the share names the largest part
+    assert not any("grew fastest" in t or "improved most" in t for t in titles)
+    assert any(t.endswith("on course for 20,062 a month by Mar 2027") and t.startswith("Support tickets are")
+               for t in titles)
+
+
+def test_web_research_asked_as_slides_charts_its_figures_as_a_story(on_openrouter):  # noqa: F811
+    app, owner, bodies, replies = on_openrouter
+    replies["research"] = _completion(REPLY + "\n\n```json\n" + json.dumps(FIGURES) + "\n```")
+    t = ask(app, owner, "Make a slide deck on " + ASKED[0].lower() + ASKED[1:])
+    r = t["result"]
+    assert r["mode"] == "research" and r["visual"]["format"] == "slides"
+    assert [c["title"] for c in r["charts"]] == ["Email has the lowest cost per acquisition at $12",
+                                                 "Email has the highest 12-month retention at 70%"]
+    assert r["charts"][0]["x"] == ["Email", "Search", "Social"] and r["charts"][0]["highlight"] == "Email"
+    # the research prompt asked for a full figures table, because slides were asked for
+    assert "slides or a graphical report" in [b for b in bodies if b.get("tools")][-1]["messages"][0]["content"]
+    deck = app.artifacts.build(owner, t, "pptx")
+    assert deck["bytes"] > 20000
+
+
+def test_figures_over_years_are_a_line_and_shares_of_a_whole_a_donut():
+    cols = [{"name": "year", "label": "Year", "kind": "text"},
+            {"name": "size", "label": "Market size", "kind": "currency", "unit": "USD"}]
+    charts, tiles = V.table_charts(cols, [["2022", 10e9], ["2023", 12e9], ["2024", 15e9]])
+    assert charts[0]["type"] == "line" and charts[0]["x"] == ["2022", "2023", "2024"]
+    assert charts[0]["title"].startswith("Market size reached $15,000,000,000 in 2024, up 50% from 2022")
+    cols = [{"name": "brand", "label": "Brand", "kind": "text"},
+            {"name": "share", "label": "Market share", "kind": "percent"}]
+    charts, _ = V.table_charts(cols, [["A", 0.5], ["B", 0.3], ["C", 0.2]])
+    assert [c["type"] for c in charts] == ["bar", "donut"] and charts[1]["x"] == ["A", "B", "C"]

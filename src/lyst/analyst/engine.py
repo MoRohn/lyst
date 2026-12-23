@@ -49,6 +49,7 @@ from . import quality_review as quality_review_mod
 from . import receivables as receivables_mod
 from . import repeat as repeat_mod
 from . import track_record as track_record_mod
+from . import visual as visual_mod
 from . import watch as watch_mod
 from . import web_research as research_mod
 from .registry import REGISTRY, Context, Registry, capability
@@ -296,6 +297,10 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         # "Do we have an executive dashboard?" asks what exists, not for a figure: answer it in conversation instead of
         # forcing it onto a metric. A scheduled or workflow run is always analysis.
         talk = converse_mod.route(text, metrics_named=bool(resolved["metrics"] or resolved["ambiguous"]))
+        if talk and resolved["metrics"] and visual_mod.asks(text):
+            # "Make a slide deck on revenue by region" asks for slides about a metric: the metric's analysis, drawn
+            # as a storyboard (visual.py), not a conversation about decks
+            talk = None
         if talk and _QUALITY_ASK.search(text) and rule_intent(text) == "profile":
             # "are there any data quality issues in pnl?" asks Lyst to check the data, not what exists: it runs the
             # profile and quality scan (and asks which dataset when none is named)
@@ -308,7 +313,9 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
                 return summary
         if talk:
             return _conversation(text, talk, resolved, method="rules")
-    compiled = _compiled_understanding(ctx, text)
+    # a saved analysis answers the question it was saved for; slides or a graphical report need the views a
+    # presentation draws on (visual.py), so they are planned afresh
+    compiled = None if visual_mod.asks(text) else _compiled_understanding(ctx, text)
     if compiled:
         return compiled
     intent = rule_intent(text)
@@ -479,7 +486,7 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         intent = "refresh"
     elif sync:
         intent = "sync"
-    elif studio_mod.wants_dashboard(text) and resolved["metrics"]:
+    elif studio_mod.wants_dashboard(text) and resolved["metrics"] and not visual_mod.instead_of_dashboard(text):
         intent = "dashboard"
     scenario_model, unmatched_what_if = None, None
     if intent not in ("sql", "skill", "refresh", "sync", "dashboard") and s.scenarios is not None:
@@ -546,7 +553,7 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             "audience": ("executive" if re.search(r"\b(board|executive|ceo|cfo|leadership|briefing)\b", text, re.I) else "analyst"),
             "refresh_every": studio_mod.refresh_interval(text), "scenario_model": scenario_model,
             "specialist_method": specialist, "model_phrase": model_phrase, "defaulted_metric": defaulted, "staffing_for": staffing_for, "advice": advice,
-            "what_if_unmatched": unmatched_what_if,
+            "what_if_unmatched": unmatched_what_if, "visual": visual_mod.asks(text),
             "quarters": ([int(pair.group(1)), pair.group(2), int(pair.group(3)), pair.group(4)] if pair else None),
             "significance": bool(_SIGNIFICANT.search(text)) and intent in ("value", "explain")}
 
@@ -743,7 +750,8 @@ def contextualize(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             # the later quarter is the one reported; the earlier is what it is compared with
             p, against = (max(one, two, key=lambda x: x.start), min(one, two, key=lambda x: x.start)) \
                 if one.start != two.start else (two, None)
-        if p is None and u["intent"] in ("value", "explain", "breakdown"):
+        if p is None and (u["intent"] in ("value", "explain", "breakdown") or u.get("visual")):
+            # slides on a trend still show the latest quarter's split and headline figures (visual.py)
             p = periods.last_complete("quarter", anchor, fs)
             period_note = f"No period was named, so Lyst used the last complete quarter in the data ({p.label})."
         else:
@@ -959,6 +967,12 @@ def plan(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
                 add("forecast_metric", "forecast", series_key="series", horizon=months, after=["series"])
         if u["intent"] == "impact":
             add("event_impact", "impact", metric=m, **u["impact"])
+    if u.get("visual") and u["metrics"] and not blockers and not drift and u["intent"] in (
+            "value", "explain", "breakdown", "trend", "forecast"):
+        # slides or a graphical report: the extra governed views a presentation needs (visual.py)
+        spec_v = MetricSpec.model_validate(c["metrics"][0]["spec"]) if c.get("metrics") else None
+        if spec_v:
+            visual_mod.metric_steps(u, spec_v, c.get("period"), add, {st["key"] for st in steps})
     everything = [st["key"] for st in steps]
     intensity = "high" if (u.get("depth") == "deep" or re.search(r"\b(board|executive|audit|financial statement|"
                                                                 r"regulat\w*|investor)", u["question"], re.I)) else (
@@ -2335,7 +2349,8 @@ NARRATIVE_PROMPT = (
                         "Supporting work.")
 def deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     # a first question that says "every Monday" also asks for the schedule (repeat.py)
-    return watch_mod.apply(ctx, repeat_mod.apply(ctx, _deliver(ctx, args)))
+    # slides or a graphical report: the answer as a storyboard of titled charts and headline tiles (visual.py)
+    return watch_mod.apply(ctx, repeat_mod.apply(ctx, visual_mod.apply(ctx, _deliver(ctx, args))))
 
 
 def _deliver(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:

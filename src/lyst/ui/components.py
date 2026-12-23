@@ -120,7 +120,7 @@ def _alt(c: dict[str, Any]) -> str:
         return str(c.get("title") or "Chart")
     fmt = c.get("format", "number")
     show = (lambda v: f"{v:.1%}") if fmt == "percent" else (lambda v: f"{v:,.4g}")
-    kind = {"forecast": "Forecast", "bar": "Bar chart"}.get(c.get("type"), "Line chart")
+    kind = {"forecast": "Forecast", "bar": "Bar chart", "donut": "Donut chart"}.get(c.get("type"), "Line chart")
     text = (f"{kind}: {c.get('title', '')}. {len(ys)} points from {xs[0] if xs else ''} to {xs[-1] if xs else ''}; "
             f"lowest {show(min(ys))}, highest {show(max(ys))}, last {show(ys[-1])}.")
     lines = [x for x in c.get("series") or [] if isinstance(x, dict) and x.get("y")]
@@ -147,6 +147,22 @@ def chart(c: dict[str, Any]) -> None:
                         line={"width": 0}, fillcolor=accent, opacity=0.16, name="Interval", hoverinfo="skip")
         fig.add_scatter(x=c["x"], y=c["y"], mode="lines", line={"dash": "dot", "color": accent, "width": 2},
                         name="Forecast")
+    elif c["type"] == "donut":
+        # the parts of a whole: the part the title names in the accent, the rest in the categorical colours
+        palette = tokens.series(mode)
+        colours = [accent if str(x) == str(c.get("highlight")) else palette[(i % (len(palette) - 1)) + 1]
+                   for i, x in enumerate(c["x"])]
+        fig.add_pie(labels=[str(x) for x in c["x"]], values=c["y"], hole=0.58, sort=False, direction="clockwise",
+                    marker={"colors": colours, "line": {"color": col["bg"], "width": 2}}, textinfo="percent", texttemplate="%{percent:.0%}",
+                    textfont={"size": 12}, hovertemplate="%{label}: %{value:,.4s} (%{percent})<extra></extra>")
+    elif c["type"] == "bar" and c.get("series"):
+        # paired bars: each member then (muted) and now (the accent), side by side
+        palette = tokens.series(mode)
+        for i, sr in enumerate(c["series"]):
+            last = i == len(c["series"]) - 1
+            fig.add_bar(x=c["x"], y=sr["y"], name=str(sr.get("name") or f"Series {i + 1}"),
+                        marker={"color": accent if last else col["text-muted"], "opacity": 1 if last else 0.45})
+        fig.update_layout(barmode="group")
     elif c["type"] == "bar":
         ys = c["y"]
         if c.get("delta") and c.get("format") == "percent":  # a change in a rate is in points, not percent
@@ -157,9 +173,12 @@ def chart(c: dict[str, Any]) -> None:
             h = col["text-muted"].lstrip("#")
             quiet = f"rgba({int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)},.42)"
             colour = [accent if str(x) == str(c["highlight"]) else quiet for x in c["x"]]
-        fig.add_bar(x=c["x"], y=ys, name=c["title"], marker={"color": colour},
+        horizontal = bool(c.get("horizontal"))
+        fig.add_bar(x=ys[::-1] if horizontal else c["x"], y=[str(x) for x in c["x"]][::-1] if horizontal else ys,
+                    orientation="h" if horizontal else "v", name=c["title"],
+                    marker={"color": colour[::-1] if horizontal and isinstance(colour, list) else colour},
                     hovertemplate="%{x}: %{y:+.1f} pts<extra></extra>" if c.get("delta") and c.get("format") == "percent"
-                    else None)
+                    and not horizontal else None)
     elif lines := [x for x in c.get("series") or [] if isinstance(x, dict) and x.get("y")]:
         # one line per series on the shared x (a trend by region, two metrics indexed to 100), in the categorical
         # colours in order, named in the legend; no latest-point marker, which would mean nothing among several
@@ -168,15 +187,26 @@ def chart(c: dict[str, Any]) -> None:
             fig.add_scatter(x=c["x"], y=ln["y"], mode="lines", name=str(ln.get("name") or f"Series {i + 1}"),
                             line={"color": palette[i % len(palette)], "width": 2})
     else:
-        fig.add_scatter(x=c["x"], y=c["y"], mode="lines", line={"color": accent, "width": 2}, name=c["title"])
+        fig.add_scatter(x=c["x"], y=c["y"], mode="lines+markers" if c.get("markers") else "lines",
+                        line={"color": accent, "width": 2}, marker={"size": 6, "color": accent}, name=c["title"])
         if c.get("x") and c.get("y"):  # the latest observation, marked
             fig.add_scatter(x=[c["x"][-1]], y=[c["y"][-1]], mode="markers", showlegend=False, hoverinfo="skip",
                             marker={"size": 7, "color": accent, "line": {"color": col["bg"], "width": 2}})
-    multi = c["type"] == "line" and len(c.get("series") or []) > 1
+    multi = c["type"] in ("line", "bar") and len(c.get("series") or []) > 1
     points = c["type"] == "bar" and c.get("delta") and c.get("format") == "percent"
+    horizontal = c["type"] == "bar" and bool(c.get("horizontal"))
+    tall = horizontal and len(c["x"]) > 6
     fig.update_layout(**tokens.plotly_layout(mode, fmt="number" if points else c.get("format", "number")),
-                      height=300 if multi else 280, showlegend=c["type"] == "forecast" or multi,
-                      hovermode="closest" if c["type"] == "bar" else "x unified")
+                      height=(min(520, 90 + 34 * len(c["x"])) if tall else 300 if multi else 280),
+                      showlegend=c["type"] in ("forecast", "donut") or multi,
+                      hovermode="closest" if c["type"] in ("bar", "donut") else "x unified")
+    if horizontal:  # the value axis runs across, so its format moves to x
+        fmt_ = c.get("format", "number")
+        fig.update_xaxes(tickformat=".0%" if fmt_ == "percent" else "~s", tickprefix="$" if fmt_ == "currency" else "")
+        fig.update_yaxes(tickformat="", tickprefix="", automargin=True, showgrid=False)
+        fig.update_xaxes(showgrid=True, gridcolor=col["grid"])
+    if c["type"] == "donut":
+        fig.update_layout(legend={"orientation": "v", "x": 1.0, "y": 0.5})
     if points:
         fig.update_yaxes(ticksuffix=" pts", tickformat=".1f")
     if c.get("delta"):
@@ -569,9 +599,14 @@ def answer(r: dict[str, Any], key: str = "answer", pdf: Any = None) -> None:
         # an answer that made (or points to) an artifact opens it right here, the thing itself rather than a
         # description of it; otherwise one chart in the flow of the finding. Every chart is also an artifact under
         # the details, to open on its own
+        vis = r.get("visual") or {}
+        if vis.get("kpis"):  # slides or a graphical report: the headline figures first, as tiles
+            from lyst.ui import visuals  # noqa: PLC0415
+
+            st.html(visuals.stats([(k["label"], k["value"], k.get("note")) for k in vis["kpis"]]))
         if not open_inline(r, key):
             inline = sup.get("charts_inline")  # 0: one sentence says it all, the chart waits in the details
-            shown = r.get("charts", [])[:min(4, 1 if inline is None else int(inline))]
+            shown = r.get("charts", [])[:min(6 if vis else 4, 1 if inline is None else int(inline))]
             if len(shown) > 1:  # a summary of a dataset shows what it holds as a small grid of charts
                 cols = st.columns(2)
                 for i, c in enumerate(shown):
