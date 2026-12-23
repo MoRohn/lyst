@@ -93,6 +93,14 @@ def quick_reasoning(model: str, workload: str) -> dict | None:
     return {"effort": lowest} if lowest else {"enabled": False}
 
 
+def bounded_reasoning(model: str) -> dict | None:
+    """The ``reasoning`` setting for a long researched answer: a low effort where the model offers one. At its default a
+    reasoning model can spend its whole output budget thinking over the pages it searched and be cut off before it
+    writes, twice, then fall to the next (dearer) model: on 2026-12-23 that spent a task's $1 cap before any answer."""
+    info = ((catalog.find(model) or {}).get("reasoningInfo")) or {}
+    return {"effort": "low"} if "low" in (info.get("efforts") or []) else None
+
+
 @dataclass(frozen=True)
 class PoolLimits:
     max_inflight: int

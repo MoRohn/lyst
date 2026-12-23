@@ -303,6 +303,15 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             # "Make a slide deck on revenue by region" asks for slides about a metric: the metric's analysis, drawn
             # as a storyboard (visual.py), not a conversation about decks
             talk = None
+        if talk and talk["kind"] in ("build", "capability", "discussion") and visual_mod.asks(text) \
+                and not resolved["metrics"] and not resolved["ambiguous"] and not _OWN.search(text) \
+                and not _attached(ctx) and not _INSIDE_ASK.search(text) and not _BACK_REF.search(text) \
+                and s.llm.web_research_available(ctx.workspace_id):
+            # "Make a graphical report comparing the top email marketing platforms" asks for a visual about the outside
+            # world, not to build a dashboard of the business: researched on the web and drawn (visual.py)
+            return research_mod.understanding(text, method="rules", why="The request asks for a visual about the "
+                                              "outside world, not about figures in your workspace, so Lyst researched it "
+                                              "on the web.")
         if talk and _QUALITY_ASK.search(text) and rule_intent(text) == "profile":
             # "are there any data quality issues in pnl?" asks Lyst to check the data, not what exists: it runs the
             # profile and quality scan (and asks which dataset when none is named)
@@ -561,6 +570,11 @@ def understand(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
 
 
 # a question about the asker's own organisation: only its own data can answer it, so it is never sent to the web
+# "chart this as a presentation" is about the answer before it, not a new subject to research
+_BACK_REF = re.compile(r"\b(?:this|that|these|those|it|them|above|previous|last answer)\b", re.I)
+# a visual of the asker's own business or data, never researched on the web
+_INSIDE_ASK = re.compile(r"\b(?:data(?:sets?)?|kpis?|metrics?|business|company|dashboards?|workspace|pnl|p&l)\b",
+                         re.I)
 _OWN = re.compile(r"\b(?:our|ours|ourselves|we|we're|we've|us|my|mine)\b", re.I)
 
 _GENERIC = re.compile(r"^(the |our |my |top |key |main |all |some |any |a |an )*(metrics?|kpis?|numbers?|figures?|"

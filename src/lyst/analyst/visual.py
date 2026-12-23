@@ -307,7 +307,7 @@ def _range_key(label: str) -> tuple[str, str] | None:
     m = _RANGE_END.match(label.strip())
     if not m:
         return None
-    base = " ".join(f"{m['a']} {m['b']}".replace(",", " ").split()).strip(" -–—:;()[]").lower()
+    base = " ".join(f"{m['a']} {m['b']}".replace(",", " ").split()).strip(" -–—:;()[]")
     if not base:
         return None
     return base, "low" if m["end"].lower() in _LOW_END else "high"
@@ -323,17 +323,27 @@ def measures(cols: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if i == 0 or i in used or c.get("kind") == "text" or c.get("name") in ("source", "sources"):
             continue
         k = keys[i]
-        pair = next((j for j, kj in keys.items() if j != i and j not in used and k and kj and kj[0] == k[0]
+        pair = next((j for j, kj in keys.items() if j != i and j not in used and k and kj and kj[0].lower() == k[0].lower()
                      and kj[1] != k[1] and cols[j].get("kind") == c.get("kind")), None) if k else None
         if pair is not None:
             lo, hi = (i, pair) if k[1] == "low" else (pair, i)
             used |= {i, pair}
-            name = k[0][:1].upper() + k[0][1:]
+            name = k[0][:1].upper() + k[0][1:]  # its case as written ("CPA" stays CPA)
             out.append({"label": name, "col": c, "lo": lo, "hi": hi})
         else:
             used.add(i)
             out.append({"label": str(c.get("label") or c.get("name")), "col": c, "lo": i, "hi": i})
     return out
+
+
+def short_names(items: list[str]) -> dict[str, str]:
+    """Each item's name for a title or a tile: without its bracketed qualifier ("Organic (owned social, SEO)" reads
+    "Organic"), unless that would make two items read the same."""
+    cut = {x: (re.sub(r"\s*[(\[][^)\]]*[)\]]", "", x).strip() or x) for x in items}
+    counts: dict[str, int] = {}
+    for v in cut.values():
+        counts[v.lower()] = counts.get(v.lower(), 0) + 1
+    return {x: (v if counts[v.lower()] == 1 else x) for x, v in cut.items()}
 
 
 def _names(items: list[str]) -> str:
@@ -407,22 +417,24 @@ def table_charts(cols: list[dict[str, Any]], rows: list[list[Any]]) -> tuple[lis
             continue
         low = lower_is_better({**c, "label": m["label"]})
         pts.sort(key=lambda p: mid[p[0]] if low else -mid[p[0]])
+        nick = short_names([p[0] for p in pts])
         best_v = mid[pts[0][0]]
         tied = [p[0] for p in pts if abs(mid[p[0]] - best_v) <= 1e-9 * max(1.0, abs(best_v))]
         best, worst = pts[0], pts[-1]
         most = "lowest" if low else "highest"
-        tile = (f"{_cap(most)} {word}", show(best[1], best[2]), _names(tied) if len(tied) <= 2 else ", ".join(tied[:3]))
+        named = [nick[x] for x in tied]
+        tile = (f"{_cap(most)} {word}", show(best[1], best[2]), _names(named) if len(named) <= 2 else ", ".join(named[:3]))
         # a figure only one or two of many items report is a headline number, not a comparison
         if len(pts) < 2 or (len(pts) < 3 and n_items > 3):
             if len(pts) == 1:  # one item's own figure, not the best of many
-                tile = (m["label"], show(best[1], best[2]), f"Only {best[0]} has a figure")
+                tile = (m["label"], show(best[1], best[2]), f"Only {nick[best[0]]} has a figure")
             ranked.append((len(pts), {}, tile))
             continue
-        lead = (f"{tied[0]} has the {most} {word}" if len(tied) == 1 else
-                f"{_names(tied)} tie for the {most} {word}")
+        lead = (f"{named[0]} has the {most} {word}" if len(tied) == 1 else
+                f"{_names(named)} tie for the {most} {word}")
         title = f"{lead} ({show(best[1], best[2])})"
         if len(tied) < len(pts):
-            title += f"; {worst[0]} has the {'highest' if low else 'lowest'} ({show(worst[1], worst[2])})"
+            title += f"; {nick[worst[0]]} has the {'highest' if low else 'lowest'} ({show(worst[1], worst[2])})"
         xs = [p[0] for p in pts]
         if is_range:
             chart = {"type": "bar", "title": title, "x": xs, "format": kind, "range": True,
@@ -502,11 +514,15 @@ def table_recommendation(cols: list[dict[str, Any]], rows: list[list[Any]]) -> s
                 leads.setdefault(p[0], []).append(_lower(m["label"]))
     if used == 0:
         return None
-    scored = sorted(((sum(v) / len(v), item) for item, v in ranks.items() if len(v) >= max(1, used - 1)))
+    # an item is judged on every measure (two or fewer), or all but one: one good figure where the others have none
+    # must not outrank an item measured on everything
+    need = used if used <= 2 else used - 1
+    scored = sorted(((sum(v) / len(v), item) for item, v in ranks.items() if len(v) >= need))
     if not scored:
         return None
     item = scored[0][1]
     led = leads.get(item) or []
+    item = short_names(list(ranks))[item]
     def join(xs: list[str]) -> str:
         return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 
@@ -556,7 +572,7 @@ def _notes(c: dict[str, Any]) -> list[str]:
         out = []
         for x, a, b in list(zip(xs, c["series"][0]["y"], c["series"][-1]["y"], strict=False))[:4]:
             if isinstance(a, int | float) and isinstance(b, int | float):
-                fa, fb = (fmt_kind(v, kind).replace(".00", "") for v in (a, b))
+                fa, fb = (fmt_kind(v, kind).replace(".00", "").replace(".0%", "%") for v in (a, b))
                 out.append(f"{x}: {fa}" if a == b else f"{x}: {fa} to {fb}")
         return out + [f"{len(xs)} compared; bars run from the low to the high end of each range."]
     if c.get("series") and c.get("type") == "bar":
@@ -592,8 +608,8 @@ def research_addendum(text: str) -> str:
     if not asks(text):
         return ""
     return ("\nThe asker wants this as slides or a graphical report, so the figures matter most: always end with the "
-            "```json figures block when any source states figures, with as many items and as many comparable measures "
-            "(two to five columns of figures) as the sources support. When the figures run over time, put one row per "
+            "```json figures block when any source states figures, with up to twelve items and as many comparable measures "
+            "(two to five columns of figures) as the sources support, items named plainly and briefly. When the figures run over time, put one row per "
             "year and the year in the first column.")
 
 

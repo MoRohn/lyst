@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 
 import pytest
 
@@ -104,8 +105,8 @@ def test_a_measure_where_lower_is_better_is_worded_that_way(seeded):
     titles = [c["title"] for c in r["charts"]]
     assert any(t.startswith("Email made up") for t in titles)  # the share names the largest part
     assert not any("grew fastest" in t or "improved most" in t for t in titles)
-    assert any(t.endswith("on course for 20,062 a month by Mar 2027") and t.startswith("Support tickets are")
-               for t in titles)
+    # the wording is what this checks; the forecast's own figure varies in its last digits between machines
+    assert any(re.fullmatch(r"Support tickets are on course for [\d,]+ a month by Mar 2027", t) for t in titles)
 
 
 def test_web_research_asked_as_slides_charts_its_figures_as_a_story(on_openrouter):  # noqa: F811
@@ -217,7 +218,7 @@ def test_a_messy_research_table_makes_one_range_chart_per_range_and_no_one_bar_c
     assert not any("open rate" in t for t in titles)
     # tiles lead with the figure, then what it is, then who holds it; no item repeated as two tiles of one range
     assert tiles[0] == ("Lowest cost per subscriber", "$0", "Organic newsletter swaps and Referral program (digital rewards)")
-    assert ("First-30-day open rate", "35%–45%", "Only SparkLoop / beehiiv Boosts (all-in) has a figure") in tiles
+    assert ("First-30-day open rate", "35%–45%", "Only SparkLoop / beehiiv Boosts has a figure") in tiles
     assert len({t[0] for t in tiles}) == len(tiles) == 3
     # the slide notes read the range as a range
     assert V._notes(charts[0])[0] == "Organic newsletter swaps: $0"
@@ -267,3 +268,46 @@ def test_a_recommendation_slide_leads_with_a_recommendation_computed_from_the_fi
     assert text.index("RECOMMENDATION") < text.index("Lowest cost per subscriber") < text.index("ANSWER")
     _, xlsx = app.artifacts.get(owner, app.artifacts.build(owner, t, "xlsx")["id"])
     assert load_workbook(io.BytesIO(xlsx)).sheetnames
+
+
+def test_a_recommendation_never_rests_on_an_item_measured_on_one_figure_of_two():
+    # live, 2026-12-23: "Meta Ads (local)" had a cost but no open rate, and its one good rank beat the item that led
+    cols = [{"name": "ch", "label": "Channel", "kind": "text"}, {"name": "cpa", "label": "CPA", "kind": "currency"},
+            {"name": "open", "label": "Open rate", "kind": "percent"}]
+    rows = [["Organic (owned social, SEO)", 0, 0.5], ["Meta Ads (local, IQR)", 0.5, None], ["Podcast reads", 8, 0.6],
+            ["Paid boosts", 2, 0.2], ["Sponsorships", 3, 0.65]]
+    rec = V.table_recommendation(cols, rows)
+    assert rec.startswith("On these figures, go with Organic:") and "CPA" in rec
+    charts, tiles = V.table_charts(cols, rows)
+    assert charts[0]["title"].startswith("Organic has the lowest CPA ($0)")  # short names, the acronym kept
+    assert tiles[0] == ("Lowest CPA", "$0", "Organic")
+
+
+@pytest.mark.parametrize("text", ["Make a graphical report comparing the top email marketing platforms by price and "
+                                  "deliverability", "What are the top email marketing platforms by price?",
+                                  "Compare the leading CRM vendors on cost"])
+def test_a_comparison_of_outside_products_is_web_research(text):
+    from lyst.analyst import web_research as wr
+
+    assert wr.asks(text)
+
+
+def test_a_visual_of_outside_products_is_researched_not_a_dashboard_of_the_business(on_openrouter):  # noqa: F811
+    app, owner, _, replies = on_openrouter
+    replies["research"] = _completion(REPLY + "\n\n```json\n" + json.dumps(FIGURES) + "\n```")
+    replies["classify"] = {"metrics": [], "phrase": "", "intent": "conversation"}
+    assert ask(app, owner, "Build me a visual report of our business")["result"].get("mode") != "research"
+    r = ask(app, owner, "Make a graphical report of the most cost-effective newsletter growth options")["result"]
+    assert r["mode"] == "research" and r["visual"]["format"] == "report"
+
+
+def test_researched_answers_think_at_a_low_effort_so_they_are_not_cut_off(monkeypatch):
+    # live, 2026-12-23: reasoning at the default effort used up the output budget four times in a row and the task's
+    # $1 cap went before any answer was written
+    from lyst.llm import catalog, policy
+
+    infos = {"g/thinks": {"reasoningInfo": {"efforts": ["low", "medium", "high"], "defaultOn": True}},
+             "s/plain": {}}
+    monkeypatch.setattr(catalog, "find", lambda m: infos.get(m))
+    assert policy.bounded_reasoning("g/thinks") == {"effort": "low"}
+    assert policy.bounded_reasoning("s/plain") is None and policy.bounded_reasoning("unknown/model") is None

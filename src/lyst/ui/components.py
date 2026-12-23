@@ -160,7 +160,10 @@ def _short(v: Any, kind: str) -> str:
             t = f"{v / size:.1f}".rstrip("0").rstrip(".") + suffix
             break
     else:
-        t = f"{v:,.2f}".rstrip("0").rstrip(".") if a < 100 else f"{v:,.0f}"
+        if kind == "currency" and a < 100:  # money keeps its cents ($0.50), or none when whole ($3)
+            t = f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}"
+        else:
+            t = f"{v:,.2f}".rstrip("0").rstrip(".") if a < 100 else f"{v:,.0f}"
     return ("-$" + t.lstrip("-") if v < 0 else "$" + t) if kind == "currency" else t
 
 
