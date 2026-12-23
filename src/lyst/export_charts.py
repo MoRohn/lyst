@@ -85,9 +85,16 @@ def drawing(c: dict[str, Any], width: float = 480, height: float = 230, *, title
     legend_h = 16 if c.get("type") == "forecast" or c.get("series") else 0
     if title:
         d.add(String(0, height - 13, str(c.get("title", "")), fontName="Helvetica-Bold", fontSize=10, fillColor=col(TEXT)))
+    if c.get("type") == "donut":
+        return _donut(d, c, width, height - top_pad)
+    if c.get("type") == "bar" and c.get("horizontal") and not c.get("series"):
+        return _hbars(d, c, width, height - top_pad)
     left, bottom, right = 46.0, 24.0, 8.0
     pw, ph = width - left - right, height - bottom - top_pad - legend_h
-    if c.get("type") == "bar":
+    if c.get("type") == "bar" and c.get("series"):
+        ys = [float(v) for s_ in c["series"] for v in s_["y"] if v is not None]
+        lo, hi, step = nice_range(ys, include_zero=True)
+    elif c.get("type") == "bar":
         ys = [float(v) for v in c["y"]]
         lo, hi, step = nice_range(ys, include_zero=True)
     else:
@@ -108,13 +115,39 @@ def drawing(c: dict[str, Any], width: float = 480, height: float = 230, *, title
         v += step
     d.add(Line(left, bottom, left + pw, bottom, strokeColor=col(BORDER), strokeWidth=0.8))
 
+    if c.get("type") == "bar" and c.get("series"):
+        n, k = len(c["x"]), len(c["series"])
+        slot = pw / max(1, n)
+        bw = slot * 0.7 / k
+        for j, s_ in enumerate(c["series"]):
+            fill = col(ACCENT) if j == k - 1 else col(mix("#ffffff", MUTED, 0.55))
+            for i, y in enumerate(s_["y"]):
+                if y is None:
+                    continue
+                x0 = left + i * slot + slot * 0.15 + j * bw
+                d.add(Rect(x0, min(Y(0), Y(y)), bw * 0.92, abs(Y(y) - Y(0)), fillColor=fill, strokeColor=None))
+                d.add(String(x0 + bw * 0.46, max(Y(0), Y(y)) + 3, fmt(y, kind), fontName="Helvetica", fontSize=6,
+                             fillColor=col(TEXT if j == k - 1 else MUTED), textAnchor="middle"))
+        for i, x in enumerate(c["x"]):
+            label = str(x) if len(str(x)) <= 14 else str(x)[:13] + "…"
+            d.add(String(left + i * slot + slot / 2, bottom - 11, label, fontName="Helvetica", fontSize=7,
+                         fillColor=col(MUTED), textAnchor="middle"))
+        ly, lx = height - top_pad - 8, left
+        for j, s_ in enumerate(c["series"]):
+            d.add(Rect(lx, ly - 3, 9, 7, fillColor=col(ACCENT) if j == k - 1 else col(mix("#ffffff", MUTED, 0.55)),
+                       strokeColor=None))
+            name = str(s_.get("name") or "")
+            d.add(String(lx + 13, ly - 3, name, fontName="Helvetica", fontSize=7.5, fillColor=col(TEXT)))
+            lx += 22 + len(name) * 4.4
+        return d
+
     if c.get("type") == "bar":
         n = len(c["x"])
         slot = pw / max(1, n)
         bw = slot * 0.62
         for i, (x, y) in enumerate(zip(c["x"], ys, strict=True)):
             x0 = left + i * slot + (slot - bw) / 2
-            d.add(Rect(x0, min(Y(0), Y(y)), bw, abs(Y(y) - Y(0)), fillColor=col(ACCENT), strokeColor=None))
+            d.add(Rect(x0, min(Y(0), Y(y)), bw, abs(Y(y) - Y(0)), fillColor=col(_bar_fill(c, x)), strokeColor=None))
             d.add(String(x0 + bw / 2, max(Y(0), Y(y)) + 3, fmt(y, kind), fontName="Helvetica", fontSize=7,
                          fillColor=col(TEXT), textAnchor="middle"))
             label = str(x) if len(str(x)) <= 14 else str(x)[:13] + "…"
@@ -183,6 +216,99 @@ def drawing(c: dict[str, Any], width: float = 480, height: float = 230, *, title
         if line:
             d.add(Circle(line[-2], line[-1], 3, fillColor=col(ACCENT), strokeColor=colors.white, strokeWidth=1.2))
     return d
+
+
+QUIET = mix("#ffffff", MUTED, 0.45)
+
+
+def _bar_fill(c: dict[str, Any], x: Any) -> str:
+    """The accent for every bar, or, when the chart names one (its ``highlight``), the accent for that bar only."""
+    h = c.get("highlight")
+    if h is None or str(h) not in map(str, c.get("x") or []):
+        return ACCENT
+    return ACCENT if str(x) == str(h) else QUIET
+
+
+def _hbars(d, c: dict[str, Any], width: float, height: float):
+    """A ranking as horizontal bars, best first from the top, each with its label at the left and its value at its end."""
+    from reportlab.graphics.shapes import Line, Rect, String  # noqa: PLC0415
+    from reportlab.lib import colors  # noqa: PLC0415
+
+    col = colors.HexColor
+    kind = c.get("format", "number")
+    xs, ys = [str(x) for x in c["x"]], [float(v) for v in c["y"]]
+    n = len(xs)
+    label_w = min(width * 0.36, 8 + 4.6 * max(len(x) for x in xs))
+    right = 46.0
+    pw = width - label_w - right
+    lo, hi, _ = nice_range(ys, include_zero=True)
+    row = min(22.0, (height - 6) / max(1, n))
+    bh = row * 0.66
+    top = height - 4
+
+    def X(v: float) -> float:  # noqa: N802
+        return label_w + (v - lo) / ((hi - lo) or 1) * pw
+
+    d.add(Line(X(0), top, X(0), top - n * row, strokeColor=col(BORDER), strokeWidth=0.8))
+    for i, (x, y) in enumerate(zip(xs, ys, strict=True)):
+        yy = top - (i + 1) * row + (row - bh) / 2
+        d.add(Rect(min(X(0), X(y)), yy, abs(X(y) - X(0)), bh, fillColor=col(_bar_fill(c, x)), strokeColor=None))
+        label = x if len(x) <= 34 else x[:33] + "…"
+        d.add(String(label_w - 6, yy + bh / 2 - 3, label, fontName="Helvetica", fontSize=7.5, fillColor=col(TEXT),
+                     textAnchor="end"))
+        d.add(String(max(X(0), X(y)) + 4, yy + bh / 2 - 3, fmt(y, kind), fontName="Helvetica", fontSize=7,
+                      fillColor=col(MUTED)))
+    return d
+
+
+def _donut(d, c: dict[str, Any], width: float, height: float):
+    """Parts of a whole as a donut: the part the title names in the accent, the rest in the series colours, and a
+    legend with each part's share and value."""
+    from reportlab.graphics.shapes import Circle, Rect, String, Wedge  # noqa: PLC0415
+    from reportlab.lib import colors  # noqa: PLC0415
+
+    col = colors.HexColor
+    kind = c.get("format", "number")
+    xs, ys = [str(x) for x in c["x"]], [max(0.0, float(v)) for v in c["y"]]
+    total = sum(ys) or 1.0
+    r = min(height - 8, width * 0.45) / 2
+    cx, cy = r + 6, height / 2
+    ang = 90.0
+    for i, (x, y) in enumerate(zip(xs, ys, strict=True)):
+        sweep = 360.0 * y / total
+        fill = donut_colour(c, i, x)
+        if sweep > 0.01:
+            d.add(Wedge(cx, cy, r, ang - sweep, ang, fillColor=col(fill), strokeColor=colors.white, strokeWidth=1.2))
+        ang -= sweep
+    d.add(Circle(cx, cy, r * 0.58, fillColor=colors.white, strokeColor=None))
+    if c.get("parts_of_whole") or kind == "percent":
+        mid = fmt(ys[0], kind)
+    else:
+        mid = f"{ys[0] / total:.0%}"
+    d.add(String(cx, cy - 2, mid, fontName="Helvetica-Bold", fontSize=max(9, r * 0.32), fillColor=col(TEXT),
+                 textAnchor="middle"))
+    d.add(String(cx, cy - 2 - max(9, r * 0.32) * 0.9, xs[0][:18], fontName="Helvetica", fontSize=7,
+                 fillColor=col(MUTED), textAnchor="middle"))
+    lx = cx + r + 18
+    row = min(16.0, (height - 8) / max(1, len(xs)))
+    ly = cy + row * len(xs) / 2 - row
+    for i, (x, y) in enumerate(zip(xs, ys, strict=True)):
+        d.add(Rect(lx, ly + 1, 8, 8, fillColor=col(donut_colour(c, i, x)), strokeColor=None))
+        share = f"{y / total:.0%}"
+        text = f"{x[:28]}  {share}" + ("" if c.get("parts_of_whole") or kind == "percent" else f"  ({fmt(y, kind)})")
+        d.add(String(lx + 12, ly + 2, text, fontName="Helvetica", fontSize=7.5, fillColor=col(TEXT)))
+        ly -= row
+    return d
+
+
+def donut_colour(c: dict[str, Any], i: int, x: Any) -> str:
+    """A donut part's colour: the accent for the highlighted part, the other series colours in order for the rest."""
+    h = c.get("highlight")
+    if h is not None and str(x) == str(h):
+        return ACCENT
+    rest = SERIES[1:]
+    j = i - (1 if h is not None and str(h) in map(str, (c.get("x") or [])[:i]) else 0)
+    return rest[j % len(rest)] if h is not None else SERIES[i % len(SERIES)]
 
 
 def svg(c: dict[str, Any], width: float = 720, height: float = 320) -> str:
@@ -257,14 +383,62 @@ def excel_chart(ws, c: dict[str, Any], *, first_row: int, last_row: int, cols: d
             ch.y_axis.scaling.min, ch.y_axis.scaling.max = lo, hi
         ch.x_axis.number_format = "mmm yyyy"
 
-    if c.get("type") == "bar":
+    if c.get("type") == "donut":
+        from openpyxl.chart import DoughnutChart  # noqa: PLC0415
+        from openpyxl.chart.series import DataPoint  # noqa: PLC0415
+
+        ch = DoughnutChart(holeSize=55)
+        ch.add_data(ref("value"), titles_from_data=True)
+        ch.set_categories(cats)
+        s = ch.series[0]
+        s.dPt = []
+        for i, x in enumerate(c["x"]):
+            pt = DataPoint(idx=i)
+            pt.graphicalProperties.solidFill = donut_colour(c, i, x).lstrip("#")
+            s.dPt.append(pt)
+        s.dLbls = DataLabelList()
+        s.dLbls.showPercent = True
+        s.dLbls.showVal = False
+        ch.title = str(c.get("title", ""))
+        ch.height, ch.width = 9.5, 16
+        ch.legend = Legend()
+        ch.legend.position = "r"
+        return ch
+
+    if c.get("type") == "bar" and c.get("series") and cols.get("series"):
         ch = BarChart()
         ch.type, ch.gapWidth = "col", 60
+        for i, col_ in enumerate(cols["series"]):
+            ch.add_data(Reference(ws, min_col=col_, min_row=first_row - 1, max_row=last_row), titles_from_data=True)
+            last = i == len(cols["series"]) - 1
+            ch.series[i].graphicalProperties.solidFill = (ACCENT if last else QUIET).lstrip("#")
+            ch.series[i].graphicalProperties.line.noFill = True
+        ch.set_categories(cats)
+        ch.legend = Legend()
+        ch.legend.position = "t"
+        finish(ch)
+        return ch
+
+    if c.get("type") == "bar":
+        ch = BarChart()
+        ch.type, ch.gapWidth = ("bar" if c.get("horizontal") else "col"), 60
         ch.add_data(ref("value"), titles_from_data=True)
         ch.set_categories(cats)
         s = ch.series[0]
         s.graphicalProperties.solidFill = ACCENT.lstrip("#")
         s.graphicalProperties.line.noFill = True
+        if c.get("highlight") is not None:
+            from openpyxl.chart.series import DataPoint  # noqa: PLC0415
+
+            s.dPt = []
+            for i, x in enumerate(c["x"]):
+                pt = DataPoint(idx=i)
+                pt.graphicalProperties.solidFill = _bar_fill(c, x).lstrip("#")
+                s.dPt.append(pt)
+        if c.get("horizontal"):
+            ch.y_axis.scaling.orientation = "minMax"
+            ch.x_axis.scaling.orientation = "maxMin"  # best first, at the top
+            ch.y_axis.crosses = "max"  # and the value axis at the bottom
         s.dLbls = DataLabelList()
         s.dLbls.showVal = True
         s.dLbls.numFmt = native_format(kind, vals, labels=True)
@@ -350,7 +524,7 @@ def slide_chart(slide, c: dict[str, Any], x, y, w, h):
     from pptx.util import Pt  # noqa: PLC0415
 
     kind = c.get("format", "number")
-    vals = list(c.get("y") or []) + list(c.get("history_y") or [])
+    vals = list(c.get("y") or []) + list(c.get("history_y") or []) + [v for s_ in c.get("series") or [] for v in s_["y"]]
     num_fmt = native_format(kind, vals)
     rgb = lambda hx: RGBColor.from_string(hx.lstrip("#").upper())  # noqa: E731
 
@@ -363,6 +537,22 @@ def slide_chart(slide, c: dict[str, Any], x, y, w, h):
         data.add_series("Interval base", s["base"])
         data.add_series("Interval", s["width"])
         ctype = XL_CHART_TYPE.LINE
+    elif c.get("type") == "donut":
+        data.categories = [str(x_) for x_ in c["x"]]
+        data.add_series(str(c.get("title", "Value")), c["y"])
+        ctype = XL_CHART_TYPE.DOUGHNUT
+    elif c.get("type") == "bar" and c.get("series"):
+        data.categories = [str(x_) for x_ in c["x"]]
+        for s_ in c["series"]:
+            data.add_series(str(s_["name"]), s_["y"])
+        ctype = XL_CHART_TYPE.COLUMN_CLUSTERED
+    elif c.get("type") == "bar" and c.get("horizontal"):
+        # a horizontal bar chart draws its first category at the bottom: the ranking goes in reversed, so the best
+        # reads first, at the top, and the value axis stays at the bottom
+        c = {**c, "x": list(c["x"])[::-1], "y": list(c["y"])[::-1]}
+        data.categories = [str(x_) for x_ in c["x"]]
+        data.add_series(str(c.get("title", "Value")), c["y"])
+        ctype = XL_CHART_TYPE.BAR_CLUSTERED
     elif c.get("type") == "bar":
         data.categories = [str(x_) for x_ in c["x"]]
         data.add_series(str(c.get("title", "Value")), c["y"])
@@ -380,6 +570,34 @@ def slide_chart(slide, c: dict[str, Any], x, y, w, h):
     chart = gf.chart
     chart.font.size = Pt(11)
     chart.font.color.rgb = rgb(MUTED)
+    if c.get("type") == "donut":
+        from pptx.enum.chart import XL_LABEL_POSITION  # noqa: PLC0415
+
+        plot = chart.plots[0]
+        for i, x_ in enumerate(c["x"]):
+            pt = plot.series[0].points[i]
+            pt.format.fill.solid()
+            pt.format.fill.fore_color.rgb = rgb(donut_colour(c, i, x_))
+            pt.format.line.color.rgb = rgb("#FFFFFF")
+        plot.has_data_labels = True
+        dl = plot.data_labels
+        dl.show_percentage, dl.show_value, dl.show_category_name = True, False, False
+        dl.number_format, dl.number_format_is_linked = "0%", False
+        dl.font.size, dl.font.bold = Pt(12), True
+        dl.font.color.rgb = rgb("#FFFFFF")
+        try:
+            dl.position = XL_LABEL_POSITION.CENTER
+        except (ValueError, AttributeError):
+            pass
+        hole = plot._element.find(qn("c:holeSize"))
+        if hole is not None:
+            hole.set("val", "58")
+        chart.has_legend = True
+        chart.legend.position = XL_LEGEND_POSITION.RIGHT
+        chart.legend.include_in_layout = False
+        chart.legend.font.size = Pt(12)
+        chart.legend.font.color.rgb = rgb(TEXT)
+        return gf
     va = chart.value_axis
     va.tick_labels.number_format = num_fmt
     va.tick_labels.number_format_is_linked = False
@@ -394,14 +612,39 @@ def slide_chart(slide, c: dict[str, Any], x, y, w, h):
 
         chart.category_axis.tick_label_position = XL_TICK_LABEL_POSITION.LOW
 
+    if c.get("type") == "bar" and c.get("series"):
+        plot = chart.plots[0]
+        plot.gap_width, plot.overlap = 50, -10
+        plot.has_data_labels = True
+        plot.data_labels.number_format = native_format(kind, vals, labels=True)
+        plot.data_labels.number_format_is_linked = False
+        plot.data_labels.font.size = Pt(9)
+        for i, ser in enumerate(plot.series):
+            ser.format.fill.solid()
+            ser.format.fill.fore_color.rgb = rgb(ACCENT if i == len(plot.series) - 1 else QUIET)
+        chart.has_legend = True
+        chart.legend.position = XL_LEGEND_POSITION.TOP
+        chart.legend.include_in_layout = False
+        lo, hi, _ = nice_range([v for s_ in c["series"] for v in s_["y"] if v is not None], include_zero=True)
+        va.minimum_scale, va.maximum_scale = lo, hi
+        return gf
+
     if c.get("type") == "bar":
         plot = chart.plots[0]
-        plot.gap_width = 60
+        plot.gap_width = 60 if not c.get("horizontal") else 40
         plot.has_data_labels = True
         plot.data_labels.number_format = native_format(kind, vals, labels=True)
         plot.data_labels.number_format_is_linked = False
         plot.series[0].format.fill.solid()
         plot.series[0].format.fill.fore_color.rgb = rgb(ACCENT)
+        if c.get("highlight") is not None:
+            for i, x_ in enumerate(c["x"]):
+                pt = plot.series[0].points[i]
+                pt.format.fill.solid()
+                pt.format.fill.fore_color.rgb = rgb(_bar_fill(c, x_))
+        if c.get("horizontal"):
+            chart.category_axis.tick_labels.font.size = Pt(11)
+            chart.category_axis.tick_labels.font.color.rgb = rgb(TEXT)
         chart.has_legend = False
         lo, hi, _ = nice_range(list(c["y"]), include_zero=True)
         va.minimum_scale, va.maximum_scale = lo, hi

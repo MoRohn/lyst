@@ -281,7 +281,7 @@ def chart_alt(c: dict[str, Any]) -> str:
     if not ys:
         return str(c.get("title") or "Chart")
     xs = (c.get("history_x") or []) + (c.get("x") or [])
-    name = {"forecast": "Forecast", "bar": "Bar chart"}.get(c.get("type"), "Line chart")
+    name = {"forecast": "Forecast", "bar": "Bar chart", "donut": "Donut chart"}.get(c.get("type"), "Line chart")
     text = (f"{name}: {c.get('title', '')}. {len(ys)} points from {period_label(xs[0])} to {period_label(xs[-1])}; "
             f"lowest {fmt(min(ys), kind)}, highest {fmt(max(ys), kind)}, last {fmt(ys[-1], kind)}.")
     if c.get("series"):

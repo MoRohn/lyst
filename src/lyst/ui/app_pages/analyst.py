@@ -448,6 +448,15 @@ def act_bar(task: str, t: dict, r: dict) -> None:
             verdict(task)
     row = left.container(horizontal=True, vertical_alignment="center", gap="small")
     cols = [row] * 4
+    if done and (r.get("visual") or {}).get("slides"):
+        # slides or a graphical report was asked for: the file is one click away, not inside the Download menu
+        first = "pptx" if r["visual"].get("format") == "slides" else "pdf"
+        for kind in (first, "pdf" if first == "pptx" else "pptx"):
+            label = {"pptx": "Download slides", "pdf": "Download PDF report"}[kind]
+            row.download_button(label, _export(task, kind), file_name=f"lyst-{task}.{kind}", mime=MIME[kind],
+                                key=f"vis_{kind}_{task}", type="primary" if kind == first else "secondary",
+                                icon=":material/slideshow:" if kind == "pptx" else ":material/picture_as_pdf:",
+                                on_click="ignore", width="content")
     if done and editor:
         with cols[0].popover("Keep watch", icon=":material/monitor_heart:", width="content",
                              help="Watch this metric, or repeat the question on a schedule"):

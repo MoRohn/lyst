@@ -187,7 +187,9 @@ def run(ctx) -> dict[str, Any]:
     u = ctx.outputs["understand"]
     s = ctx.services
     today = date.today().isoformat()
-    messages = [{"role": "system", "content": PROMPT.format(today=today)},
+    from .visual import research_addendum  # noqa: PLC0415
+
+    messages = [{"role": "system", "content": PROMPT.format(today=today) + research_addendum(u["question"])},
                 {"role": "user", "content": untrusted("user_question", u["question"])}]
     try:
         r = s.llm.research(ctx.workspace_id, messages, purpose="research", task_id=ctx.task_id)
