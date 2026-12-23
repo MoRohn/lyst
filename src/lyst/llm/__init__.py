@@ -266,6 +266,8 @@ class LLMClient:
                     if sel is not None and sel.mode == "auto":
                         models = policy.quick_order(models, self.gateway.reasoning_refused)
                     reasoning_for = lambda model, _w: policy.quick_reasoning(model, "quick")  # noqa: E731
+                elif workload == "research" or purpose.startswith("research"):
+                    reasoning_for = lambda model, _w: policy.bounded_reasoning(model)  # noqa: E731
                 r = self.gateway.complete(messages, models=models, workload=workload, tenant=workspace_id,
                                           pool=pool, json_mode=json_mode, max_tokens=max_tokens, reasoning_for=reasoning_for,
                                           on_delta=on_delta, stream_json=stream_json, extra=extra, timeout_s=timeout_s,

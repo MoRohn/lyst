@@ -87,6 +87,8 @@ def drawing(c: dict[str, Any], width: float = 480, height: float = 230, *, title
         d.add(String(0, height - 13, str(c.get("title", "")), fontName="Helvetica-Bold", fontSize=10, fillColor=col(TEXT)))
     if c.get("type") == "donut":
         return _donut(d, c, width, height - top_pad)
+    if c.get("type") == "bar" and c.get("range"):
+        return _hrange(d, c, width, height - top_pad)
     if c.get("type") == "bar" and c.get("horizontal") and not c.get("series"):
         return _hbars(d, c, width, height - top_pad)
     left, bottom, right = 46.0, 24.0, 8.0
@@ -224,9 +226,10 @@ QUIET = mix("#ffffff", MUTED, 0.45)
 def _bar_fill(c: dict[str, Any], x: Any) -> str:
     """The accent for every bar, or, when the chart names one (its ``highlight``), the accent for that bar only."""
     h = c.get("highlight")
-    if h is None or str(h) not in map(str, c.get("x") or []):
+    lit = set() if h is None else {str(v) for v in h} if isinstance(h, list) else {str(h)}
+    if not lit & set(map(str, c.get("x") or [])):
         return ACCENT
-    return ACCENT if str(x) == str(h) else QUIET
+    return ACCENT if str(x) in lit else QUIET
 
 
 def _hbars(d, c: dict[str, Any], width: float, height: float):
@@ -258,6 +261,48 @@ def _hbars(d, c: dict[str, Any], width: float, height: float):
                      textAnchor="end"))
         d.add(String(max(X(0), X(y)) + 4, yy + bh / 2 - 3, fmt(y, kind), fontName="Helvetica", fontSize=7,
                       fillColor=col(MUTED)))
+    return d
+
+
+def _hrange(d, c: dict[str, Any], width: float, height: float):
+    """Ranges (the low and high ends a source gives) as a dumbbell per item, best first from the top: the two ends
+    joined by a bar, a range of one value as one dot, and the range written at its end."""
+    from reportlab.graphics.shapes import Circle, Line, Rect, String  # noqa: PLC0415
+    from reportlab.lib import colors  # noqa: PLC0415
+
+    col = colors.HexColor
+    kind = c.get("format", "number")
+    xs = [str(x) for x in c["x"]]
+    los, his = c["series"][0]["y"], c["series"][-1]["y"]
+    vals = [float(v) for v in list(los) + list(his) if v is not None]
+    n = len(xs)
+    label_w = min(width * 0.36, 8 + 4.6 * max(len(x) for x in xs))
+    right = 70.0
+    pw = width - label_w - right
+    lo, hi, _ = nice_range(vals, include_zero=True)
+    row = min(22.0, (height - 6) / max(1, n))
+    top = height - 4
+
+    pw -= 10
+
+    def X(v: float) -> float:  # noqa: N802
+        return label_w + 10 + (v - lo) / ((hi - lo) or 1) * pw
+
+    d.add(Line(X(lo), top, X(lo), top - n * row, strokeColor=col(BORDER), strokeWidth=0.8))
+    for i, (x, a, b) in enumerate(zip(xs, los, his, strict=False)):
+        yc = top - (i + 0.5) * row
+        label = x if len(x) <= 34 else x[:33] + "…"
+        d.add(String(label_w - 6, yc - 3, label, fontName="Helvetica", fontSize=7.5, fillColor=col(TEXT), textAnchor="end"))
+        if a is None or b is None:
+            continue
+        fill = col(_bar_fill(c, x))
+        bh = row * 0.42
+        d.add(Rect(X(a), yc - bh / 2, max(0.0, X(b) - X(a)), bh, fillColor=fill, strokeColor=None))
+        for v in {a, b}:
+            d.add(Circle(X(v), yc, bh * 0.75, fillColor=fill, strokeColor=col("#FFFFFF"), strokeWidth=0.8))
+        fa, fb = fmt(a, kind).replace(".00", ""), fmt(b, kind).replace(".00", "")
+        text = fa if a == b else f"{fa}–{fb}"
+        d.add(String(X(b) + bh + 3, yc - 3, text, fontName="Helvetica", fontSize=7, fillColor=col(MUTED)))
     return d
 
 
@@ -407,7 +452,10 @@ def excel_chart(ws, c: dict[str, Any], *, first_row: int, last_row: int, cols: d
 
     if c.get("type") == "bar" and c.get("series") and cols.get("series"):
         ch = BarChart()
-        ch.type, ch.gapWidth = "col", 60
+        ch.type, ch.gapWidth = ("bar" if c.get("range") or c.get("horizontal") else "col"), 60
+        if ch.type == "bar":
+            ch.x_axis.scaling.orientation = "maxMin"  # best first, at the top
+            ch.y_axis.crosses = "max"
         for i, col_ in enumerate(cols["series"]):
             ch.add_data(Reference(ws, min_col=col_, min_row=first_row - 1, max_row=last_row), titles_from_data=True)
             last = i == len(cols["series"]) - 1
@@ -541,6 +589,13 @@ def slide_chart(slide, c: dict[str, Any], x, y, w, h):
         data.categories = [str(x_) for x_ in c["x"]]
         data.add_series(str(c.get("title", "Value")), c["y"])
         ctype = XL_CHART_TYPE.DOUGHNUT
+    elif c.get("type") == "bar" and c.get("series") and (c.get("range") or c.get("horizontal")):
+        # ranges (low and high end) as horizontal paired bars, best first at the top (a bar chart draws its first
+        # category at the bottom, so the order goes in reversed)
+        data.categories = [str(x_) for x_ in c["x"]][::-1]
+        for s_ in c["series"]:
+            data.add_series(str(s_["name"]), list(s_["y"])[::-1])
+        ctype = XL_CHART_TYPE.BAR_CLUSTERED
     elif c.get("type") == "bar" and c.get("series"):
         data.categories = [str(x_) for x_ in c["x"]]
         for s_ in c["series"]:

@@ -295,58 +295,277 @@ def _qlabel(d) -> str:
 _YEARISH = re.compile(r"^(?:19|20)\d{2}$")
 
 
+_RANGE_END = re.compile(
+    r"^(?P<a>.*?)[\s,;:(\[–—-]*\b(?P<end>low|high|min(?:imum)?|max(?:imum)?|lower|upper|from|to|start|end)\b"
+    r"(?:\s*(?:end|bound|estimate|range))?[\s)\]]*(?P<b>.*)$", re.I)
+_LOW_END = {"low", "min", "minimum", "lower", "from", "start"}
+
+
+def _range_key(label: str) -> tuple[str, str] | None:
+    """('cost per subscriber', 'low') from "Cost per subscriber, low", "Low cost per subscriber" or "Cost per
+    subscriber (max)"; None when the label names no end of a range."""
+    m = _RANGE_END.match(label.strip())
+    if not m:
+        return None
+    base = " ".join(f"{m['a']} {m['b']}".replace(",", " ").split()).strip(" -–—:;()[]")
+    if not base:
+        return None
+    return base, "low" if m["end"].lower() in _LOW_END else "high"
+
+
+def measures(cols: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The table's measures: one per figure column, except that the two ends of a range ("…, low" and "…, high")
+    make one measure with both columns, so a range is drawn once, as a range, not as two near-identical charts."""
+    keys = {i: _range_key(str(c.get("label") or "")) for i, c in enumerate(cols)}
+    out: list[dict[str, Any]] = []
+    used: set[int] = set()
+    for i, c in enumerate(cols):
+        if i == 0 or i in used or c.get("kind") == "text" or c.get("name") in ("source", "sources"):
+            continue
+        k = keys[i]
+        pair = next((j for j, kj in keys.items() if j != i and j not in used and k and kj and kj[0].lower() == k[0].lower()
+                     and kj[1] != k[1] and cols[j].get("kind") == c.get("kind")), None) if k else None
+        if pair is not None:
+            lo, hi = (i, pair) if k[1] == "low" else (pair, i)
+            used |= {i, pair}
+            name = k[0][:1].upper() + k[0][1:]  # its case as written ("CPA" stays CPA)
+            out.append({"label": name, "col": c, "lo": lo, "hi": hi})
+        else:
+            used.add(i)
+            out.append({"label": str(c.get("label") or c.get("name")), "col": c, "lo": i, "hi": i})
+    return out
+
+
+def short_names(items: list[str]) -> dict[str, str]:
+    """Each item's name for a title or a tile: without its bracketed qualifier ("Organic (owned social, SEO)" reads
+    "Organic"), unless that would make two items read the same."""
+    cut = {x: (re.sub(r"\s*[(\[][^)\]]*[)\]]", "", x).strip() or x) for x in items}
+    counts: dict[str, int] = {}
+    for v in cut.values():
+        counts[v.lower()] = counts.get(v.lower(), 0) + 1
+    return {x: (v if counts[v.lower()] == 1 else x) for x, v in cut.items()}
+
+
+def _names(items: list[str]) -> str:
+    if len(items) == 1:
+        return items[0]
+    if len(items) == 2:
+        return f"{items[0]} and {items[1]}"
+    return f"{len(items)} options"
+
+
+def distinct_rows(cols: list[dict[str, Any]], rows: list[list[Any]]) -> list[list[Any]]:
+    """The rows with each item's name made unique: two rows named alike ("Meta Lead Ads" for B2C and for B2B) take
+    the first text column that tells them apart ("Meta Lead Ads (B2B)"), else a number, so no two items are drawn on
+    one row of a chart or named twice in a title."""
+    names = [str(r[0]) for r in rows]
+    if len(set(n.lower() for n in names)) == len(names):
+        return rows
+    texts = [i for i, c in enumerate(cols) if i and c.get("kind") == "text" and c.get("name") not in ("source", "sources")]
+    out = [list(r) for r in rows]
+    groups: dict[str, list[int]] = {}
+    for k, n in enumerate(names):
+        groups.setdefault(n.lower(), []).append(k)
+    for idx in groups.values():
+        if len(idx) < 2:
+            continue
+        col = next((i for i in texts if len({str(rows[k][i] or "").strip().lower() for k in idx}) == len(idx)
+                    and all(str(rows[k][i] or "").strip() for k in idx)), None)
+        for n, k in enumerate(idx, 1):
+            extra = " ".join(str(rows[k][col]).split())[:40] if col is not None else str(n)
+            out[k][0] = f"{names[k]} ({extra})"
+    return out
+
+
+def _measure_points(m: dict[str, Any], rows: list[list[Any]]) -> list[tuple[str, float, float]]:
+    """(item, low, high) for each row with a figure; a row with only one end uses it for both."""
+    pts = []
+    for r in rows:
+        a, b = r[m["lo"]], r[m["hi"]]
+        a = a if isinstance(a, int | float) else None
+        b = b if isinstance(b, int | float) else None
+        if a is None and b is None or r[0] is None:
+            continue
+        a, b = (a if a is not None else b), (b if b is not None else a)
+        pts.append((str(r[0]), float(min(a, b)), float(max(a, b))))
+    return pts
+
+
 def table_charts(cols: list[dict[str, Any]], rows: list[list[Any]]) -> tuple[list[dict[str, Any]], list[tuple[str, str, str | None]]]:
-    """Charts and tiles from a figures table (web research): a ranked bar per measure with the leader highlighted and
-    named in the title, a donut where a measure is shares that add up to about a whole, a line where the items are
-    years, and a tile for each measure's leader."""
+    """Charts and tiles from a figures table (web research), built to hold up on messy tables: the two ends of a range
+    make one range chart; a measure only a few items report becomes a tile, not a one-bar chart; ties are named
+    together; every bar carries its value. Each chart's title states the takeaway, best against worst; each tile
+    leads with the figure, then what it is and who holds it."""
     from .web_research import _fmt, lower_is_better  # noqa: PLC0415
 
     charts: list[dict[str, Any]] = []
     tiles: list[tuple[str, str, str | None]] = []
     if not cols or not rows:
         return charts, tiles
+    rows = distinct_rows(cols, rows)
     label = cols[0]["label"]
+    n_items = len({str(r[0]) for r in rows if r and r[0] is not None})
     years = all(_YEARISH.match(str(r[0]).strip()) for r in rows if r and r[0] is not None) and len(rows) >= 3
-    for i, c in enumerate(cols):
-        if i == 0 or c.get("kind") == "text" or c.get("name") in ("source", "sources"):
-            continue
+    ranked: list[tuple[int, dict[str, Any], tuple[str, str, str | None]]] = []
+    for m in measures(cols):
+        c = m["col"]
         kind = {"percent": "percent", "currency": "currency"}.get(c.get("kind"), "number")
-        pts = [(str(r[0]), float(r[i])) for r in rows if isinstance(r[i], int | float)]  # a percent is a fraction
-        if len(pts) < 2:
-            continue
         unit = c.get("unit") if c.get("unit") and kind == "number" else None
         f = lambda v, c=c: _fmt(v, c["kind"], c.get("unit"))  # noqa: E731
-        if years:
-            pts.sort(key=lambda p: p[0])
-            ch = _pct(pts[-1][1], pts[0][1]) if kind != "percent" else None
-            move = (f"{'up' if (ch or 0) >= 0 else 'down'} {abs(ch or 0):.0%} from {pts[0][0]}" if ch is not None else
-                    f"from {f(pts[0][1])} in {pts[0][0]}")
-            charts.append({"type": "line", "title": f"{c['label']} reached {f(pts[-1][1])} in {pts[-1][0]}, {move}",
-                           "x": [p[0] for p in pts], "y": [p[1] for p in pts], "format": kind, "markers": True,
-                           **({"y_label": unit} if unit else {})})
-            tiles.append((f"{c['label']}, {pts[-1][0]}", f(pts[-1][1]), move))
+        is_range = m["lo"] != m["hi"]
+        pts = _measure_points(m, rows)
+
+        def show(lo: float, hi: float, f=f) -> str:
+            return f(lo) if abs(hi - lo) <= 1e-9 * max(1.0, abs(hi)) else f"{f(lo)}–{f(hi)}"
+
+        if not pts:
             continue
-        low = lower_is_better(c)
-        best = min(pts, key=lambda p: p[1]) if low else max(pts, key=lambda p: p[1])
-        title = f"{best[0]} has the {'lowest' if low else 'highest'} {_lower(c['label'])} at {f(best[1])}"
-        bar = ranked_bar(title, pts, kind, low_wins=low, unit=unit)
-        if bar:
-            charts.append(bar)
-        total = sum(v for _, v in pts)
-        if kind == "percent" and 0.9 <= total <= 1.1 and all(v > 0 for _, v in pts) and len(pts) <= 8:
-            charts.append({"type": "donut", "title": f"Share of {c['label'][:1].lower() + c['label'][1:]} by "
-                           f"{label.lower()}", "x": [p[0] for p in sorted(pts, key=lambda p: -p[1])],
-                           "y": [p[1] for p in sorted(pts, key=lambda p: -p[1])], "format": "percent",
-                           "highlight": best[0], "parts_of_whole": True})
-        elif kind in ("currency", "number") and all(v > 0 for _, v in pts) and 3 <= len(pts) <= 8 \
-                and re.search(r"\b(revenue|sales|spend|size|market|volume|units|shipments|users|subscribers|count)\b",
+        mid = {p[0]: (p[1] + p[2]) / 2 for p in pts}
+        word = _lower(m["label"])
+        if years and len(pts) >= 3:
+            pts.sort(key=lambda p: p[0])
+            ys = [mid[p[0]] for p in pts]
+            ch = _pct(ys[-1], ys[0]) if kind != "percent" else None
+            move = (f"{'up' if (ch or 0) >= 0 else 'down'} {abs(ch or 0):.0%} from {pts[0][0]}" if ch is not None else
+                    f"from {show(pts[0][1], pts[0][2])} in {pts[0][0]}")
+            line: dict[str, Any] = {"type": "line", "title": f"{m['label']} reached {show(pts[-1][1], pts[-1][2])} in "
+                                    f"{pts[-1][0]}, {move}", "x": [p[0] for p in pts], "format": kind, "markers": True,
+                                    **({"y_label": unit} if unit else {})}
+            if is_range:
+                line["series"] = [{"name": "Low", "y": [p[1] for p in pts]}, {"name": "High", "y": [p[2] for p in pts]}]
+                line["y"] = ys
+            else:
+                line["y"] = ys
+            charts.append(line)
+            tiles.append((f"{m['label']}, {pts[-1][0]}", show(pts[-1][1], pts[-1][2]), move))
+            continue
+        low = lower_is_better({**c, "label": m["label"]})
+        pts.sort(key=lambda p: mid[p[0]] if low else -mid[p[0]])
+        nick = short_names([p[0] for p in pts])
+        best_v = mid[pts[0][0]]
+        tied = [p[0] for p in pts if abs(mid[p[0]] - best_v) <= 1e-9 * max(1.0, abs(best_v))]
+        best, worst = pts[0], pts[-1]
+        most = "lowest" if low else "highest"
+        named = [nick[x] for x in tied]
+        tile = (f"{_cap(most)} {word}", show(best[1], best[2]), _names(named) if len(named) <= 2 else ", ".join(named[:3]))
+        # a figure only one or two of many items report is a headline number, not a comparison
+        if len(pts) < 2 or (len(pts) < 3 and n_items > 3):
+            if len(pts) == 1:  # one item's own figure, not the best of many
+                tile = (m["label"], show(best[1], best[2]), f"Only {nick[best[0]]} has a figure")
+            ranked.append((len(pts), {}, tile))
+            continue
+        lead = (f"{named[0]} has the {most} {word}" if len(tied) == 1 else
+                f"{_names(named)} tie for the {most} {word}")
+        bracketed = word.rstrip().endswith(")")  # "monthly price (2,500 contacts)": the figure follows a comma instead
+        title = f"{lead}, {show(best[1], best[2])}" if bracketed else f"{lead} ({show(best[1], best[2])})"
+        if len(tied) < len(pts):
+            title += (f"; {nick[worst[0]]} has the {'highest' if low else 'lowest'}"
+                      + (f", {show(worst[1], worst[2])}" if bracketed else f" ({show(worst[1], worst[2])})"))
+        xs = [p[0] for p in pts]
+        if is_range:
+            chart = {"type": "bar", "title": title, "x": xs, "format": kind, "range": True,
+                     "y": [mid[x] for x in xs], "highlight": tied if len(tied) > 1 else tied[0],
+                     "series": [{"name": "Low end", "y": [p[1] for p in pts]}, {"name": "High end", "y": [p[2] for p in pts]}]}
+            if _long(xs):
+                chart["horizontal"] = True
+        else:
+            chart = ranked_bar(title, [(p[0], p[1]) for p in pts], kind, low_wins=low, unit=unit) or {}
+            if chart and len(tied) > 1:
+                chart["highlight"] = tied
+        if unit and chart and not chart.get("horizontal"):  # a horizontal chart's y axis holds the names, not the unit
+            chart["y_label"] = unit
+        elif chart:
+            chart.pop("y_label", None)
+        if chart:
+            charts.append(chart)
+        ranked.append((len(pts) + 100, chart, tile))
+        values = [p[2] for p in pts]
+        total = sum(values)
+        if not is_range and kind == "percent" and 0.9 <= total <= 1.1 and all(v > 0 for v in values) and len(pts) <= 8:
+            order = sorted(pts, key=lambda p: -p[2])
+            charts.append({"type": "donut", "title": f"Share of {word} by {label.lower()}", "x": [p[0] for p in order],
+                           "y": [p[2] for p in order], "format": "percent", "highlight": order[0][0],
+                           "parts_of_whole": True})
+        elif not is_range and kind in ("currency", "number") and all(v > 0 for v in values) and 3 <= len(pts) <= 8 \
+                and not _PER_UNIT.search(f"{c.get('label', '')} {c.get('unit') or ''}") and re.search(r"\b(revenue|sales|spend|size|market|volume|units|shipments|users|subscribers|count)\b",
                               str(c.get("label", "")), re.I):
-            share = share_chart(f"{best[0]} holds {best[1] / total:.0%} of the {c['label'][:1].lower() + c['label'][1:]} "
-                                "listed", pts, kind)
+            share = share_chart(f"{best[0]} holds {best[2] / total:.0%} of the {word} listed",
+                                [(p[0], p[2]) for p in pts], kind)
             if share:
                 charts.append(share)
-        tiles.append((f"{'Lowest' if low else 'Highest'} {c['label'][:1].lower() + c['label'][1:]}", best[0], f(best[1])))
-    return charts, tiles[:5]
+    # the tiles: measures most items report first, one tile per measure, at most five
+    for _, _, t in sorted(ranked, key=lambda x: -x[0]):
+        if t not in tiles:
+            tiles.append(t)
+    return [ch for ch in charts if _drawable(ch)], tiles[:5]
+
+
+# a figure per something (revenue per subscriber, price per seat, an average): its parts make no whole to share out
+_PER_UNIT = re.compile(r"\b(?:per|each|average|avg|mean|median|rate|ratio|price|cost|arpu|cpa|cpc|cpm)\b|/", re.I)
+
+
+def _drawable(c: dict[str, Any]) -> bool:
+    """A chart worth showing: two or more points, and not every one of them zero."""
+    ys = [v for v in (c.get("y") or []) if isinstance(v, int | float)]
+    ys += [v for s in c.get("series") or [] for v in s.get("y") or [] if isinstance(v, int | float)]
+    return len(c.get("x") or []) >= 2 and any(v != 0 for v in ys)
+
+
+_RECOMMEND = re.compile(r"\b(?:recommend\w*|should (?:we|i|they)|best (?:option|choice|bet|approach|channel|way)|"
+                        r"which (?:one|option|channel|provider)s? (?:to|should)|advi[cs]e|what to (?:choose|pick|use|do))\b",
+                        re.I)
+
+
+def wants_recommendation(text: str) -> bool:
+    return bool(_RECOMMEND.search(text or ""))
+
+
+def table_recommendation(cols: list[dict[str, Any]], rows: list[list[Any]]) -> str | None:
+    """The option the figures favour, computed from the table: the item ranked best on average across the measures
+    (lower is better for a cost), with the measures it leads. None when fewer than two measures compare three or more
+    items, or no item stands out."""
+    from .web_research import lower_is_better  # noqa: PLC0415
+
+    rows = distinct_rows(cols, rows)
+    ranks: dict[str, list[float]] = {}
+    leads: dict[str, list[str]] = {}
+    names: list[str] = []
+    used = 0
+    for m in measures(cols):
+        pts = _measure_points(m, rows)
+        if len(pts) < 3:
+            continue
+        low = lower_is_better({**m["col"], "label": m["label"]})
+        key = lambda p, low=low: (p[1] + p[2]) / 2 if low else -(p[1] + p[2]) / 2  # noqa: E731
+        order = sorted(pts, key=key)
+        used += 1
+        names.append(_lower(m["label"]))
+        for p in order:  # tied items share the better rank
+            k = next(j for j, q in enumerate(order) if key(q) == key(p))
+            ranks.setdefault(p[0], []).append(k / max(1, len(order) - 1))
+            if k == 0:
+                leads.setdefault(p[0], []).append(_lower(m["label"]))
+    if used == 0:
+        return None
+    # an item is judged on every measure (two or fewer), or all but one: one good figure where the others have none
+    # must not outrank an item measured on everything
+    need = used if used <= 2 else used - 1
+    scored = sorted(((sum(v) / len(v), item) for item, v in ranks.items() if len(v) >= need))
+    if not scored:
+        return None
+    item = scored[0][1]
+    led = leads.get(item) or []
+    item = short_names(list(ranks))[item]
+    def join(xs: list[str]) -> str:
+        return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+    if used == 1:
+        return f"On these figures, go with {item}: it has the best {led[0]}." if led else None
+    if led:
+        why = f"it is best on {join(led)}" + (f" ({len(led)} of the {used} measures)" if len(led) < used else "")
+    else:
+        why = f"it ranks best overall across {join(names)}"
+    return f"On these figures, go with {item}: {why}."
 
 
 # --------------------------------------------------------------------------------------------------- the result
@@ -380,6 +599,13 @@ def _notes(c: dict[str, Any]) -> list[str]:
     if c.get("series") and c.get("type") == "line":
         lines = [s for s in c["series"] if s.get("y") and isinstance(s["y"][-1], int | float)]
         return [f"{s['name']}: {fmt_kind(s['y'][-1], kind)} in {xs[-1]}" for s in lines[:4]]
+    if c.get("range"):
+        out = []
+        for x, a, b in list(zip(xs, c["series"][0]["y"], c["series"][-1]["y"], strict=False))[:4]:
+            if isinstance(a, int | float) and isinstance(b, int | float):
+                fa, fb = (fmt_kind(v, kind).replace(".00", "").replace(".0%", "%") for v in (a, b))
+                out.append(f"{x}: {fa}" if a == b else f"{x}: {fa} to {fb}")
+        return out + [f"{len(xs)} compared; bars run from the low to the high end of each range."]
     if c.get("series") and c.get("type") == "bar":
         then, now = c["series"][0], c["series"][-1]
         out = []
@@ -413,8 +639,8 @@ def research_addendum(text: str) -> str:
     if not asks(text):
         return ""
     return ("\nThe asker wants this as slides or a graphical report, so the figures matter most: always end with the "
-            "```json figures block when any source states figures, with as many items and as many comparable measures "
-            "(two to five columns of figures) as the sources support. When the figures run over time, put one row per "
+            "```json figures block when any source states figures, with up to twelve items and as many comparable measures "
+            "(two to five columns of figures) as the sources support, items named plainly and briefly. When the figures run over time, put one row per "
             "year and the year in the first column.")
 
 
@@ -439,8 +665,11 @@ def apply(ctx, out: dict[str, Any]) -> dict[str, Any]:
             out.setdefault("supporting", {}).setdefault("assumptions", []).append(
                 f"Some of the extra views for the slides could not be drawn: {type(exc).__name__}.")
     table = (out.get("supporting") or {}).get("web_table") or ((out.get("supporting") or {}).get("research_data") or {}).get("table")
+    recommendation = None
     if table and table.get("columns"):
         extra, tiles = table_charts(table["columns"], table["rows"])
+        if wants_recommendation(str(u.get("question") or out.get("question") or "")):
+            recommendation = table_recommendation(table["columns"], table["rows"]) or _stated_recommendation(out)
     own = [ch for ch in out.get("charts") or [] if ch.get("x")]
     if table:  # the research answer's own sorted bars are replaced by the ranked, titled ones
         own = []
@@ -452,9 +681,11 @@ def apply(ctx, out: dict[str, Any]) -> dict[str, Any]:
     charts = charts[:4 if u.get("summarized") or _SHORT.search(str(u.get("question") or "")) else 8]
     out["charts"] = charts
     title = str(u.get("question") or out.get("question") or "")
+    if table and table.get("title") and (u.get("parent") or not _title(title).strip() or _title(title) == title):
+        title = str(table["title"])  # a follow-up ("make it a slide") is about the figures, not the request
     slides = [{"title": ch["title"], "chart": i, "notes": _notes(ch)} for i, ch in enumerate(charts)]
     out["visual"] = {"format": want, "title": _title(title), "kpis": [{"label": a, "value": b, "note": n} for a, b, n in tiles],
-                     "slides": slides}
+                     "slides": slides, **({"recommendation": recommendation} if recommendation else {})}
     sup = out.setdefault("supporting", {})
     sup["charts_inline"] = min(6, len(charts))
     if not charts:
@@ -469,6 +700,14 @@ def apply(ctx, out: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _stated_recommendation(out: dict[str, Any]) -> str | None:
+    """The answer's own first recommendation (a research report's), when it has one."""
+    for b in out.get("explanation") or []:
+        if "recommend" in str(b.get("heading") or "").lower() and b.get("items"):
+            return str(b["items"][0]).strip() or None
+    return None
+
+
 def _title(question: str) -> str:
     t = re.sub(r"^\s*(?:please\s+)?(?:can you\s+|could you\s+)?(?:make|create|build|give|generate|prepare|produce|"
                r"put together|draft|design|show)\s+(?:me\s+|us\s+)?(?:a\s+|an\s+|the\s+|some\s+)?", "", question, flags=re.I)
@@ -480,4 +719,4 @@ def _title(question: str) -> str:
 
 
 __all__ = ["apply", "asks", "instead_of_dashboard", "metric_charts", "metric_steps", "ranked_bar", "research_addendum",
-           "share_chart", "table_charts"]
+           "share_chart", "table_charts", "table_recommendation", "wants_recommendation"]

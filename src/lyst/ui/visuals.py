@@ -112,14 +112,15 @@ def flow(steps: Sequence[tuple[str, str, str]], *, label: str) -> str:
     return f'<div class="lyst-flow" role="img" aria-label="{escape(label)}: {escape(desc)}">{"".join(boxes)}</div>'
 
 
-def stats(items: Sequence[tuple[str, str, str | None]], *, compact: bool = False) -> str:
+def stats(items: Sequence[tuple[str, str, str | None]], *, compact: bool = False, hero: bool = False) -> str:
     """A strip of headline numbers: (label, value, note). Quieter than st.metric tiles, and one line tall.
-    ``compact`` keeps every item on one row at body size, for use inside a card."""
+    ``compact`` keeps every item on one row at body size, for use inside a card; ``hero`` makes the numbers large,
+    in tiles, for the headline figures of a graphical report or slides."""
     cells = "".join(f'<div class="lyst-stat"><div class="lyst-stat-value lyst-num">{escape(v)}</div>'
                     f'<div class="lyst-stat-label">{escape(lbl)}</div>'
                     + (f'<div class="lyst-stat-note">{escape(n)}</div>' if n else "") + "</div>"
                     for lbl, v, n in items)
-    cls = "lyst-stats lyst-stats-compact" if compact else "lyst-stats"
+    cls = "lyst-stats lyst-stats-compact" if compact else "lyst-stats lyst-stats-hero" if hero else "lyst-stats"
     style = f' style="grid-template-columns: repeat({len(items)}, minmax(0, 1fr))"' if compact else ""
     return f'<div class="{cls}"{style}>{cells}</div>'
 
@@ -282,6 +283,18 @@ CSS = """
 .lyst-stats-compact {gap: .5rem 1rem; padding: .5rem 0;}
 .lyst-stats-compact .lyst-stat-value {font-size: var(--lyst-size-md);}
 .lyst-stat-value {font-size: var(--lyst-size-lg); font-weight: var(--lyst-weight-strong); line-height: 1.2;}
+.lyst-stats-hero {grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem;}
+.lyst-stats-hero .lyst-stat {background: var(--lyst-surface); border-radius: var(--lyst-radius-md);
+  padding: .85rem 1rem; border-left: 3px solid var(--lyst-accent);}
+.lyst-stats-hero .lyst-stat-value {font-size: 2rem; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere;}
+.lyst-stats-hero .lyst-stat-label {font-size: var(--lyst-size-md, .95rem); color: var(--lyst-text); margin-top: .3rem;
+  font-weight: var(--lyst-weight-strong);}
+.lyst-stats-hero .lyst-stat-note {font-size: var(--lyst-size-sm); margin-top: .15rem;}
+.lyst-recommend {border-radius: var(--lyst-radius-md); padding: .9rem 1.1rem; margin: .25rem 0 .9rem; border: 1px solid var(--lyst-accent);
+  background: color-mix(in srgb, var(--lyst-accent) 10%, transparent);}
+.lyst-recommend-kicker {font-size: var(--lyst-size-xs); font-weight: var(--lyst-weight-strong); letter-spacing: .06em;
+  text-transform: uppercase; color: var(--lyst-accent);}
+.lyst-recommend-text {font-size: 1.25rem; font-weight: var(--lyst-weight-strong); line-height: 1.35; margin-top: .2rem;}
 .lyst-stat-label {font-size: var(--lyst-size-sm); color: var(--lyst-text-muted);}
 .lyst-stat-note {font-size: var(--lyst-size-xs); color: var(--lyst-text-muted);}
 .lyst-tile-value {font-size: 2rem; font-weight: var(--lyst-weight-strong); letter-spacing: -0.02em; line-height: 1.1;
